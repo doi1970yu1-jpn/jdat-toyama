@@ -699,6 +699,13 @@
     const b = e.target.closest && e.target.closest('[data-ef-group^="bd_"], [data-group^="bd_"]');
     if (b) checkTyped(b, (b.dataset.efGroup || b.dataset.group).replace('_unit', '_num'));
   });
+  /* 所属：都道府県を選ぶ欄（shozoku.js）を、記入者の登録と、元と同じ画面に付ける */
+  const auOrg = document.getElementById('au-org');
+  auOrg.before(okOrg.picker(() => auOrg.value, v => { auOrg.value = v; }));
+  const efOrg = document.getElementById('ef-author-org');
+  efOrg.before(okOrg.picker(() => extractPlainFromRich(efOrg), v => { setFieldContent(efOrg, v, ''); handleRichEditorInput(efOrg); }));
+  efOrg.addEventListener('input', () => okOrg.sync());
+
   window.addEventListener('load', () => {
     show('menu');
     // 「使い方・練習モード」のページから、練習を直接始める（?open=practice）。トップページからは、保存した記録を開く（?open=records）

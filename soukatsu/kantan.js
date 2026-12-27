@@ -263,7 +263,10 @@
     },
     author(st, practice) {
       const parts = practice ? [say('まとめたのは「見本 太郎」さんです。書き直してみましょう。')] : [];
-      parts.push(input('氏名', st.meta.author_name, v => setMeta('author_name', v)), input('所属', st.meta.author_org, v => setMeta('author_org', v)));
+      const org = input('所属', st.meta.author_org, v => { setMeta('author_org', v); okOrg.sync(); });
+      const box = org.querySelector('input');
+      box.before(okOrg.picker(() => box.value, v => { box.value = v; setMeta('author_org', v); }));
+      parts.push(input('氏名', st.meta.author_name, v => setMeta('author_name', v)), org);
       return parts;
     },
     people(st, practice) {
