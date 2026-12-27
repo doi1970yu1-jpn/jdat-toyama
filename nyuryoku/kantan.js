@@ -275,9 +275,9 @@
       };
       const first = [...new Set(wanted)];
       const FLAG = '（要チェック　問題あり）';
-      if (p.k === 'other_issues') parts.push(phrases([FLAG]), el('p', '暴力を受けたとき、身の危険を感じるときは、その場を離れて、すぐに110番してください。', 'ok-110'), el('p', '書きにくいこと（カスハラ、暴言、暴力など）があったときは、上の赤いボタンだけを押し、くわしいことは本部に直接伝えてください。', 'hm-sub'));
       if (first.length) parts.push(el('p', '答えに合いそうな文です。合っていれば押してください。'), phrases(first));
       parts.push(el('p', first.length ? 'ほかの文' : '押すと、下の欄に文が入ります。なければ、そのまま「次へ」。'), phrases(JDAT_PHRASES[p.k].filter(t => t !== FLAG && !first.includes(t))));
+      if (p.k === 'other_issues') parts.push(phrases([FLAG]), el('p', '暴力を受けたとき、身の危険を感じるときは、その場を離れて、すぐに110番してください。', 'ok-110'), el('p', '書きにくいこと（カスハラ、暴言、暴力など）があったときは、上の赤いボタンだけを押し、くわしいことは本部に直接伝えてください。', 'hm-sub'));
       text.addEventListener('input', () => { setText(p.k, text.value); mark(); });
       mark();
       parts.push(text, el('p', '文字を打つほかに、キーボードのマイクで話して入れることもできます。', 'hm-sub'),
