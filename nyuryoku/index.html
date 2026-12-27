@@ -6294,20 +6294,27 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       updatePhraseButtons();
     }
 
+    /* 意味が反対で、両方は成り立たない文。片方を押すと、もう片方と入れ替わる */
+    const PHRASE_OPPOSITES = [['近隣の歯科医院は診療再開済み', '近隣の歯科医院は休診中']];
+
     function togglePhrase(key, text) {
       const editor = phraseEditor(key);
       if (!editor) return;
       const token = text + '。';
       const plain = extractPlainFromRich(editor);
-      if (plain.includes(token)) {
+      const pair = PHRASE_OPPOSITES.find(p => p.includes(text));
+      const opposite = pair ? pair.find(x => x !== text) + '。' : '';
+      const swap = !plain.includes(token) && opposite && plain.includes(opposite);
+      if (swap || plain.includes(token)) {
+        const old = swap ? opposite : token;
         const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
         let node = walker.nextNode();
-        while (node && !node.data.includes(token)) node = walker.nextNode();
+        while (node && !node.data.includes(old)) node = walker.nextNode();
         if (!node) {
           showToast('文字の装飾があるため自動で消せません。入力欄で直接消してください', true);
           return;
         }
-        node.data = node.data.replace(token, '');
+        node.data = node.data.replace(old, swap ? token : '');
       } else {
         const needsStop = plain.trim() !== '' && !/[。、！？\n]$/.test(plain);
         editor.appendChild(document.createTextNode((needsStop ? '。' : '') + token));
