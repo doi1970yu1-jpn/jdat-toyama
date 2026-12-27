@@ -232,6 +232,7 @@
       gaps.forEach(g => {
         if (g.odd) { parts.push(oddCard(g)); return; }
         const c = card(g.title, '', g.text);
+        if (g.flag) c.classList.add('ok-flag');
         c.style.marginTop = '10px';
         if (g.col) {
           const row = el('label', '', 'ez-num');
