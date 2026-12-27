@@ -3188,11 +3188,11 @@
     .ef-phrases { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 8px; }
     .ef-phrase-btn { min-height: 40px; padding: 7px 12px; border: 1px solid #7dd3fc; border-radius: 999px; background: #f0f9ff; color: #075985; font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .ef-phrase-btn.selected { background: #0369a1; border-color: #0369a1; color: #ffffff; }
-    /* 「要チェック」の印：薄い赤の網掛け。押すと濃い赤 */
-    .ok-flag { background: repeating-linear-gradient(45deg, #fff1f2 0 7px, #fecdd3 7px 9px) !important; border: 2px solid #be123c !important; color: #881337 !important; }
-    .ok-flag[aria-pressed="true"] { background: #be123c !important; color: #ffffff !important; }
+    /* 「要チェック」の印：薄い赤。押すと少し濃くなり、✓が付く */
+    .ok-flag { background: #fff5f6 !important; border: 1px solid #fda4af !important; color: #9f1239 !important; }
+    .ok-flag[aria-pressed="true"] { background: #fecdd3 !important; border-color: #be123c !important; color: #881337 !important; }
     .ok-flag[aria-pressed="true"]::before { content: '✓ '; }
-    .ok-110 { margin: 6px 0 10px; padding: 8px 10px; border-left: 5px solid #be123c; border-radius: 4px; background: #fff1f2; color: #881337; font-weight: 700; line-height: 1.5; }
+    .ok-110 { margin: 6px 0 10px; padding: 8px 10px; border-left: 4px solid #fda4af; border-radius: 4px; background: #fff5f6; color: #9f1239; font-weight: 700; line-height: 1.5; }
     .ef-phrase-btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
   
     /* 追加：個人情報対策 */
