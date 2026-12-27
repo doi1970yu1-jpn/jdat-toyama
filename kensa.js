@@ -85,3 +85,89 @@
     placeOf: f => [f.shelter_name, f.eval_month, f.eval_day].map(x => x || '').join(' ')
   };
 })();
+
+/* 連絡先（電話番号・メールアドレス）の打ち間違いを調べる。国内の番号のけた数と、メールアドレスの形だけを見る。
+   つながるかどうかは分からない。知らせるだけで、入力は止めない。 */
+(() => {
+  const DASH = /[‐‑‒–—―−ーｰ]/g;
+  const okValues = new Set();
+
+  function mail(raw) {
+    const t = raw.normalize('NFKC');
+    if (/[！-～]/.test(raw)) return 'メールアドレスに全角の文字が入っています。半角で入れてください。';
+    if (!t.includes('@')) return 'メールアドレスに「@」がありません。';
+    const [name, domain, more] = t.split('@');
+    if (more !== undefined) return 'メールアドレスに「@」が2つ以上あります。';
+    if (!name) return 'メールアドレスの「@」の前がありません。空白が入っていないかも見てください。';
+    if (!domain) return 'メールアドレスの「@」の後ろがありません。空白が入っていないかも見てください。';
+    if (t.includes(',')) return 'メールアドレスに「,」（コンマ）が入っています。「.」（ドット）ではありませんか。';
+    const odd = t.match(/[^A-Za-z0-9.!#$&'*+/=?^_`{|}~%@-]/);
+    if (odd) return `メールアドレスに使えない文字「${odd[0]}」が入っています。`;
+    if (!domain.includes('.')) return 'メールアドレスの「@」の後ろに「.」（ドット）がありません。';
+    if (/^[.-]|\.\.|[.-]$|-\.|\.-/.test(domain) || !/\.[A-Za-z][A-Za-z0-9-]+$/.test(domain)) return 'メールアドレスの終わりの形が違うようです。「.jp」「.com」などまで入っていますか。';
+    const d = domain.toLowerCase();
+    if (/\.(con|cmo|ocm|comm)$/.test(d)) return 'メールアドレスの終わりは「.com」ではありませんか。';
+    if (/^(gmai|gmial|gamil|gmil|gnail|gmaill)\.com$|^gmail\.(co|jp|co\.jp)$/.test(d)) return 'メールアドレスの「@」の後ろは「gmail.com」ではありませんか。';
+    return '';
+  }
+
+  function phone(raw) {
+    let n = raw.replace(/\D/g, '');
+    if (/^\s*\(?\+/.test(raw)) {
+      if (!n.startsWith('81')) return ''; // 海外の番号は、けた数が決まっていない
+      n = `0${n.slice(2).replace(/^0/, '')}`;
+    }
+    const now = `今は${n.length}けたです。`;
+    if (!n.startsWith('0')) return /^[5-9]0\d{8}$/.test(n) ? '電話番号の最初の「0」が抜けていませんか。' : '電話番号は「0」から始まります。市外局番から入れてください。';
+    if (/^000\d{7,8}$/.test(n)) return ''; // 練習で入れる「000-0000-0000」
+    if (/^0800/.test(n)) return n.length === 11 ? '' : `0800の番号は11けたです。${now}`;
+    if (/^0(120|570|990)/.test(n)) return n.length === 10 ? '' : `${n.slice(0, 4)}の番号は10けたです。${now}`;
+    if (/^0[6-9]0/.test(n)) return n.length === 11 ? '' : `携帯電話の番号は11けたです。${now}`;
+    if (/^050/.test(n)) return n.length === 11 ? '' : `050の番号は11けたです。${now}`;
+    return n.length === 10 ? '' : `固定電話の番号は、市外局番から10けたです。${now}`;
+  }
+
+  /* おかしい所の説明。なければ空。電話番号と名前などが混ざっていてもよい */
+  function check(value) {
+    let text = String(value || '').trim();
+    if (!text) return '';
+    const mails = text.match(/[^\s、。；;：:（）()「」<>＜＞／]*[@＠][^\s、。；;：:（）()「」<>＜＞／]*/g) || [];
+    if (!mails.length) mails.push(...text.split(/[\s、。；;：:（）()「」]+/).filter(x => /^[a-z][\w-]*(\.[\w-]+)*\.(jp|com|net|org|info)$/i.test(x) && !/^www\./i.test(x)));
+    for (const m of mails) {
+      const bad = mail(m);
+      if (bad) return bad;
+      text = text.replace(m, '\n');
+    }
+    text = text.normalize('NFKC').replace(DASH, '-').replace(/https?:\S+/g, '\n').replace(/\d{1,2}:\d{2}/g, '\n').replace(/〒\s*\d{3}-?\d{4}/g, '\n').replace(/(内線|ext\.?)[\s:]*\d+/gi, '\n');
+    const only = /^[\d\s()+-]+$/.test(text.trim()); // 数字だけのときは、短くても電話番号とみなす
+    for (const run of text.match(/\(?\+?\(?\d[\d() -]*/g) || []) {
+      const count = x => x.replace(/\D/g, '').length;
+      const parts = count(run) > 13 ? run.split(/\s+/).filter(x => count(x)) : [run];
+      for (const x of parts) {
+        if (!only && count(x) < 6) continue;
+        const bad = phone(x);
+        if (bad) return bad;
+      }
+    }
+    return '';
+  }
+
+  window.okContact = {
+    /* 「このまま進む」と答えたものは、画面を開いている間は知らせない */
+    check: v => (okValues.has(String(v || '').trim()) ? '' : check(v)),
+    ask(value, onFix, onGo) {
+      const bad = this.check(value);
+      if (!bad) { onGo(); return; }
+      okAsk(`${bad}\n打ち間違いがないか、確かめてください。`, () => { okValues.add(String(value).trim()); onGo(); }, { title: '⚠️ 連絡先を確かめてください', yes: 'このまま進む', no: '直す', onNo: onFix });
+      document.getElementById('ask-dialog').classList.add('ask-num');
+    },
+    /* 入力欄の下の知らせ。打っている間は出さず、欄を離れたときに出す。直ったらすぐ消す */
+    watch(input, box) {
+      const show = () => { const bad = this.check(input.value); box.textContent = bad && `⚠️ ${bad}`; box.hidden = !bad; };
+      input.addEventListener('change', () => setTimeout(show, 250)); // すぐ出すと、押しかけたボタンの位置がずれて空振りする
+      input.addEventListener('input', () => { if (!box.hidden) show(); });
+      show();
+      return show;
+    }
+  };
+})();

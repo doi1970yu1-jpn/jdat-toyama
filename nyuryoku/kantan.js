@@ -108,6 +108,10 @@
 
   /* おかしい人数があれば、進む前に一度確かめる。止めはしない */
   function next() {
+    if (PAGES[at].type === 'place' && !ctx.isPractice(state())) {
+      okContact.ask(state().fields.shelter_contact, () => { const i = ctx.body.querySelectorAll('input'); if (i.length) i[i.length - 1].focus(); }, move);
+      return;
+    }
     const odd = oddNumbers(PAGES[at]);
     if (odd.length) ctx.askNumbers(odd, () => { const i = ctx.body.querySelector('.ez-num input'); if (i) i.focus(); }, move); else move();
   }
@@ -170,7 +174,11 @@
       d.open = !known;
       d.append(el('summary', known ? '名前や市町村を直す' : '一覧にないときは、手で書く'), input('shelter_name', '避難所の名前'), input('municipality', '市町村'));
       const tel = okShelterTel(f.shelter_name, f.municipality);
-      const parts = [box, d, input('shelter_contact', '避難所の連絡先（分かるときだけ）')];
+      const contact = input('shelter_contact', '避難所の連絡先（分かるときだけ）');
+      const note = el('p', '', 'ez-alert ez-contact');
+      note.setAttribute('aria-live', 'polite');
+      okContact.watch(contact.querySelector('input'), note);
+      const parts = [box, d, contact, note];
       if (tel && String(f.shelter_contact || '').trim() === tel) parts.push(el('p', '公開されている施設の電話番号を、自動で入れました。古いことがあります。違うときは直してください。'));
       if (known) parts.push(button('この避難所の記録を消す', () => okAsk(`「${f.shelter_name}」の記録を消します。元には戻せません。`, () => {
         if (activeSheetId) confirmDeleteSheet(activeSheetId); else clearAllFields();
@@ -418,7 +426,7 @@
       onlyOpen = !!key;
       const open = PAGES.findIndex(p => !isAnswered(p, s));
       const begun = PAGES.some(p => ['num', 'bd', 'pick', 'info'].includes(p.type) && isAnswered(p, s));
-      at = key ? Math.max(0, PAGES.findIndex(p => p.k === key || p.ev === key || p.num === key || `${p.k}_unit` === key || (p.type === 'bd' && `${p.k}_num` === key) || (p.type === 'info' && key === 'info_evac_count') || (p.type === 'place' && key === 'municipality'))) : !begun ? 0 : open === -1 ? 0 : open;
+      at = key ? Math.max(0, PAGES.findIndex(p => p.k === key || p.ev === key || p.num === key || `${p.k}_unit` === key || (p.type === 'bd' && `${p.k}_num` === key) || (p.type === 'info' && key === 'info_evac_count') || (p.type === 'place' && ['municipality', 'shelter_contact'].includes(key)))) : !begun ? 0 : open === -1 ? 0 : open;
     },
     /* まだ答えていない質問。[入力欄の名前, 質問] */
     open(s) { return PAGES.filter(p => !isAnswered(p, s)).map(p => [p.k, p.t]); },

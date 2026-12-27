@@ -531,6 +531,7 @@
       const open = okEasy.open(now);
       issues = [...open.map(([key, text]) => ({ key, text })), ...issues.filter(it => !okEasy.sectionOpen(it.key, now) && !open.some(([k]) => k === it.key || it.key === 'municipality' || it.key === 'q16_num' && k === 'q15' || it.key === 'q18_num' && k === 'q17' || it.key === 'q20_num' && k === 'q19'))];
     }
+    if (isEasy()) issues = issues.filter(it => it.key !== 'author_contact'); // かんたんでは、記入者の登録のときに確かめる
     issues.sort((a, b) => !!b.number - !!a.number); // 人数の知らせを先に出す
     const parts = [heading('書きもれを確かめる')];
     if (issues.length) {
@@ -539,7 +540,7 @@
         const li = el('li');
         const buttons = el('div', '', 'hm-acts');
         if (it.number && it.number.level === 'ask') buttons.append(button('合っている', () => { acceptNumbers([it.number]); render(); }, 'hm-gray'));
-        buttons.append(button(it.number ? '直す' : '書く', () => fix(it.key, it.selector)));
+        buttons.append(button(it.number || it.contact ? '直す' : '書く', () => fix(it.key, it.selector)));
         li.append(el('span', it.text.replace('の右列「評価」が未選択です', 'の評価が未選択です')), buttons);
         list.append(li);
       });
@@ -672,6 +673,27 @@
     : button('書き終わった　→ 書きもれを確かめる', () => show('check'), 'hm-go')));
   document.querySelector('.ef-sticky-actions').prepend(doneButton);
   ['pick-dialog', 'author-dialog', 'pass-dialog'].forEach(id => document.getElementById(id).addEventListener('close', () => { if (!home.hidden && screen === 'easy') okEasy.render(); else changed(); }));
+  /* 元と同じ画面では、連絡先の欄の下に知らせる */
+  const contactNotes = ['shelter_contact', 'author_contact'].map(key => {
+    const field = document.querySelector(`#easy-form-container [data-ef-field="${key}"]`);
+    const note = el('div', '', 'ok-contact-note');
+    note.setAttribute('aria-live', 'polite');
+    note.hidden = true;
+    field.after(note);
+    return [key, note];
+  });
+  function noteContacts() {
+    const f = fieldsOf(collectSheetState());
+    contactNotes.forEach(([key, note]) => {
+      const bad = okContact.check(f[key]);
+      note.textContent = bad && `⚠️ ${bad}`;
+      note.hidden = !bad;
+    });
+  }
+  document.addEventListener('focusout', e => {
+    const key = e.target.dataset && (e.target.dataset.efField || e.target.dataset.field);
+    if (key === 'shelter_contact' || key === 'author_contact') setTimeout(noteContacts, 200); // 離れるときに押したボタンが、ずれないように待つ
+  });
   document.addEventListener('change', e => { if (e.target.dataset) checkTyped(e.target, e.target.dataset.efField || e.target.dataset.field); });
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-ef-group^="bd_"], [data-group^="bd_"]');

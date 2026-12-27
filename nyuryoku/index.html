@@ -3231,6 +3231,8 @@
     .ok-item .ok-btn { flex: none; min-width: 64px; }
     dialog.ok-wide { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 24px); padding: 16px; }
     dialog.ok-dialog select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; font-size: 16px; background: #fff; color: #0f172a; }
+    .ok-contact-note { margin: 6px 0 10px; padding: 8px 12px; border-left: 5px solid #d97706; border-radius: 6px; background: #fffbeb; color: #7c2d12; font-weight: 700; }
+    .ok-contact-note[hidden], .ez-contact[hidden] { display: none !important; }
     dialog.ok-dialog label[hidden] { display: none; }
     #pick-dialog .ok-row { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px 14px; background: #fff; border-top: 1px solid #cbd5e1; }
     #pick-list { max-height: 44dvh; overflow-y: auto; margin: 6px 0; border-top: 1px solid #cbd5e1; }
@@ -5041,7 +5043,8 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       <label>所属<input type="text" id="au-org" placeholder="例：富山県歯科医師会 JDAT"></label>
       <label>職種<select id="au-role" onchange="document.getElementById('au-other-row').hidden = this.value !== '3'"><option value="">選んでください</option><option value="1">歯科医師</option><option value="2">歯科衛生士</option><option value="3">その他</option></select></label>
       <label id="au-other-row" hidden>その他の職種名<input type="text" id="au-other"></label>
-      <label>連絡先<input type="text" id="au-contact" placeholder="例：携帯電話の番号"></label>
+      <label>連絡先<input type="text" id="au-contact" placeholder="例：携帯電話の番号" onchange="setTimeout(noteAuthorContact, 250)" oninput="if (!document.getElementById('au-contact-note').hidden) noteAuthorContact()"></label>
+      <div class="ok-contact-note" id="au-contact-note" aria-live="polite" hidden></div>
       <div class="ok-err" id="au-err" role="alert"></div>
       <div class="ok-row"><button type="button" onclick="document.getElementById('author-dialog').close()">閉じる</button><button type="submit" class="main">登録する</button></div>
     </form>
@@ -7003,14 +7006,26 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       [['au-name', 'name'], ['au-org', 'org'], ['au-role', 'role'], ['au-other', 'other'], ['au-contact', 'contact']].forEach(([el, k]) => { document.getElementById(el).value = a[k] || ''; });
       document.getElementById('au-other-row').hidden = a.role !== '3';
       document.getElementById('au-err').textContent = '';
+      noteAuthorContact();
       document.getElementById('author-form-title').textContent = editingAuthorId ? '登録内容を直す' : '新しく登録する';
+    }
+
+    function noteAuthorContact() {
+      const box = document.getElementById('au-contact-note');
+      const bad = okContact.check(document.getElementById('au-contact').value);
+      box.textContent = bad && `⚠️ ${bad}`;
+      box.hidden = !bad;
     }
 
     function saveAuthorForm(ev) {
       ev.preventDefault();
+      if (!document.getElementById('au-name').value.trim()) { document.getElementById('au-err').textContent = '氏名を入力してください'; return; }
+      okContact.ask(document.getElementById('au-contact').value, () => document.getElementById('au-contact').focus(), saveAuthor);
+    }
+
+    function saveAuthor() {
       const v = id => document.getElementById(id).value.trim();
       const a = { id: editingAuthorId || okId(), name: v('au-name'), org: v('au-org'), role: v('au-role'), other: v('au-role') === '3' ? v('au-other') : '', contact: v('au-contact') };
-      if (!a.name) { document.getElementById('au-err').textContent = '氏名を入力してください'; return; }
       const d = readAuthors();
       const i = d.list.findIndex(x => x.id === a.id);
       if (i === -1) d.list.push(a); else d.list[i] = a;
@@ -7795,6 +7810,12 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
       // 追加：明らかにおかしい人数（kensa.js）
       okNumbers.ofSheet(state).forEach(i => issues.push({ level: 'warn', text: `⚠️ ${i.text}`, selector: `[data-field="${i.key}"]`, number: i }));
+
+      // 追加：連絡先の打ち間違い（kensa.js）
+      [['shelter_contact', '避難所の連絡先'], ['author_contact', '記入者の連絡先']].forEach(([k, label]) => {
+        const bad = okContact.check(f[k]);
+        if (bad) issues.push({ level: 'warn', text: `⚠️ ${label}：${bad}`, selector: `[data-field="${k}"]`, contact: true });
+      });
 
       const supplyItems = [
         { q: 'q3', label: '歯磨き用の水' },
