@@ -3232,6 +3232,7 @@
     dialog.ok-wide { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 24px); padding: 16px; }
     dialog.ok-dialog select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; font-size: 16px; background: #fff; color: #0f172a; }
     dialog.ok-dialog label[hidden] { display: none; }
+    #pick-dialog .ok-row { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px 14px; background: #fff; border-top: 1px solid #cbd5e1; }
     #pick-list { max-height: 44dvh; overflow-y: auto; margin: 6px 0; border-top: 1px solid #cbd5e1; }
     .ok-pick { display: block; width: 100%; padding: 10px 6px; border: 0; border-bottom: 1px solid #e2e8f0; background: #fff; color: #0f172a; font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
     .ok-pick small { display: block; color: #475569; font-size: 12.5px; }
@@ -5028,7 +5029,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     </details>
     <p class="ok-src" id="pick-src"></p>
     <details class="ok-src" id="pick-credit"><summary>出典・電話番号について</summary><p>避難所は、国土地理院「指定避難所データ」（<span id="pick-date"></span>取得）を加工して作成。</p><p>舟橋村は、国土地理院のデータがまだないため、載っていません。朝日町は、データにある3か所だけです。</p><p>電話番号は、富山市オープンデータ「指定緊急避難場所・指定避難所」（CC BY）、富山県の学校一覧、各市町の公式サイトを加工して作成（2026年12月27日取得）。施設を管理している事務所の番号のことや、変わっていることがあります。番号が入らない避難所もあります。</p></details>
-    <div class="ok-row"><button type="button" onclick="document.getElementById('pick-dialog').close()">閉じる</button></div>
+    <div class="ok-row"><button type="button" id="pick-done" onclick="document.getElementById('pick-dialog').close()">閉じる</button></div>
   </dialog>
   <dialog id="author-dialog" class="ok-dialog ok-wide" aria-labelledby="author-title">
     <h2 id="author-title">記入者の登録</h2>
@@ -7135,6 +7136,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       pickMode = mode;
       pickPos = null;
       document.getElementById('pick-title').textContent = mode === 'plan' ? '避難所を選ぶ（複数選べます）' : '避難所を選ぶ';
+      const done = document.getElementById('pick-done');
+      done.textContent = mode === 'plan' ? '決定' : 'やめる（変えない）';
+      done.className = mode === 'plan' ? 'main' : '';
       const sel = document.getElementById('pick-muni');
       if (data && sel.options.length === 0) sel.innerHTML = '<option value="">県内すべて</option>' + data.munis.map((m, i) => `<option value="${i}">${escapeHtml(m)}</option>`).join('');
       document.getElementById('pick-word').value = '';
@@ -7210,7 +7214,35 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
     function pickRow(i) {
       const r = pickShown[i];
-      if (r) usePick(r[1], window.JDAT_SHELTERS.munis[r[0]]);
+      if (r && !unpick(r[1], window.JDAT_SHELTERS.munis[r[0]])) usePick(r[1], window.JDAT_SHELTERS.munis[r[0]]);
+    }
+
+    /* 選んだ避難所をもう一度押したら外す。書き始めた所は外さない */
+    function unpick(name, muni) {
+      if (pickMode !== 'plan') return false;
+      const plan = readPlan();
+      const it = plan.find(x => okNorm(x.muni) + '|' + okNorm(x.name) === okNorm(muni) + '|' + okNorm(name));
+      if (!it) return false;
+      const begun = !!planSheet(it);
+      if (!begun && okWrite(PLAN_KEY, plan.filter(x => x.id !== it.id))) renderPlan();
+      const box = document.getElementById('pick-list');
+      const top = box.scrollTop;
+      renderPick();
+      box.scrollTop = top;
+      document.getElementById('pick-msg').textContent = begun ? `「${name}」は書き始めているので、残しました` : `「${name}」を外しました`;
+      return true;
+    }
+
+    /* 書いている記録の避難所を選び直したら、「行く避難所」も合わせる */
+    function movePlan(name, muni) {
+      const plan = readPlan();
+      const it = activeSheetId && plan.find(x => x.sheetId === activeSheetId);
+      const key = x => okNorm(x.muni) + '|' + okNorm(x.name);
+      if (!it || key(it) === key({ name, muni })) return;
+      const same = plan.find(x => x !== it && key(x) === key({ name, muni }));
+      if (same && !planSheet(same)) same.sheetId = activeSheetId;
+      if (!same) { it.name = name; it.muni = muni; }
+      if (okWrite(PLAN_KEY, same ? plan.filter(x => x !== it) : plan)) renderPlan();
     }
 
     function pickManual() {
@@ -7225,7 +7257,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     function usePick(name, muni) {
       if (pickMode === 'plan') {
         const top = document.getElementById('pick-list').scrollTop;
-        const text = addPlan(name, muni) ? `✓「${name}」を行く避難所に加えました` : `「${name}」はもう行く避難所に入っています`;
+        const text = addPlan(name, muni) ? `✓「${name}」を行く避難所に加えました。もう一度押すと外れます` : `「${name}」はもう行く避難所に入っています`;
         renderPick();
         document.getElementById('pick-msg').textContent = text;
         document.getElementById('pick-list').scrollTop = top;
@@ -7236,9 +7268,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const old = String(now.shelter_contact || '').trim();
       const auto = !old || old === okShelterTel(now.shelter_name, now.municipality);
       const tel = okShelterTel(name, muni);
+      movePlan(name, muni);
       okSetFields({ shelter_name: name, municipality: muni, ...(auto ? { shelter_contact: tel } : {}) });
       document.getElementById('pick-dialog').close();
-      showToast(`「${name}」（${muni}）${auto && tel ? 'と電話番号' : ''}を入れました`);
+      showToast(`「${name}」（${muni}）${auto && tel ? 'と電話番号' : ''}を入れました${auto ? '' : '。連絡先は、手で書いたまま残しました'}`);
     }
 
     /* 目的の画面を直接開く（?open=plan / ?open=author） */

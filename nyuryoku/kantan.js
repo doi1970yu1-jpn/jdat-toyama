@@ -166,6 +166,7 @@
         const card = el('div', '', 'hm-box');
         card.append(el('b', f.shelter_name), el('div', f.municipality));
         box.append(card);
+        if (!practice) box.append(button('いいえ　→ 避難所を選び直す', () => openPicker('fill'), 'hm-plain'));
       } else box.append(button('避難所を一覧・近くから選ぶ', () => openPicker('fill'), 'hm-main'));
       if (practice) return [box];
       const d = el('details');
@@ -174,6 +175,10 @@
       const tel = okShelterTel(f.shelter_name, f.municipality);
       const parts = [box, d, input('shelter_contact', '避難所の連絡先（分かるときだけ）')];
       if (tel && String(f.shelter_contact || '').trim() === tel) parts.push(el('p', '公開されている施設の電話番号を、自動で入れました。古いことがあります。違うときは直してください。'));
+      if (known) parts.push(button('この避難所の記録を消す', () => okAsk(`「${f.shelter_name}」の記録を消します。元には戻せません。`, () => {
+        if (activeSheetId) confirmDeleteSheet(activeSheetId); else clearAllFields();
+        ctx.show('places');
+      }), 'hm-link'));
       return parts;
     },
     when(p, s) {
