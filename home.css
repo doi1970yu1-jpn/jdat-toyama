@@ -1,0 +1,187 @@
+/* 追加：入力（nyuryoku/home.js）と総括表（soukatsu/home.js）の「最初の画面」で共通の見た目 */
+#ok-home { position: fixed; inset: 0; z-index: 130; overflow-y: auto; overscroll-behavior: contain; background: #f1f5f9; color: #0f172a; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+#ok-home[hidden] { display: none; }
+#ok-home .hm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; padding: 12px 16px; background: #0b4f7d; color: #ffffff; }
+#ok-home .hm-head b { font-size: 18px; }
+#ok-home .hm-head a { padding: 8px 0; color: #ffffff; font-size: 15px; }
+#ok-home .hm-body { zoom: var(--okz, 1); box-sizing: border-box; max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
+#ok-home h1, #ok-home h2 { margin: 18px 0 10px; font-size: 20px; line-height: 1.4; }
+#ok-home h1:focus { outline: none; }
+#ok-home p { margin: 8px 0; }
+#ok-home .hm-box { margin: 0 0 12px; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; }
+#ok-home .hm-sub { color: #334155; font-size: 14px; }
+#ok-home .hm-by { margin: 0 0 12px; font-size: 15px; font-weight: 700; }
+#ok-home .hm-warn { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #d97706; border-radius: 4px; background: #fffbeb; color: #78350f; font-size: 15px; font-weight: 700; }
+#ok-home .hm-next { padding: 14px; border: 3px solid #0369a1; border-radius: 12px; background: #eff6ff; }
+#ok-home .hm-next b { display: block; margin: 0 0 10px; font-size: 20px; line-height: 1.4; }
+#ok-home .hm-next span { color: #0b4f7d; font-size: 14px; font-weight: 700; }
+#ok-home button { font-family: inherit; cursor: pointer; }
+#ok-home button:focus-visible, #ok-home a:focus-visible, #ok-back:focus-visible, .hm-foot button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+#ok-home .hm-main:disabled, #ok-home .hm-plain:disabled { border: 1.5px dashed #94a3b8; background: #e2e8f0; color: #475569; cursor: default; }
+#ok-home .hm-main, .hm-foot .hm-main { display: block; width: 100%; min-height: 54px; padding: 10px 14px; border: 0; border-radius: 10px; background: #0369a1; color: #ffffff; font-size: 18px; font-weight: 700; }
+#ok-home .hm-plain, .hm-foot .hm-plain { display: block; width: 100%; min-height: 48px; margin-top: 10px; padding: 8px 14px; border: 1.5px solid #64748b; border-radius: 10px; background: #ffffff; color: #0f172a; font-size: 16px; font-weight: 700; }
+#ok-home .hm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 134px), 1fr)); gap: 10px; }
+#ok-home .hm-card { min-height: 84px; padding: 12px; border: 1.5px solid #94a3b8; border-radius: 12px; background: #ffffff; color: #0f172a; text-align: left; }
+#ok-home .hm-card b { display: block; font-size: 17px; line-height: 1.4; }
+#ok-home .hm-card small { display: block; margin-top: 3px; color: #334155; font-size: 14px; line-height: 1.4; }
+#ok-home .hm-card:disabled { border-style: dashed; background: #e2e8f0; color: #475569; cursor: default; }
+#ok-home .hm-link { display: block; margin: 20px auto 0; min-height: 44px; padding: 8px; border: 0; background: none; color: #0b4f7d; font-size: 16px; text-decoration: underline; }
+#ok-home .hm-list { margin: 8px 0 0; padding: 0; list-style: none; }
+#ok-home .hm-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid #e2e8f0; }
+#ok-home .hm-list button { flex-shrink: 0; min-width: 76px; min-height: 44px; border: 1.5px solid #0369a1; border-radius: 9px; background: #ffffff; color: #0369a1; font-size: 16px; font-weight: 700; }
+#ok-home label { display: block; font-weight: 700; }
+#ok-home input[type="text"] { display: block; box-sizing: border-box; width: 100%; margin: 4px 0 10px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; }
+.hm-foot { flex-shrink: 0; padding: 10px 14px 14px; border-top: 1px solid #cbd5e1; background: #ffffff; }
+.hm-foot .hm-main:empty { display: none; }
+#ok-back { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 8px; background: #ffffff; color: #0b4f7d; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+/* お知らせは、上の「今ここ」の帯に重ならないよう下に出す。集計の画面では、下のボタンの上に出す */
+body.ok-home-on #toast-notice { top: auto; right: 12px; bottom: 16px; left: 12px; font-size: 15px; pointer-events: none; }
+body.ok-home-on:has(#stats-drawer.open) #toast-notice { bottom: 160px; }
+/* 書く画面・表を直す画面で「最初に戻る」を常に見せる（元の hidden のままだと、上に固定されず流れて消える） */
+body.ok-edit { overflow-x: clip; }
+body.ok-edit #toast-notice { bottom: 96px; }
+/* 手順（縦の流れ） */
+#ok-home .hm-flow { margin: 0; padding: 0; list-style: none; }
+#ok-home .hm-flow li { position: relative; margin: 0 0 30px; padding: 9px 12px 9px 54px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; }
+#ok-home .hm-flow li:last-child { margin-bottom: 0; }
+#ok-home .hm-flow li:not(:last-child)::after { content: '▼'; position: absolute; left: 18px; bottom: -29px; color: #0369a1; font-size: 18px; line-height: 26px; }
+#ok-home .hm-flow .hm-no { position: absolute; left: 12px; top: 10px; }
+#ok-home .hm-no { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #64748b; border-radius: 50%; background: #ffffff; color: #334155; font-size: 16px; font-weight: 700; line-height: 1; }
+#ok-home .hm-flow b { display: block; font-size: 17px; line-height: 1.5; }
+#ok-home .hm-flow small { display: block; color: #334155; font-size: 14px; line-height: 1.5; }
+#ok-home .hm-flow .done { background: #f0fdf4; border-color: #15803d; }
+.hm-no.done, #ok-home .hm-no.done { border-color: #15803d; background: #15803d; color: #ffffff; }
+.hm-no.now, #ok-home .hm-no.now { border-color: #0369a1; background: #0369a1; color: #ffffff; }
+#ok-home .hm-flow .hm-next { padding: 12px 12px 14px; border: 3px solid #0369a1; background: #eff6ff; }
+#ok-home .hm-flow .hm-next > b, #ok-home .hm-flow .hm-next > small, #ok-home .hm-flow .hm-next > span:not(.hm-no) { margin-left: 42px; }
+#ok-home .hm-flow .hm-next b { margin-bottom: 0; font-size: 18px; }
+#ok-home .hm-flow .hm-next span:not(.hm-no) { display: block; }
+#ok-home .hm-flow .hm-todo { margin: 10px 0; font-size: 17px; font-weight: 700; }
+/* 済んだ手順は小さくして、今の手順がすぐ見えるようにする */
+#ok-home .hm-flow .done:not(.hm-no) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-bottom: 22px; padding: 4px 10px 4px 46px; }
+#ok-home .hm-flow .done:not(.hm-no):not(:last-child)::after { left: 16px; bottom: -23px; font-size: 14px; line-height: 22px; }
+#ok-home .hm-flow .done > .hm-no { left: 9px; top: 5px; width: 26px; height: 26px; }
+#ok-home .hm-flow .done b { font-size: 16px; }
+#ok-home .hm-finish { margin-top: 12px; }
+/* 途中へ動かすとき、上の帯と下のボタンに隠れないようにする */
+#ok-home:has(.hm-here) { scroll-padding: calc(125px * var(--okz, 1)) 0 calc(80px * var(--okz, 1)); }
+/* 今どこにいるか（入力と総括表の全画面で、上に出したままにする） */
+#ok-home .hm-here { position: sticky; top: 0; z-index: 3; zoom: var(--okz, 1); padding: 8px 14px; border-bottom: 3px solid #0369a1; background: #ffffff; box-shadow: 0 2px 6px rgba(15, 23, 42, .12); }
+#ok-home .hm-here.menu { padding: 6px 14px; }
+#ok-home .hm-row { display: flex; align-items: center; gap: 12px; max-width: 760px; margin: 0 auto; }
+#ok-home .hm-where { flex: 1; min-width: 0; }
+#ok-home .hm-title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; }
+#ok-home .hm-title .hm-pin { display: block; color: #b91c1c; font-size: 14px; }
+#ok-home .menu .hm-title .hm-pin { display: inline; margin-right: 8px; font-size: 15px; }
+#ok-home .hm-name { color: #0b4f7d; font-size: 15px; font-weight: 700; line-height: 1.35; }
+#ok-home .hm-back { flex: none; min-height: 44px; padding: 4px 10px; border: 1.5px solid #64748b; border-radius: 9px; background: #ffffff; color: #0b4f7d; font-size: 14px; font-weight: 700; }
+#ok-home .hm-here .hm-bar { max-width: 760px; margin: 6px auto 0; padding: 0; border: 0; }
+#ok-home .hm-here .hm-bar li { flex: 1; flex-direction: row; justify-content: center; gap: 2px; padding: 2px 0; border-bottom: 3px solid #cbd5e1; font-size: 14px; white-space: nowrap; }
+#ok-home .hm-here .hm-bar li.hm-arrow { display: none; }
+#ok-home .hm-here .hm-bar { gap: 4px; align-items: stretch; }
+#ok-home .hm-here .hm-bar li.now { flex: 1.35; border-color: #0369a1; border-radius: 6px 6px 0 0; background: #0369a1; color: #ffffff; font-size: 15px; }
+#ok-home .hm-here .hm-bar .hm-no { width: auto; height: auto; border: 0; background: none; font-size: 14px; }
+#ok-home .hm-here .hm-bar .hm-no.done { color: #15803d; }
+#ok-home .hm-here .hm-bar .hm-no.now { color: #ffffff; font-size: 15px; }
+body.ok-easy #ok-home .hm-here + .hm-body { padding-top: 10px; }
+#ok-home .hm-more { margin: 14px 0 0; padding: 0 14px; border: 1.5px solid #94a3b8; border-radius: 12px; background: #ffffff; }
+#ok-home .hm-more[open] { padding-bottom: 14px; }
+#ok-home .hm-more .ok-size { margin-top: 12px; }
+#ok-home .hm-more .hm-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr)); }
+#ok-home .hm-more .hm-card { min-height: 64px; padding: 8px 10px; }
+#ok-home .hm-more .hm-link { margin-top: 10px; }
+#ok-home .ez-top b { font-size: 17px; }
+#ok-home .ez-top .ez-look { padding: 4px 12px; border: 1.5px solid #0369a1; border-radius: 22px; background: #ffffff; color: #075985; text-decoration: none; }
+#ok-home .ez-jump small { display: block; color: #334155; font-size: 14px; font-weight: 400; }
+#ok-home .ez-jump .yet { border: 2px dashed #b45309; background: #fffbeb; }
+#ok-home .ez-jump .yet b { color: #92400e; }
+#ok-home .ez-jump .ez-ok { margin: 0; }
+#ok-home .hm-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; width: 100%; margin: 12px 0 0; padding: 10px 14px; border: 2px solid #15803d; border-radius: 12px; background: #f0fdf4; color: #0f172a; text-align: left; }
+#ok-home .hm-saved b { flex: 1 1 60%; font-size: 18px; }
+#ok-home .hm-saved small { order: 1; width: 100%; font-size: 14px; }
+#ok-home .hm-saved span { color: #0b4f7d; font-size: 16px; font-weight: 700; }
+#ok-home .hm-box details { margin: 4px 0 0; }
+#ok-home .hm-box ul { margin: 0; padding-left: 1.3em; }
+#ok-home .hm-view { margin: 0 0 12px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; }
+#ok-home .hm-view dt { padding: 8px 14px 0; color: #334155; font-size: 14px; }
+#ok-home .hm-view dd { margin: 0; padding: 0 14px 8px; border-bottom: 1px solid #e2e8f0; font-size: 17px; font-weight: 700; white-space: pre-line; }
+#ok-home .hm-view dd:last-child { border-bottom: 0; }
+#ok-home .hm-view .none { color: #92400e; }
+#ok-home .hm-view .mark { font-size: 20px; }
+#ok-home .hm-list button.hm-look { order: -1; flex: 1 1 100%; min-height: 50px; background: #0369a1; color: #ffffff; }
+#ok-home .hm-finish + .hm-box, #ok-home .hm-list + .hm-box { margin-top: 14px; }
+/* 今どの手順か（各画面の上に横に並べる） */
+.hm-bar { display: flex; align-items: flex-start; justify-content: space-between; margin: 0 0 12px; padding: 9px 8px 7px; border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff; color: #334155; list-style: none; }
+.hm-bar li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.hm-bar li.hm-arrow { align-self: flex-start; margin-top: 5px; color: #0369a1; }
+.hm-bar .hm-no { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #64748b; border-radius: 50%; font-size: 16px; line-height: 1; }
+.hm-bar li.now { color: #075985; }
+/* 「かんたん」：1画面に1つずつ案内する画面（nyuryoku/kantan.js と soukatsu/kantan.js） */
+/* 質問と答えが1画面に収まりやすいよう、見出しの帯を隠す。お知らせは下のボタンの上に出す */
+body.ok-easy #ok-home .hm-head { display: none; }
+body.ok-easy #ok-home .hm-body { padding: 4px 14px 0; }
+body.ok-easy #toast-notice { top: auto; right: 12px; bottom: 100px; left: 12px; pointer-events: none; }
+#ok-home .ez-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+#ok-home .ez-top button { min-height: 44px; padding: 4px 0; border: 0; background: none; color: #0b4f7d; font-size: 15px; font-weight: 700; text-decoration: underline; }
+#ok-home .ez-top span { color: #334155; font-size: 14px; font-weight: 700; }
+#ok-home progress { display: block; width: 100%; height: 12px; accent-color: #15803d; }
+#ok-home h1.ez-q { margin: 14px 0 4px; font-size: 23px; line-height: 1.45; }
+#ok-home .ez-form { margin: 0 0 12px; color: #334155; font-size: 14px; }
+#ok-home .ez-help { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #e0f2fe; font-size: 16px; }
+#ok-home .ez-help div + div { margin-top: 6px; }
+#ok-home .ez-help b { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 6px; background: #075985; color: #ffffff; font-size: 14px; }
+#ok-home .ez-say { margin: 0 0 12px; padding: 10px 12px; border: 2px dashed #a16207; border-radius: 12px; background: #fefce8; }
+#ok-home .ez-say b { display: block; color: #713f12; font-size: 14px; }
+#ok-home .ez-opts { display: grid; gap: 10px; }
+#ok-home .hm-warn + .ez-opts { margin-top: 12px; }
+#ok-home .ez-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 2px solid #64748b; border-radius: 12px; background: #ffffff; color: #0f172a; font-size: 18px; font-weight: 700; text-align: left; }
+#ok-home .ez-opt::before { content: ''; flex: none; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #64748b; border-radius: 50%; }
+#ok-home .ez-opt.box::before { border-radius: 6px; }
+#ok-home .ez-opt[aria-pressed="true"] { border-color: #0369a1; background: #dbeafe; }
+#ok-home .ez-opt[aria-pressed="true"]::before { content: '✓'; border-color: #0369a1; background: #0369a1; color: #ffffff; font-size: 16px; line-height: 20px; text-align: center; }
+#ok-home .ez-opt.soft { border-style: dashed; }
+#ok-home .ez-num { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; font-size: 20px; font-weight: 700; }
+#ok-home .ez-num input[type="text"] { width: 130px; margin: 0; padding: 10px; font-size: 26px; font-weight: 700; text-align: center; }
+#ok-home .ez-row { display: flex; flex-wrap: wrap; gap: 10px; }
+#ok-home .ez-row > * { flex: 1 1 88px; }
+#ok-home .ez-row .ez-opt { min-height: 50px; }
+#ok-home textarea { display: block; box-sizing: border-box; width: 100%; min-height: 96px; margin: 6px 0 4px; padding: 10px; border: 1px solid #64748b; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; font-size: 17px; }
+#ok-home .ez-phr { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+#ok-home .ez-phr button { min-height: 44px; padding: 6px 14px; border: 1.5px solid #0369a1; border-radius: 22px; background: #ffffff; color: #075985; font-size: 16px; font-weight: 700; text-align: left; }
+#ok-home .ez-phr button[aria-pressed="true"] { background: #0369a1; color: #ffffff; }
+#ok-home .ez-mark { display: flex; align-items: center; gap: 12px; }
+#ok-home .ez-mark strong { font-size: 38px; line-height: 1.1; }
+#ok-home details { margin: 14px 0; }
+#ok-home summary { min-height: 44px; box-sizing: border-box; padding: 9px 0; color: #0b4f7d; font-weight: 700; cursor: pointer; }
+#ok-home .ez-jump { display: grid; gap: 6px; }
+#ok-home .ez-jump button { min-height: 44px; padding: 6px 10px; border: 1px solid #94a3b8; border-radius: 8px; background: #ffffff; color: #0f172a; font-size: 15px; text-align: left; }
+#ok-home .ez-jump h2 { margin: 10px 0 0; font-size: 16px; }
+#ok-home .ez-ok { margin: 12px 0; padding: 10px 12px; border-left: 4px solid #15803d; border-radius: 4px; background: #f0fdf4; color: #14532d; font-weight: 700; }
+#ok-home .ez-nav { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 10px; margin: 16px -14px 0; padding: 10px 14px; border-top: 1px solid #cbd5e1; background: #ffffff; }
+#ok-home .ez-nav .hm-plain { flex: 0 0 32%; width: auto; margin: 0; padding: 8px 4px; }
+#ok-home .ez-nav .hm-main, #ok-home .ez-nav .ez-later { flex: 1; width: auto; }
+#ok-home .ez-mode { display: flex; gap: 8px; margin: 12px 0 0; }
+#ok-home .ez-mode button { flex: 1; min-height: 58px; padding: 6px 8px; border: 2px solid #64748b; border-radius: 10px; background: #ffffff; color: #0f172a; font-size: 16px; font-weight: 700; line-height: 1.35; }
+#ok-home .ez-mode button small { display: block; color: #334155; font-size: 14px; font-weight: 400; }
+#ok-home .ez-mode button[aria-pressed="true"] { border-color: #0369a1; background: #dbeafe; }
+/* 人数の確認：消去の確認と見分けられるよう、「直す」を青で目立たせる */
+#ask-dialog.ask-num #ask-text { white-space: pre-line; }
+#ask-dialog.ask-num #ask-no { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+#ask-dialog.ask-num #ask-yes { background: #ffffff; border: 1.5px solid #64748b; color: #0f172a; }
+#ok-home [hidden] { display: none !important; }
+#ok-home .ez-alert { margin: 12px 0; padding: 10px 14px; border: 2px solid #b45309; border-radius: 10px; background: #fffbeb; color: #78350f; font-weight: 700; }
+#ok-home .ez-alert.bad { border-color: #b91c1c; background: #fef2f2; color: #7f1d1d; }
+#ok-home .ez-alert p { margin: 0; }
+#ok-home .ez-alert p + p { margin-top: 6px; }
+#ok-home .ez-card .ez-alert { margin: 8px 0; }
+#ok-home .ez-card { margin: 0 0 10px; padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; }
+#ok-home .ez-card.bad { border-color: #b91c1c; }
+#ok-home .ez-card b { display: block; font-size: 17px; }
+#ok-home .ez-card .big { font-size: 28px; font-weight: 700; line-height: 1.3; }
+#ok-home .ez-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+#ok-home .ez-tags span { padding: 2px 10px; border-radius: 14px; background: #e2e8f0; color: #0f172a; font-size: 15px; font-weight: 700; }
+#ok-home .ez-tags .x { background: #b91c1c; color: #ffffff; }
+#ok-home .ez-tags .t { background: #fde68a; color: #713f12; }
+#ok-home textarea.ez-report { min-height: 320px; font-size: 15px; line-height: 1.6; }
+#ok-home .ez-nav button:disabled { font-size: 15px; }
+@media print { #ok-home { display: none !important; } }

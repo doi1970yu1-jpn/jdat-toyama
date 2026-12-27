@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>JDATツール 富山県歯科医師会版（ブラッシュアップ案）</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f172a"><meta name="apple-mobile-web-app-title" content="JDAT富山"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.7}main{max-width:560px;margin:auto;padding:28px 18px}h1{font-size:22px;line-height:1.4}.n{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px 14px;font-weight:700}a.b{display:flex;align-items:center;gap:14px;margin:14px 0;padding:12px 16px;border-radius:12px;color:#1e293b;text-decoration:none;font-size:18px;font-weight:700}a.b[hidden]{display:none}a.b .ic{flex:none;width:60px;height:60px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:32px}a.b span{min-width:0}a.b:focus-visible{outline:3px solid #0369a1;outline-offset:2px}a.b small{display:block;font-weight:400;font-size:14px}.hs{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px}.hs p{margin:4px 0}@media (display-mode:standalone){.hs{display:none}}</style><style>
+/* 文字の大きさ（小・中・大・特大。小が元の大きさ） */
+html { --okz: 1; }
+html[data-ok-size="2"] { --okz: 1.2; }
+html[data-ok-size="3"] { --okz: 1.4; }
+html[data-ok-size="4"] { --okz: 1.6; }
+.ok-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 14px; font-weight: 700; }
+.ok-size span { width: 100%; }
+.ok-size button { flex: 1; min-width: 40px; min-height: 40px; padding: 4px 6px; border: 1px solid #94a3b8; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; cursor: pointer; }
+.ok-size button[aria-pressed="true"] { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+.ok-size button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+@media screen { main:not(#workspace), .ef-stack, .drawer-body, dialog.ok-dialog { zoom: var(--okz); } }
+@media print { .ok-size { display: none; } }
+dialog.ok-dialog { width: min(420px, calc((100vw - 24px) / var(--okz))) !important; max-height: calc((100dvh - 24px) / var(--okz)); }
+dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important; }
+@media (max-width: 768px) {
+  html:not([data-ok-size="1"]) .ef-row-2col, html:not([data-ok-size="1"]) .ef-role-grid, html:not([data-ok-size="1"]) .ef-opt-grid:not(.cols-3) { grid-template-columns: minmax(0, 1fr); }
+  html:not([data-ok-size="1"]) .ef-date-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:not([data-ok-size="1"]) .mobile-quick-actions { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .mobile-quick-actions .btn-mobile-quick { font-size: 14px; min-height: 40px; letter-spacing: 0; }
+  html[data-ok-size="4"] .mobile-quick-actions .btn-mobile-quick { font-size: 16px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 5px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions .ef-act-btn { min-width: 0; padding: 7px 2px; font-size: 11.5px; white-space: normal; line-height: 1.3; }
+  html:not([data-ok-size="1"]) .ef-time-row, html:not([data-ok-size="1"]) .ef-time-inputs, html:not([data-ok-size="1"]) .ok-item { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .ef-asof-group { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+  html:not([data-ok-size="1"]) .ok-item-main { flex-basis: 100%; }
+}
+</style>
+<script>
+(function () {
+  const KEY = 'toyama_plus_saishi_2_1_text_size_v1';
+  const root = document.documentElement;
+  let size = null;
+  try { size = localStorage.getItem(KEY); } catch (e) { /* 保存できない環境では毎回初期値 */ }
+  // 初期値：スマホは「中」、パソコンは「小」（元の大きさ）
+  if (!['1', '2', '3', '4'].includes(size)) size = window.matchMedia('(max-width: 768px)').matches ? '2' : '1';
+  root.dataset.okSize = size;
+  document.addEventListener('DOMContentLoaded', () => {
+    const host = document.querySelector('.ef-stack, main');
+    if (!host) return;
+    const box = document.createElement('div');
+    box.className = 'ok-size';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', '文字の大きさ');
+    const title = document.createElement('span');
+    title.textContent = '文字の大きさ';
+    box.append(title);
+    [['4', '特大'], ['3', '大'], ['2', '中'], ['1', '小']].forEach(([v, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.dataset.size = v;
+      b.setAttribute('aria-pressed', String(v === size));
+      b.addEventListener('click', () => {
+        root.dataset.okSize = v;
+        box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        try { localStorage.setItem(KEY, v); } catch (e) { /* 保存できなくても表示は変わる */ }
+      });
+      box.append(b);
+    });
+    host.prepend(box);
+  });
+})();
+</script>
+</head>
+<body><main><h1>JDATラピッドアセスメント<br>富山県歯科医師会版（ブラッシュアップ案）</h1>
+<p class="n">ご覧いただくための案です。富山県歯科医師会の正式な公開版ではありません。架空のデータだけを入力してください。</p>
+<a class="b" style="background:#fde68a" href="henko/"><b class="ic" style="background:#ffffff" aria-hidden="true">💡</b><span>はじめにご覧ください<small>元のツールから変えた所と、見ていただきたい所</small></span></a>
+<a class="b" style="background:#b5d9f0" href="nyuryoku/"><b class="ic" style="background:#ffffff" aria-hidden="true">📝</b><span>アセスメント入力<small>避難所ごとの記入（スマホ向き）</small></span></a>
+<a id="rec" class="b" style="background:#f0fdf4;border:2px solid #15803d" href="nyuryoku/?open=records" hidden></a>
+<a class="b" style="background:#c3e6b8" href="tsukaikata/"><b class="ic" style="background:#ffffff" aria-hidden="true">📖</b><span>使い方・練習モード<small>読んで、架空の記録で試せます</small></span></a>
+<a class="b" style="background:#fbd3da" href="hayami/"><b class="ic" style="background:#ffffff" aria-hidden="true">🩺</b><span>避難所巡回の手引き<small>感染対策・接し方・薬と持病（監修前の案）</small></span></a>
+<a class="b" style="background:#d3dbe5" href="soukatsu/"><b class="ic" style="background:#ffffff" aria-hidden="true">📊</b><span>総括表の自動集計<small>CSVを取り込んで集計（パソコン向き）</small></span></a>
+<div class="hs"><p><strong>ホーム画面に置くと、アプリのように開けます</strong></p><div data-okikata=""></div><p>置いた後は、いつもアイコンから開いてください。開き方を変えると、入力が別の場所に保存されることがあります。</p></div>
+<p>入力した内容は、お使いの端末の中だけに保存されます。電波のある場所で一度開いておくと、圏外でも起動できます。</p>
+<p>富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です。</p></main>
+<script>/* この端末に保存した記録があれば、件数と入口を出す（戻ってきたときも数え直す） */
+addEventListener('pageshow',()=>{let n=0;try{n=JSON.parse(localStorage.getItem('toyama_plus_saishi_2_1_saved_sheets_v1')).length||0}catch(e){}const a=document.getElementById('rec');a.hidden=!n;a.innerHTML='<span>📁 保存した記録を見る（'+Number(n)+'件）<small>この端末の中にあります</small></span>'});</script><script src="okikata.js"></script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>

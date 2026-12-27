@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>避難所巡回の手引き（監修前の案）</title><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0f172a"><meta name="apple-mobile-web-app-title" content="JDAT富山"><link rel="apple-touch-icon" href="../icon-180.png"><link rel="icon" href="../icon-192.png"><style>body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.75;font-size:16px}main{max-width:640px;margin:auto;padding:22px 18px 60px}h1{font-size:22px;line-height:1.4;margin:0 0 12px}h2{font-size:18px;margin:0 0 6px}.n{background:#fef3c7;border:1px solid #d97706;border-radius:10px;padding:12px 14px;font-weight:700}.n.r{background:#fee2e2;border-color:#b91c1c;color:#7f1d1d}section,details{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:14px 16px;margin:12px 0}summary{font-size:17px;font-weight:700;cursor:pointer;min-height:28px}ul,ol{margin:8px 0;padding-left:1.4em}li{margin:5px 0}.t{color:#92400e;background:#fffbeb;border-radius:6px;padding:8px 10px;margin:10px 0 4px;font-size:14.5px}a{color:#0369a1}.s{font-size:14px;color:#334155;overflow-wrap:anywhere}</style><style>
+/* 文字の大きさ（小・中・大・特大。小が元の大きさ） */
+html { --okz: 1; }
+html[data-ok-size="2"] { --okz: 1.2; }
+html[data-ok-size="3"] { --okz: 1.4; }
+html[data-ok-size="4"] { --okz: 1.6; }
+.ok-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 14px; font-weight: 700; }
+.ok-size span { width: 100%; }
+.ok-size button { flex: 1; min-width: 40px; min-height: 40px; padding: 4px 6px; border: 1px solid #94a3b8; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; cursor: pointer; }
+.ok-size button[aria-pressed="true"] { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+.ok-size button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+@media screen { main:not(#workspace), .ef-stack, .drawer-body, dialog.ok-dialog { zoom: var(--okz); } }
+@media print { .ok-size { display: none; } }
+dialog.ok-dialog { width: min(420px, calc((100vw - 24px) / var(--okz))) !important; max-height: calc((100dvh - 24px) / var(--okz)); }
+dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important; }
+@media (max-width: 768px) {
+  html:not([data-ok-size="1"]) .ef-row-2col, html:not([data-ok-size="1"]) .ef-role-grid, html:not([data-ok-size="1"]) .ef-opt-grid:not(.cols-3) { grid-template-columns: minmax(0, 1fr); }
+  html:not([data-ok-size="1"]) .ef-date-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:not([data-ok-size="1"]) .mobile-quick-actions { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .mobile-quick-actions .btn-mobile-quick { font-size: 14px; min-height: 40px; letter-spacing: 0; }
+  html[data-ok-size="4"] .mobile-quick-actions .btn-mobile-quick { font-size: 16px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 5px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions .ef-act-btn { min-width: 0; padding: 7px 2px; font-size: 11.5px; white-space: normal; line-height: 1.3; }
+  html:not([data-ok-size="1"]) .ef-time-row, html:not([data-ok-size="1"]) .ef-time-inputs, html:not([data-ok-size="1"]) .ok-item { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .ef-asof-group { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+  html:not([data-ok-size="1"]) .ok-item-main { flex-basis: 100%; }
+}
+</style>
+<script>
+(function () {
+  const KEY = 'toyama_plus_saishi_2_1_text_size_v1';
+  const root = document.documentElement;
+  let size = null;
+  try { size = localStorage.getItem(KEY); } catch (e) { /* 保存できない環境では毎回初期値 */ }
+  // 初期値：スマホは「中」、パソコンは「小」（元の大きさ）
+  if (!['1', '2', '3', '4'].includes(size)) size = window.matchMedia('(max-width: 768px)').matches ? '2' : '1';
+  root.dataset.okSize = size;
+  document.addEventListener('DOMContentLoaded', () => {
+    const host = document.querySelector('.ef-stack, main');
+    if (!host) return;
+    const box = document.createElement('div');
+    box.className = 'ok-size';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', '文字の大きさ');
+    const title = document.createElement('span');
+    title.textContent = '文字の大きさ';
+    box.append(title);
+    [['4', '特大'], ['3', '大'], ['2', '中'], ['1', '小']].forEach(([v, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.dataset.size = v;
+      b.setAttribute('aria-pressed', String(v === size));
+      b.addEventListener('click', () => {
+        root.dataset.okSize = v;
+        box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        try { localStorage.setItem(KEY, v); } catch (e) { /* 保存できなくても表示は変わる */ }
+      });
+      box.append(b);
+    });
+    host.prepend(box);
+  });
+})();
+</script>
+</head>
+<body><main><style>.k{font-size:12px;color:#475569;white-space:nowrap}h2.p{font-size:20px;margin:34px 0 8px;padding-left:10px;border-left:6px solid #b45309}nav a{display:block;background:#fff;border:1px solid #b45309;color:#7c2d12;border-radius:10px;padding:11px 14px;margin:8px 0;font-weight:700;text-decoration:none}</style><h1>避難所巡回の手引き</h1>
+<p class="n r">監修前の案です。診療の判断には使わないでください。</p>
+<nav><a href="#junkai">1　巡回・検診の心得</a><a href="#kusuri">2　薬・持病と歯科治療の注意</a></nav>
+<p>気になる項目を押すと開きます。このページに個人の情報は入力できません。</p>
+<section style="border:2px solid #b91c1c"><h2>すぐ医療チーム・救急へ</h2><ul><li>息苦しい、声が出しにくい、つばを飲み込めない</li><li>口が開かず、首や口の底まで腫れている</li><li>圧迫しても血が止まらない</li><li>意識がぼんやりする、胸が痛い、手足が動かない</li></ul></section>
+<h2 class="p" id="junkai">1　巡回・検診の心得</h2>
+<p class="s">公的な資料をもとに短くまとめました。［ ］は出典の記号で、一番下に一覧があります。［般］は資料で確かめていない一般的な注意です。現地の本部の指示を優先してください。</p><details><summary>出発する前</summary><ul><li>現地の本部（JDAT本部など）の指示を受けて動く。個人の判断で訪問しない <span class="k">［J］</span></li><li>班長・記録係などの役割、避難所の事前情報、道路と天気を確かめる <span class="k">［A］</span></li><li>ビブスと名札を着け、身分証明書を持つ <span class="k">［J・A］</span></li><li>手袋、マスク、ゴーグル、手指消毒剤、ペーパータオル、ゴミ袋、ヘッドライトを確かめる <span class="k">［J］</span></li><li>がれきや余震に備え、底の厚い靴、ヘルメット、懐中電灯を用意する <span class="k">［T］</span></li><li>自分に発熱・せき・下痢があるときは行かず、班長に伝える <span class="k">［般］</span></li></ul></details><details><summary>避難所に着いたら</summary><ul><li>最初に責任者か健康管理の担当者を訪ね、身分証を見せて自己紹介する <span class="k">［J］</span></li><li>目的を伝え、同意と協力を得てから始める <span class="k">［J］</span></li><li>避難者も運営の手伝いをしている。余計な負担をかけず、短時間で済ませる <span class="k">［J］</span></li><li>居住スペースは生活の場。土足の区別に従い、声をかけてから入る <span class="k">［般］</span></li><li>水、トイレ、食事、医療支援、近くの歯科医院の状況も見ておく <span class="k">［A］</span></li></ul></details><details><summary>感染を防ぐ</summary><ul><li>一人ごとに手袋を替える。手袋の上からの消毒で済ませない <span class="k">［I］</span></li><li>手袋を外したら、すぐ手を洗う。汚れが見えないときはアルコールで消毒する <span class="k">［I］</span></li><li>口の中を触る介助者も手袋を着ける。しぶきが飛ぶときはマスクとゴーグルなども使う <span class="k">［I］</span></li><li>水が出ないときは、アルコール消毒剤やウェットティッシュを使う <span class="k">［K］</span></li><li>使った針は、その場ですぐ針捨て容器へ。キャップを戻す必要があるときは片手で行う <span class="k">［I］</span></li><li>嘔吐物や便に直接触れない。片付けは避難所の担当者に確認する <span class="k">［K］</span></li><li>下痢・嘔吐・発熱の人が同じ時期に複数いたら、責任者に伝え、保健所への連絡につなぐ <span class="k">［K］</span></li><li>発熱やせきのある方は、急ぎでなければ巡回の最後にするか、医療チームに相談する <span class="k">［般］</span></li><li>使った器具は、清潔なものと分けて密閉し、持ち帰って洗浄・滅菌する。ゴミは避難所に残さない <span class="k">［般］</span></li></ul></details><details><summary>声のかけ方・接し方</summary><ul><li>名前と所属を伝え、「お口のことで困っていませんか」と短く聞く <span class="k">［般］</span></li><li>災害の体験を無理に聞き出さない。話し始めたら、さえぎらず急がせずに聞く <span class="k">［P］</span></li><li>「助かって良かったじゃないですか」「そんなふうに思ってはいけませんよ」は言わない <span class="k">［P］</span></li><li>できない約束や、うわべだけの気休めを言わない。分からないことは「調べてみます」と答える <span class="k">［P］</span></li><li>断られたら押しつけない。後からでも相談できることを伝える <span class="k">［P］</span></li><li>いきなり体に触れない。専門用語を使わない <span class="k">［P］</span></li><li>聞いた話を、ほかの避難者に話さない <span class="k">［P］</span></li></ul></details><details><summary>口の中を見るとき（検診・口腔ケア）</summary><ul><li>目的と、個人情報の扱いを先に説明する <span class="k">［A］</span></li><li>人前で口を開けたり入れ歯を外したりするのは抵抗がある。ついたてや別の場所を用意する <span class="k">［T・般］</span></li><li>口腔ケアや入れ歯の清掃を強制しない。必要性を話し、歯ブラシを渡すだけでもよい <span class="k">［T］</span></li><li>子どもは保護者の同意を得てから。嫌がるときは無理をせず、歯ブラシを渡す <span class="k">［T］</span></li><li>痛みだけでなく、入れ歯の紛失、食べにくさ、口の渇き、むせも聞く <span class="k">［般］</span></li><li>ひどい口内炎や歯ぐきの急な腫れは、体力や栄養の低下が隠れていることがある。医師にもつなぐ <span class="k">［T］</span></li><li>巡回の途中の応急対応は短時間にする。長引くときは班を分け、残りの班は予定どおり回る <span class="k">［A］</span></li></ul></details><details><summary>特に気をつけて見る方</summary><ul><li>高齢の方：入れ歯の清掃不足と水分不足から、誤嚥性肺炎につながりやすい <span class="k">［T］</span></li><li>介護が必要な方、障がいのある方：介助する人がいるか、用具が足りているか <span class="k">［般］</span></li><li>飲み込みや食べる力が落ちている方：ほかの医療職と一緒に対応する <span class="k">［T］</span></li><li>乳幼児・学童：菓子パン、菓子、甘い飲み物が増えていないか <span class="k">［T］</span></li><li>自分から訴えない方もいる。周りの様子や行動もよく見る <span class="k">［A・般］</span></li></ul></details><details><summary>個人情報・写真</summary><ul><li>活動記録は、個人情報に十分気をつけて扱う <span class="k">［T］</span></li><li>写真は、責任者と本人の許可なしに撮らない。個人のSNSに載せない <span class="k">［般］</span></li><li>取材を受けたら、その場で答えず本部につなぐ <span class="k">［般］</span></li><li>記入した用紙やスマホを、置いたまま離れない <span class="k">［般］</span></li></ul></details><details><summary>帰る前・帰った後</summary><ul><li>責任者に終わったことと結果の概要を伝え、必要なら用紙の写しを渡す <span class="k">［J］</span></li><li>結果を支援につなげることと、また来る可能性があることを伝える <span class="k">［J］</span></li><li>分からなかった項目は空欄にせず「不明」と書く <span class="k">［J］</span></li><li>通える歯科医院が再開していれば、受診につなぐ <span class="k">［T］</span></li><li>ゴミの処理が難しい避難所では、チラシを配らず、説明に使って持ち帰る方法もある <span class="k">［T］</span></li><li>本部に報告し、困ったことや足りない物をチームで共有する <span class="k">［A］</span></li></ul></details><details><summary>困ったこと・異常があったとき</summary><ul><li>避難所の責任者に伝え、本部に電話する <span class="k">［A］</span></li><li>本部とつながらないときは、チームで判断し、安全を第一に応急の対応をする <span class="k">［A］</span></li><li>余震や避難の指示があれば、活動を中止して避難所の指示に従う <span class="k">［般］</span></li></ul></details><details><summary>支援する自分たちを守る</summary><ul><li>短い時間でも、食事と休憩をとる。無理のない活動時間を守る <span class="k">［P］</span></li><li>仲間どうしで声をかけ合い、様子を確かめ合う <span class="k">［P］</span></li><li>すべての問題を一人で解決しようとしない <span class="k">［P］</span></li></ul></details><h2 class="p" id="kusuri">2　薬・持病と歯科治療の注意</h2><p class="n r">監修前の案です。診療の判断には使わないでください。<br>内容は歯科医師の監修後に確定します。</p><details><summary>最初に確認すること</summary><ul><li>治療中の病気、最近の入院や手術</li><li>飲んでいる薬。災害後に<strong>飲めていない薬</strong>がないか</li><li>薬や歯科麻酔、ラテックス（ゴム）のアレルギー</li><li>妊娠・授乳の有無</li><li>飲み込みにくさ、食事中のむせ</li><li>お薬手帳がないとき：災害時に開放される「災害時モード」で、本人の同意のもと薬剤情報を確認できる場合があります。使えるのは対象地域などのオンライン資格確認の端末です。</li></ul></details><details><summary>血が止まりにくくなる薬</summary><ul><li>例：ワルファリン、アピキサバン、リバーロキサバン、エドキサバン、ダビガトラン、アスピリン、クロピドグレル</li><li>本人の判断で薬をやめさせない。中止や変更は処方医に確認する</li><li>抜歯などの前に、止血材・縫合・圧迫の準備と、出血が続いたときの連絡先を確かめる</li><li>その場で止血や経過観察ができなければ、応急処置にとどめて対応できる施設につなぐ</li></ul><div class="t">要監修：継続したまま抜歯できる条件、PT-INRなどの目安は、最新のガイドラインで確認して記入</div></details><details><summary>骨を強くする薬・がんの骨転移の薬</summary><ul><li>例：アレンドロン酸、リセドロン酸、ゾレドロン酸などのビスホスホネート製剤、デノスマブ</li><li>薬の名前、使っている理由、期間、最後に使った日を確かめる</li><li>歯ぐきの腫れ、膿、骨の露出、入れ歯の傷がないかを見る</li><li>抜歯のためだけに、本人の判断で薬をやめさせない</li><li>口の中を清潔に保ち、感染をそのままにしない</li></ul><div class="t">要監修：学会のポジションペーパー2023は「原則として抜歯時の予防的な休薬を行わない」方針。例外と対応を確認して記入</div></details><details><summary>糖尿病</summary><ul><li>食事がとれているか、薬やインスリンを使えているかを確かめる</li><li>冷や汗、ふるえ、ぼんやりする様子は低血糖を疑い、処置を止めて医療チームへ</li><li>感染しやすく、傷が治りにくいことがある。腫れや発熱に注意する</li></ul><div class="t">要監修：処置を見合わせる血糖値の目安、低血糖時の手順</div></details><details><summary>高血圧・心臓の病気</summary><ul><li>薬が切れていないかを確かめ、処置の前に血圧と脈を測る</li><li>胸の痛み、息苦しさ、強い頭痛、手足の麻痺があれば処置せず医療チームへ</li><li>アドレナリン入りの麻酔薬は、使用量と飲み合わせを確かめる</li><li>人工弁や感染性心内膜炎の経験がある方は、出血を伴う処置の前に抗菌薬の予防投与が必要か確かめる</li></ul><div class="t">要監修：処置を見合わせる血圧の目安、麻酔薬の上限量</div></details><details><summary>腎臓の病気・透析</summary><ul><li>次の透析の予定が確保されているかを確かめる</li><li>痛み止め（NSAIDs）や抗菌薬は、腎機能に合わせて種類と量を確認する</li><li>シャントのある腕で血圧を測らない</li><li>透析の日は血が止まりにくいことがある。処置の日を透析施設と相談する</li></ul><div class="t">要監修：使用できる薬と量</div></details><details><summary>ぜんそく・薬のアレルギー</summary><ul><li>痛み止めでぜんそく発作が出たことがないか、必ず聞く</li><li>経験がある方に、NSAIDs（ロキソプロフェン、アスピリンなど）を使わない</li><li>じんましん、息苦しさ、血圧低下はアナフィラキシーを疑い、すぐ救急対応へ</li></ul><div class="t">要監修：代わりの薬、アナフィラキシー時の手順</div></details><details><summary>妊娠中・授乳中</summary><ul><li>妊娠の週数と、体調や出血の有無を確かめる</li><li>NSAIDsは、妊娠後期に使ってはいけないものがある。妊娠中は週数にかかわらず産科医・薬剤師に確認する</li><li>あお向けで気分が悪くなったら、体を左に向ける</li></ul><div class="t">要監修：使用できる薬</div></details><details><summary>ステロイド・免疫を抑える薬・抗がん剤</summary><ul><li>薬が切れていないかを確かめる。急にやめると危険なことがある</li><li>感染しても熱や腫れが目立たないことがある</li><li>抜歯など出血を伴う処置の前に、処方医に相談する</li></ul><div class="t">要監修：処置の可否の目安</div></details><details><summary>飲み込みが弱い方の口腔ケア</summary><ul><li>できるだけ体を起こし、あごを軽く引いた姿勢で行う</li><li>水は少量にし、汚れはスポンジブラシやガーゼで拭き取って回収する。のどに流し込まない</li><li>入れ歯は1日1回は外して洗う。寝るときは原則外し、なくさないよう容器に入れる</li><li>痰が絡む、熱がある、元気がない、食べる量が減ったときは、肺炎を疑い医療チームへ</li></ul><div class="t">要監修：姿勢、入れ歯の扱い、吸引が必要な場合の対応</div></details><section><h2>参考にした資料</h2><h3>1　巡回・検診の心得</h3><ul class="s"><li>［J］<a href="https://www.jda.or.jp/dentist/disaster/pdf/JDAT_v03.pdf">日本歯科医師会：JDAT活動要領 第3版（2026年3月）</a></li><li>［A］<a href="https://www.niph.go.jp/soshiki/koku/oralhealth/document/kanagawa_saigaijishien_manual.pdf">日本災害時公衆衛生歯科研究会：アクションカード（神奈川県マニュアル 2021年7月に収載）</a></li><li>［T］<a href="https://www.pref.osaka.lg.jp/documents/115128/s3-tokyo_1.pdf">東京都：災害時歯科保健医療活動ガイドライン（2025年3月）</a></li><li>［K］<a href="https://www.mhlw.go.jp/stf/houdou/2r9852000001enhj-att/2r9852000001enj7.pdf">厚生労働省：避難所生活を過ごされる方々の健康管理に関するガイドライン（2011年6月）</a></li><li>［I］<a href="https://www.mhlw.go.jp/content/10800000/000510346.pdf">日本歯科医学会ほか：一般歯科診療時の院内感染対策に係る指針 第2版（2019年3月）</a></li><li>［P］<a href="https://www.mhlw.go.jp/content/000805675.pdf">WHO：心理的応急処置（PFA）フィールド・ガイド 日本語版</a></li></ul><h3>2　薬・持病と歯科治療の注意</h3><ul class="s"><li><a href="https://www.mhlw.go.jp/content/001203369.pdf">厚生労働省：災害時モードについて</a></li><li><a href="https://www.jsoms.or.jp/medical/pdf/2023/0217_1.pdf">薬剤関連顎骨壊死 ポジションペーパー2023</a></li><li><a href="https://www.pmda.go.jp/files/000271633.pdf">PMDA：NSAIDsと妊娠に関する資料</a></li><li><a href="https://www.mhlw.go.jp/content/10600000/QA_5.pdf">災害時の口腔ケア・歯科治療 Q&amp;A</a></li><li><a href="https://minds.jcqhc.or.jp/summary/c00616/">抗血栓療法患者の抜歯に関するガイドライン 2020年版（旧版の扱い。最新版の確認が必要）</a></li></ul><p class="s">上の資料で確かめていない一般的な注意も含みます。監修ですべての項目を確認してください。</p></section><p><a href="../">トップへ戻る</a></p></main>
+<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('../sw.js').catch(()=>{});</script></body></html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>使い方・練習モード｜JDATツール 富山県版（案）</title><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0f172a"><meta name="apple-mobile-web-app-title" content="JDAT富山"><link rel="apple-touch-icon" href="../icon-180.png"><link rel="icon" href="../icon-192.png"><style>body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.75;font-size:16px}main{max-width:640px;margin:auto;padding:22px 18px 60px}h1{font-size:22px;line-height:1.4;margin:0 0 12px}h2{font-size:18px;margin:0 0 6px}.n{background:#fef3c7;border:1px solid #d97706;border-radius:10px;padding:12px 14px;font-weight:700}.n.r{background:#fee2e2;border-color:#b91c1c;color:#7f1d1d}section,details{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:14px 16px;margin:12px 0}summary{font-size:17px;font-weight:700;cursor:pointer;min-height:28px}ul,ol{margin:8px 0;padding-left:1.4em}li{margin:5px 0}.pr{background:#fff;border:2px solid #0369a1;border-radius:12px;padding:14px 16px;margin:12px 0}.pr p{margin:4px 0}.pr a{display:block;margin:10px 0 0;padding:12px 14px;border-radius:10px;background:#0369a1;color:#fff;text-decoration:none;font-size:17px;font-weight:700}.pr small{display:block;font-size:14px;font-weight:400}.pr a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.uh{margin:22px 0 0;font-size:20px}@media print{.pr{display:none}}.t{color:#92400e;background:#fffbeb;border-radius:6px;padding:8px 10px;margin:10px 0 4px;font-size:14.5px}a{color:#0369a1}.s{font-size:14px;color:#334155;overflow-wrap:anywhere}</style><style>
+/* 文字の大きさ（小・中・大・特大。小が元の大きさ） */
+html { --okz: 1; }
+html[data-ok-size="2"] { --okz: 1.2; }
+html[data-ok-size="3"] { --okz: 1.4; }
+html[data-ok-size="4"] { --okz: 1.6; }
+.ok-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 14px; font-weight: 700; }
+.ok-size span { width: 100%; }
+.ok-size button { flex: 1; min-width: 40px; min-height: 40px; padding: 4px 6px; border: 1px solid #94a3b8; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; cursor: pointer; }
+.ok-size button[aria-pressed="true"] { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+.ok-size button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+@media screen { main:not(#workspace), .ef-stack, .drawer-body, dialog.ok-dialog { zoom: var(--okz); } }
+@media print { .ok-size { display: none; } }
+dialog.ok-dialog { width: min(420px, calc((100vw - 24px) / var(--okz))) !important; max-height: calc((100dvh - 24px) / var(--okz)); }
+dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important; }
+@media (max-width: 768px) {
+  html:not([data-ok-size="1"]) .ef-row-2col, html:not([data-ok-size="1"]) .ef-role-grid, html:not([data-ok-size="1"]) .ef-opt-grid:not(.cols-3) { grid-template-columns: minmax(0, 1fr); }
+  html:not([data-ok-size="1"]) .ef-date-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:not([data-ok-size="1"]) .mobile-quick-actions { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .mobile-quick-actions .btn-mobile-quick { font-size: 14px; min-height: 40px; letter-spacing: 0; }
+  html[data-ok-size="4"] .mobile-quick-actions .btn-mobile-quick { font-size: 16px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 5px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions .ef-act-btn { min-width: 0; padding: 7px 2px; font-size: 11.5px; white-space: normal; line-height: 1.3; }
+  html:not([data-ok-size="1"]) .ef-time-row, html:not([data-ok-size="1"]) .ef-time-inputs, html:not([data-ok-size="1"]) .ok-item { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .ef-asof-group { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+  html:not([data-ok-size="1"]) .ok-item-main { flex-basis: 100%; }
+}
+</style>
+<script>
+(function () {
+  const KEY = 'toyama_plus_saishi_2_1_text_size_v1';
+  const root = document.documentElement;
+  let size = null;
+  try { size = localStorage.getItem(KEY); } catch (e) { /* 保存できない環境では毎回初期値 */ }
+  // 初期値：スマホは「中」、パソコンは「小」（元の大きさ）
+  if (!['1', '2', '3', '4'].includes(size)) size = window.matchMedia('(max-width: 768px)').matches ? '2' : '1';
+  root.dataset.okSize = size;
+  document.addEventListener('DOMContentLoaded', () => {
+    const host = document.querySelector('.ef-stack, main');
+    if (!host) return;
+    const box = document.createElement('div');
+    box.className = 'ok-size';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', '文字の大きさ');
+    const title = document.createElement('span');
+    title.textContent = '文字の大きさ';
+    box.append(title);
+    [['4', '特大'], ['3', '大'], ['2', '中'], ['1', '小']].forEach(([v, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.dataset.size = v;
+      b.setAttribute('aria-pressed', String(v === size));
+      b.addEventListener('click', () => {
+        root.dataset.okSize = v;
+        box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        try { localStorage.setItem(KEY, v); } catch (e) { /* 保存できなくても表示は変わる */ }
+      });
+      box.append(b);
+    });
+    host.prepend(box);
+  });
+})();
+</script>
+</head>
+<body><main><h1>使い方・練習モード</h1>
+<p class="n">試験中です。架空のデータだけを入力してください。</p>
+<div class="pr"><h2>練習モード</h2><p>架空の記録で試せます。本部には送られません。今までの記録は残ります。</p><a href="../nyuryoku/?open=practice">アセスメント入力を練習する<small>避難所を回る方</small></a><a href="../soukatsu/?open=practice">総括表の集計を練習する<small>記録をまとめて報告する方</small></a></div>
+<h2 class="uh">使い方</h2>
+<section><h2>最初に：ホーム画面に置く</h2><p>ホーム画面に置くと、アプリのように開けて、入力も消えにくくなります。</p><ol><li>電波のある所で<a href="../">トップページ</a>を開く（iPhoneはSafari、AndroidはChrome）</li><li>下の絵の順に、ホーム画面に置く</li><li>できたアイコン「JDAT富山」から一度開き、10秒ほど待つ</li></ol><div data-okikata="../"></div><p><strong>この後は、いつもアイコンから開いてください。</strong>Safariなどから開くと、保存場所が別になり、入力が消えたように見えることがあります。</p></section>
+<section><h2>出発する前</h2><ol><li>電波のある所で、アイコンから開いて10秒ほど待つ（最新版に入れ替わります）</li><li>機内モードにしてWi-Fiも切り、アイコンから開けるか確かめる</li><li>「アセスメント入力」を開く</li><li>「記入者を登録する」で、氏名・所属・職種・連絡先を登録する（最初の1回だけ）</li><li>「避難所を選ぶ」で、行く避難所を選んでおく</li><li>初めての方は、「使い方・練習モード」のページの「練習モード」で試す</li><li>文字の大きさは、最初の画面の一番下「書き方・文字の大きさを変える」で選ぶ</li><li>前のチームのファイルがあれば、「次のチームに引き継ぐ」→「ファイルを読み込む」</li></ol></section>
+<section><h2>避難所で</h2><p><strong>最初の画面に、報告までの流れが1〜5の順に出ます。迷ったら、青い「次にすること」のボタンを押してください。</strong></p><ol><li>「書き始める」を押す。避難所名・市町村・日時・記入者が入ります</li><li>予定にない避難所は、「避難所を選ぶ」で加える。「近くの避難所」でも探せます</li><li>1問ずつ出る質問に答える（かんたん）。聞き方の例も出ます。入力は自動で保存されます</li><li>右上の「記入を見る」で、ここまでの記入を1枚で見られます。押すと、その質問へ移れます</li><li>1枚の表に書きたいときは、最初の画面の一番下で「元と同じ画面」を押す</li><li>おかしい人数には⚠️が出る。打ち間違いなら直し、正しければ「合っている」を押す</li><li>最後に「この避難所は終わり」を押すと、「保存しました」と出ます</li><li>記録は、最初の画面の緑の「保存した記録」で見られます（この端末の中だけ）</li><li>同じ避難所に後日また行ったら、緑の「保存した記録」→「もう一度評価」。前回との比較も出ます</li></ol></section>
+<section><h2>1日の終わり・チーム交代</h2><ol><li>引き継ぎとD24Hのボタンは、最初の画面の「ほかにしたいこと」の中にあります</li><li>集計用：「本部に報告する」→「ファイルを作る（氏名・連絡先なし）」。渡し終えたら「本部に渡した」を押す</li><li>次のチーム用：「次のチームに引き継ぐ」→「渡すファイルを作る」。パスワードは電話など別の方法で伝える</li><li>作ると「本部への渡し方」が出る。本部が決めた渡し先を一度登録しておくと、毎回表示される</li><li>本部が決めた方法で渡す。個人のLINEでは送らない</li><li>本部からD24Hへの入力を頼まれたら：「D24Hに写す」。D24Hの設問順に並ぶので、見ながらD24Hで選ぶ（自動では送られません）</li></ol></section>
+<section><h2>総括表で集計する</h2><ol><li>トップページの「総括表の自動集計」を開く</li><li>「記録を取り込む」で、各班から届いたCSVを選ぶ（いくつでも一度に選べます）</li><li>「次へ」を押していく。中身を確かめる→集計を見る→本部に報告する、の順に案内が出ます</li><li>人数の書きもれや、おかしい人数（⚠️）は自動で見つかります。班に聞いて分かれば、その場で入れられます</li><li>初めての方は「練習する」で試す。終わると、元の記録に戻ります</li><li>これまでの画面がよいときは、「見かたを選ぶ」で「元と同じ画面」を押す</li><li>印刷、D24Hへの転記、保存などは「ほかにしたいこと」から選ぶ</li></ol></section>
+<section><h2>活動が終わったら</h2><ol><li>本部がデータを受け取ったことを確かめる</li><li>「次のチームに引き継ぐ」の一番下「この端末の記録をすべて消す」</li><li>スマホに保存したCSVなどのファイルも削除する</li></ol></section>
+<section><h2>電波のない所で</h2><ul><li>電波のある所で一度開いてあれば、入力・手引き・使い方・総括表・避難所の一覧が使えます</li><li>「近くの避難所」は、位置が出るまで時間がかかるか、出ないことがあります。そのときは市町村や名前で探します</li><li>手引きの出典のリンク先は開けません</li></ul></section>
+<section><h2>消さないために</h2><p><strong>入力した内容は、このスマホの中にしかありません。消えると戻せません。</strong></p><ul><li>1日の終わりに「次のチームに引き継ぐ」でファイルを作る（控えになります）</li><li>活動中は、ブラウザの「Cookieとサイトデータ」を消さない。Androidでは、アイコンから入力したものも消えます</li><li>ホーム画面のアイコンを削除しない。入力も消えることがあります</li><li>シークレット（プライベート）で開かない。閉じると消えます</li><li>ツールだけが消えたなら、電波のある所で開き直せば戻ります</li></ul></section>
+<section><h2>守ること</h2><ul><li>避難者の氏名・生年月日・連絡先は書かない</li><li>スマホには画面ロックをかける</li><li>なくしたら、すぐ本部へ連絡する</li></ul></section><p><a href="../">トップへ戻る</a></p></main>
+<script src="../okikata.js"></script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('../sw.js').catch(()=>{});</script></body></html>
