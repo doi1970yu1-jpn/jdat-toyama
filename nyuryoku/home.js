@@ -18,6 +18,27 @@
     #ok-home .hm-list button { padding: 6px 12px; }
     #ok-home .hm-list button.hm-gray { border-color: #64748b; color: #0f172a; }
     #ok-home .ok-size { margin-top: 20px; }
+    /* 最初の画面：次にすることを1つ大きく */
+    #ok-home .hm-now { margin-top: 0; }
+    #ok-home .hm-now b { margin: 0; font-size: 22px; }
+    #ok-home .hm-now .hm-todo { margin: 6px 0 12px; }
+    #ok-home .hm-now .hm-main, #ok-home .hm-first .hm-look { min-height: 68px; font-size: 21px; }
+    #ok-home .hm-more .hm-flow { margin-top: 4px; }
+    #ok-home .hm-first .hm-acts { flex: 1 1 100%; }
+    /* 1問ずつの画面：上の帯を低くして、答えのボタンが最初から見えるようにする（進みぐあいは下の棒で出す） */
+    body.ok-easy #ok-home .hm-here { padding-top: 6px; padding-bottom: 6px; }
+    body.ok-easy #ok-home .hm-here .hm-bar, body.ok-easy #ok-home .hm-here .hm-title { display: none; }
+    body.ok-easy #ok-home .hm-here .hm-name { font-size: 17px; }
+    #ok-home h1.ez-q { margin-top: 8px; }
+    #ok-home .ez-form { margin-bottom: 8px; line-height: 1.4; }
+    #ok-home details.ez-tips { margin: 0 0 10px; }
+    #ok-home .ez-tips summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 12px; background: #e0f2fe; color: #0f172a; font-size: 14px; list-style: none; }
+    #ok-home .ez-tips summary::-webkit-details-marker { display: none; }
+    #ok-home .ez-tips summary b { flex: none; padding: 4px 10px; border: 1.5px solid #0369a1; border-radius: 22px; background: #ffffff; color: #075985; font-size: 15px; }
+    #ok-home .ez-tips[open] summary b { background: #075985; color: #ffffff; }
+    #ok-home .ez-tips .ez-help { margin: 6px 0 0; }
+    #ok-home .ez-who { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+    body.ok-easy #ok-home .ez-opts { gap: 8px; }
     #step4-drawer:not(.open), #sheets-drawer:not(.open), #help-drawer:not(.open), #step5-drawer:not(.open) { box-shadow: none; }
     /* 印刷・PDFの画面も、最初の画面に合わせて白い背景と大きな文字にする（元は style 属性で色が付いているため !important） */
     .pdf-guide-modal { background: #f1f5f9; color: #0f172a; border-color: #94a3b8; }
@@ -137,8 +158,6 @@
     home.scrollTop = 0;
     const title = body.querySelector('h1') || here.querySelector('h1');
     if (title) title.focus({ preventScroll: true });
-    const now = body.querySelector('.hm-flow .hm-next');
-    if (now) now.scrollIntoView({ block: 'nearest' });
   }
 
   /* 最初の画面を閉じて、元の画面を出す。edit のときは、書くのに要るボタンだけにする */
@@ -359,13 +378,9 @@
       }
       li.append(el('b', name));
       if (notes[i] && i <= at) li.append(el('small', notes[i]));
-      if (i === at) {
-        li.append(el('div', step[1], 'hm-todo'));
-        addButtons(li);
-      }
       flow.append(li);
     });
-    const parts = [el('p', '富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です', 'hm-by'), el('p', '試験中です。架空のデータだけを入力してください。', 'hm-warn')];
+    const parts = [el('p', '試験中です。架空のデータだけを入力してください。', 'hm-warn')];
     if (practice) {
       const box = el('div', '練習用の見本が入っています。本部に報告するファイルには入りません。', 'hm-warn');
       box.append(button('練習を続ける', backToWriting, 'hm-plain'), button('見本を消す', () => { clearAllFields(); render(); }, 'hm-plain'));
@@ -376,6 +391,11 @@
       box.append(el('b', '✓ 報告まで終わりました'), el('p', '次に行く避難所があれば、選んでください。'));
       addButtons(box);
       parts.push(box);
+    } else {
+      const box = el('div', '', 'hm-next hm-now');
+      box.append(el('span', '次にすること'), el('b', STEPS[at][0]), el('div', step[1], 'hm-todo'));
+      addButtons(box);
+      parts.push(stepBar(at), box);
     }
 
     if (savedSheets.length) {
@@ -408,29 +428,41 @@
       return d;
     };
     heading(`最初の画面${at === 5 ? '（報告まで終わり）' : ''}`);
-    body.replaceChildren(...parts, el('h2', at === 5 ? '終わった手順' : '報告までの流れ'), flow,
+    body.replaceChildren(...parts,
+      fold(at === 5 ? '終わった手順' : '報告までの流れ', flow),
       fold('ほかにしたいこと', grid, button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link')),
-      fold('書き方・文字の大きさを変える', modeSwitch(), sizeBox));
+      fold('書き方・文字の大きさを変える', modeSwitch(), sizeBox),
+      el('p', '富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です', 'hm-sub'));
   }
 
   function renderPlaces() {
     const plan = readPlan();
     const list = el('ul', '', 'hm-list');
+    const first = plan.find(it => { const s = planSheet(it); return s && !isDone(s); }) || plan.find(it => !planSheet(it));
     plan.forEach(it => {
       const s = planSheet(it);
-      const go = button(s ? '開く' : '書き始める', () => write(() => startPlan(it.id)));
+      const go = button(s ? '開く' : '書き始める', () => write(() => startPlan(it.id)), it === first ? 'hm-look' : '');
       const del = button('外す', () => okAsk(`「${it.name}」を、行く避難所から外します。書いた記録は残ります。`, () => {
         if (okWrite(PLAN_KEY, readPlan().filter(x => x.id !== it.id))) renderPlan();
         render();
       }, { title: '外しますか？', yes: '外す', no: 'やめる' }), 'hm-gray');
       const status = s ? progress(s) : 'まだ';
-      list.append(row(it.name, `${it.muni}　${status}`, [del, go]));
+      const li = row(it.name, `${it.muni}　${status}`, [del, go]);
+      if (it === first) li.className = 'hm-first';
+      list.append(li);
     });
+    const about = '行く避難所を選んでおくと、名前・市町村・日時・記入者が自動で入ります。';
+    let note = el('p', about);
+    if (plan.length) {
+      note = el('details');
+      note.append(el('summary', '？ 自動で入るもの'), el('p', about));
+    }
+    const add = button(plan.length ? '避難所を加える' : '避難所の一覧から選ぶ', () => openPicker('plan'), plan.length ? 'hm-plain' : 'hm-main');
     body.replaceChildren(heading('避難所を選ぶ'),
-      el('p', '行く避難所を選んでおくと、名前・市町村・日時・記入者が自動で入ります。'),
-      button(plan.length ? '避難所を加える' : '避難所の一覧から選ぶ', () => openPicker('plan'), plan.length ? 'hm-plain' : 'hm-main'),
+      ...(plan.length ? [] : [note, add]),
       el('h2', `行く避難所（${plan.length}か所）`),
       plan.length ? list : el('p', 'まだありません。', 'hm-sub'),
+      ...(plan.length ? [add, note] : []),
       button('避難所を決めずに、白紙から書く', () => {
         if (!isPractice(collectSheetState()) && !keepCurrentSheet()) return;
         write(() => { clearAllFields(); fillCurrentDateTime(); fillAuthor(true); keepCurrentSheet(); });
@@ -472,11 +504,11 @@
     box.append(el('b', '✓ 保存しました'), el('div', nameOf(s.state)), el('div', `${savedTime(s)} に保存　全部で${savedSheets.length}件`),
       button('この記録を見る', () => view(s.id), 'hm-plain'));
     const step = nextStep(collectSheetState(), readState(), readPlan());
-    const parts = [heading('書き終わりました'), box, whereBox(), el('h2', '次にすること')];
+    const parts = [heading('書き終わりました'), box, el('h2', '次にすること')];
     if (step[1]) parts.push(el('p', step[1]));
     parts.push(button(step[2], step[3], 'hm-main'));
     if (step[4]) parts.push(button(step[4], step[5], 'hm-plain'));
-    body.replaceChildren(...parts);
+    body.replaceChildren(...parts, whereBox());
   }
 
   function view(id) {

@@ -310,15 +310,34 @@
     render();
   }
 
-  function help(p) {
+  let helpOpen = false; // 「？」を開いた人には、閉じるまで次の質問でも開いておく
+
+  function helpBox(rows) {
     const box = el('div', '', 'ez-help');
-    [['だれに', p.who], ['聞き方の例', p.ask], ['見る所', p.see], ['迷ったら', p.tip]].forEach(([t, v]) => {
-      if (!v) return;
+    rows.forEach(([t, v]) => {
       const d = el('div');
       d.append(el('b', t), v);
       box.append(d);
     });
-    return box.childElementCount ? box : null;
+    return box;
+  }
+
+  /* 聞き方などは「？」の中に畳む。数え方の決まり（人数を答える質問の「迷ったら」）は、数が変わるので出したままにする */
+  function help(p) {
+    const counting = p.type === 'num' || !!p.num;
+    const rows = [['聞き方の例', p.ask], ['見る所', p.see], ['迷ったら', counting ? '' : p.tip]].filter(r => r[1]);
+    const out = [];
+    if (rows.length) {
+      const d = el('details', '', 'ez-tips');
+      d.open = helpOpen;
+      const sum = el('summary');
+      sum.append(el('span', p.who || '迷ったら'), el('b', p.ask || p.see ? '？ 聞き方' : '？ ヒント'));
+      sum.addEventListener('click', () => { helpOpen = !d.open; });
+      d.append(sum, helpBox(rows));
+      out.push(d);
+    } else if (p.who) out.push(el('p', p.who, 'ez-who'));
+    if (counting && p.tip) out.push(helpBox([['数え方', p.tip]]));
+    return out;
   }
 
   function modelText(p) {
@@ -376,8 +395,7 @@
       say.append(el('b', '練習：こんな様子だったとします（架空）'), p.say);
       parts.push(say);
     }
-    const h = help(p);
-    if (h) parts.push(h);
+    parts.push(...help(p));
     parts.push(...BODY[p.type](p, s, practice));
     const alertBox = el('div');
     alertBox.setAttribute('aria-live', 'polite');
@@ -394,7 +412,9 @@
     if (p.urgent) parts.push(el('p', '息苦しい、声が出しにくい、つばを飲み込めない、口が開かず首や口の底まで腫れている、血が止まらない方がいたら、すぐ医療チーム・救急へ。', 'hm-warn'));
     const before = !onlyOpen && at > 0 && answerText(PAGES[at - 1], s);
     if (before) parts.push(el('p', `前の答え：${PAGES[at - 1].form.replace(/・\d+\. 人数$/, '')} → ${before}（違うときは「戻る」）`, 'hm-sub'));
-    parts.push(ctx.sizeBox);
+    const size = el('details', '', 'ez-size');
+    size.append(el('summary', '文字の大きさを変える'), ctx.sizeBox);
+    parts.push(size);
     const nav = el('div', '', 'ez-nav');
     const last = at === PAGES.length - 1;
     const forward = button('', next, 'hm-main');
