@@ -5810,6 +5810,18 @@
       return s;
     }
 
+    /* 追加：現場で「（要チェック　問題あり）」の印を付けた記録。古い評価の印も、見落とさないように拾う */
+    const FLAG_PATTERN = /要チェック\s*問題あり/;
+    function flaggedRows() {
+      const { rows22, rows23 } = collectSummaryState();
+      return [...new Set([...Object.keys(rows22), ...Object.keys(rows23)])].map(Number).sort((a, b) => a - b).map(r => {
+        const a = rows22[r] || {};
+        const b = rows23[r] || {};
+        return FLAG_PATTERN.test(`${a.remarks || ''} ${b.remarks || ''}`)
+          ? { row: r, name: (b.shelter_name || a.shelter_name || '').replace(/\s+/g, ' ').trim() || '名前のない避難所', md: a.eval_md || b.eval_md || '' } : null;
+      }).filter(Boolean);
+    }
+
     function buildSummarizedRemarks(rec, compactFor22 = false) {
       const perSecLimit = compactFor22 ? 26 : 54;
       const entries = [
@@ -5820,6 +5832,9 @@
         { tag: '[症]', text: cleanNoteFragment(rec.note_s5, perSecLimit) },
         { tag: '[他]', text: cleanNoteFragment(rec.other_issues, compactFor22 ? 32 : 70) }
       ].filter(e => e.text !== '');
+
+      /* 「要チェック」の印がある記録は、[他]を先頭に出す */
+      if (FLAG_PATTERN.test(rec.other_issues || '')) entries.unshift(entries.pop());
 
       if (entries.length === 0) return '';
       if (entries.length === 1 && entries[0].tag === '[他]') {
@@ -7676,6 +7691,13 @@
             lines.push(`  └ 特記：${item.remarks}`);
           }
         });
+      }
+
+      const flagged = flaggedRows();
+      if (flagged.length) {
+        lines.push(``);
+        lines.push(`【要チェック　問題あり（${flagged.length}件）】くわしい内容は、記録した班に直接確認`);
+        flagged.forEach(x => lines.push(`・[No.${x.row}] ${x.name}${x.md ? `（${x.md}評価）` : ''}`));
       }
 
       return lines.join('\n');

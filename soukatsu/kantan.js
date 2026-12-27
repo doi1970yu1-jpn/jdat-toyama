@@ -106,7 +106,8 @@
       if (none.length) add(`評価（◎〜－）がない項目：${none.map(k => EVALS[k]).join('、')}`);
     });
     st.unsureRows.forEach(o => gaps.push({ row: o.rowNo, name: o.name, title: o.name || `${o.rowNo}行目`, text: `同じ避難所の記録がいくつかあり、どれが新しいか決めにくくなっています。${o.rowNo}行目を新しいものとして数えています。評価した日を班に聞いてください。` }));
-    return gaps.sort((x, y) => !!y.odd - !!x.odd);
+    const flags = flaggedRows().map(x => ({ row: x.row, name: x.name, title: x.name, flag: true, text: `⚠️ 現場の班が「（要チェック　問題あり）」の印を付けています${x.md ? `（${x.md}の記録）` : ''}。書けない事情があるかもしれません。班に直接、聞いてください。` }));
+    return [...flags, ...gaps.sort((x, y) => !!y.odd - !!x.odd)];
   }
 
   /* おかしい人数の1件。直すと、その場で調べ直す */
@@ -245,7 +246,7 @@
         }
         parts.push(c);
       });
-      if (!practice && gaps.some(g => !g.col && !g.odd)) parts.push(button('総括表を開いて直す', ctx.editTable, 'hm-plain'));
+      if (!practice && gaps.some(g => !g.col && !g.odd && !g.flag)) parts.push(button('総括表を開いて直す', ctx.editTable, 'hm-plain'));
       return parts;
     },
     period(st) {
