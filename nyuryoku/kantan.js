@@ -89,7 +89,6 @@
 
   let at = 0;
   let onlyOpen = false; // 「書きもれを確かめる」から来たときは、まだの質問だけを回る
-  let moving = 0;
   let listing = false; // 「記入を見る」を開いている間
   let ctx = null; // home.js から受け取る { body, show, isPractice, sizeBox, askNumbers, renderHere }
 
@@ -103,8 +102,6 @@
   };
 
   function go(i) {
-    clearTimeout(moving);
-    moving = 0;
     at = Math.max(0, i);
     render(true);
   }
@@ -297,12 +294,9 @@
     return box;
   }
 
-  /* 1つ選んだら次の質問へ。練習中は、見本の答えを見せてから進む */
+  /* 選んでも次へは進まない。見直してから「次へ」を押してもらう */
   function answered() {
     render();
-    if (ctx.isPractice(state())) return;
-    clearTimeout(moving);
-    moving = setTimeout(next, 350);
   }
 
   function help(p) {
@@ -323,7 +317,6 @@
 
   /* ここまでに書いた内容を、1枚で見る。押した質問へ移れる */
   function renderList() {
-    clearTimeout(moving);
     const s = state();
     const left = PAGES.filter(p => !isAnswered(p, s)).length;
     const title = el('h1', 'ここまでの記入', 'ez-q');
@@ -448,6 +441,6 @@
       });
     },
     sectionOpen(ev, s) { const n = PAGES.find(p => p.ev === ev); return !!n && PAGES.some(p => p.s === n.s && !isAnswered(p, s)); },
-    leave() { document.body.classList.remove('ok-easy'); clearTimeout(moving); ctx.body.oninput = null; }
+    leave() { document.body.classList.remove('ok-easy'); ctx.body.oninput = null; }
   };
 })();
