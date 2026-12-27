@@ -4,7 +4,7 @@
 
 - `henko/` : 元のツールから変えた所と、見ていただきたい所
 - `nyuryoku/` : アセスメント入力
-- `nyuryoku/hinanjo.js` : 富山県内の指定避難所の一覧。[国土地理院「指定避難所データ」](https://hinanmap.gsi.go.jp/hinanjocp/hinanbasho/koukaidate.html)（2026年12月27日取得）を加工して作成。舟橋村はデータがなく、朝日町は3か所だけです。最新でない場合や載っていない避難所があるため、必ず市町村に確認してください
+- `nyuryoku/hinanjo.js` : 富山県内の指定避難所の一覧。[国土地理院「指定避難所データ」](https://hinanmap.gsi.go.jp/hinanjocp/hinanbasho/koukaidate.html)（2026年12月27日取得）を加工して作成。舟橋村はデータがなく、朝日町は3か所だけです。電話番号（1,046か所のうち709か所）は、[富山市オープンデータ「指定緊急避難場所・指定避難所」](https://opdt.city.toyama.lg.jp/dataset/shiteikinkyuhinanbasho)（CC BY）、富山県の学校一覧、各市町の公式サイト（2026年12月27日取得）を加工して作成。変わっていることがあります。最新でない場合や載っていない避難所があるため、必ず市町村に確認してください
 - `soukatsu/` : 総括表の自動集計
 - `hayami/` : 避難所巡回の手引き（監修前の案）
 - `tsukaikata/` : 使い方・練習モード
