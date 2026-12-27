@@ -5048,7 +5048,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       <h2 id="author-form-title" style="margin-top: 14px;"></h2>
       <label>氏名<input type="text" id="au-name"></label>
       <label>所属<input type="text" id="au-org" oninput="okOrg.sync()" placeholder="例：富山県歯科医師会JDAT"></label>
-      <p class="ok-src">都道府県を選ぶと、自動で入ります。ほかの所属は、上の欄に直接書いてください。</p>
+      <p class="ok-src">選ぶと、自動で入ります。大学や病院の名前は、上の欄に書き足せます。</p>
       <label>職種<select id="au-role" onchange="document.getElementById('au-other-row').hidden = this.value !== '3'"><option value="">選んでください</option><option value="1">歯科医師</option><option value="2">歯科衛生士</option><option value="3">その他</option></select></label>
       <label id="au-other-row" hidden>その他の職種名<input type="text" id="au-other"></label>
       <label>連絡先<input type="text" id="au-contact" placeholder="例：携帯電話の番号" onchange="setTimeout(noteAuthorContact, 250)" oninput="if (!document.getElementById('au-contact-note').hidden) noteAuthorContact()"></label>
@@ -7031,6 +7031,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       editingAuthorId = a.id || null;
       [['au-name', 'name'], ['au-org', 'org'], ['au-role', 'role'], ['au-other', 'other'], ['au-contact', 'contact']].forEach(([el, k]) => { document.getElementById(el).value = a[k] || ''; });
       document.getElementById('au-other-row').hidden = a.role !== '3';
+      if (!editingAuthorId) document.getElementById('au-org').value = okOrg.homeText();
       okOrg.sync();
       document.getElementById('au-err').textContent = '';
       noteAuthorContact();
@@ -9905,7 +9906,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     };
   </script>
 <script src="../kensa.js" data-key="toyama_plus_saishi_2_1_num_ok_v1"></script>
-<script src="../shozoku.js"></script>
+<script src="../shozoku.js" data-home="富山県"></script>
 <script src="../handover.js"></script>
 <script src="../d24h.js"></script>
 <script src="kantan.js"></script>
