@@ -158,6 +158,7 @@
     home.scrollTop = 0;
     const title = body.querySelector('h1') || here.querySelector('h1');
     if (title) title.focus({ preventScroll: true });
+    if (name === 'easy') okEasy.arrive();
   }
 
   /* 最初の画面を閉じて、元の画面を出す。edit のときは、書くのに要るボタンだけにする */
