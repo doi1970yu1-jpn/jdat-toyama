@@ -221,4 +221,25 @@ body.ok-flow #ok-home .ez-top h1.ez-q { margin: 6px 0; }
 body.ok-flow #ok-home .ez-nav { align-items: center; }
 #ok-home .fl-left { flex: none; min-width: 6em; font-size: 18px; }
 body.ok-flow #ok-home .ez-nav button { flex: 1 1 0; width: auto; min-height: 54px; margin: 0; }
+/* 並べて書く画面の見た目：線を太く、選んだ答えを濃い青に白い文字で出す */
+body.ok-flow #ok-home { background: #e2e8f0; color: #000; }
+body.ok-flow #ok-home .hm-here { background: #0b3a5e; border-color: #0b3a5e; }
+body.ok-flow #ok-home .hm-here .hm-name { color: #fff; font-size: 20px; }
+body.ok-flow #ok-home .fl-jump { background: #e2e8f0; border-bottom: 2px solid #475569; }
+body.ok-flow #ok-home .fl-jump button { border: 2px solid #334155; font-size: 15px; }
+body.ok-flow #ok-home .fl-jump button.done { background: #166534; border-color: #166534; color: #fff; }
+body.ok-flow #ok-home h2.fl-sec { background: #0b3a5e; font-size: 21px; padding: 9px 14px; }
+body.ok-flow #ok-home .fl-q { border: 2px solid #64748b; border-left-width: 10px; }
+body.ok-flow #ok-home .fl-q.done { border-left-color: #166534; }
+body.ok-flow #ok-home .fl-q.yet { border-left-color: #c2410c; }
+body.ok-flow #ok-home .fl-head h3 { font-size: 20px; }
+body.ok-flow #ok-home .fl-q .ez-tips summary { background: none; padding: 0; color: #1e293b; }
+body.ok-flow #ok-home .fl-q .ez-opts > .ez-opt, body.ok-flow #ok-home .fl-bd .ez-opt { border: 2.5px solid #1e293b; min-height: 54px; font-size: 17px; }
+body.ok-flow #ok-home .fl-q .ez-opt::before { border-color: #1e293b; }
+body.ok-flow #ok-home .fl-q .ez-opt[aria-pressed="true"] { background: #0b4f9e; border-color: #0b4f9e; border-style: solid; color: #fff; }
+body.ok-flow #ok-home .fl-q .ez-opt[aria-pressed="true"]::before { background: #fff; border-color: #fff; color: #0b4f9e; }
+/* 答えが6つの質問も、縦向きで1列に収める */
+body.ok-flow #ok-home .fl-q .ez-opts:has(> .ez-opt:nth-child(6)):not(:has(> .box)) { gap: 5px; }
+body.ok-flow #ok-home .fl-q .ez-opts:has(> .ez-opt:nth-child(6)):not(:has(> .box)) > .ez-opt { gap: 3px; padding: 6px 3px; font-size: 16px; }
+body.ok-flow #ok-home .fl-q .ez-opts:has(> .ez-opt:nth-child(6)):not(:has(> .box)) > .ez-opt::before { width: 14px; height: 14px; font-size: 10px; line-height: 10px; }
 @media print { #ok-home { display: none !important; } }
