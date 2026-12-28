@@ -243,3 +243,8 @@ body.ok-flow #ok-home .fl-q .ez-opts:has(> .ez-opt:nth-child(6)):not(:has(> .box
 body.ok-flow #ok-home .fl-q .ez-opts:has(> .ez-opt:nth-child(6)):not(:has(> .box)) > .ez-opt { gap: 3px; padding: 6px 3px; font-size: 16px; }
 body.ok-flow #ok-home .fl-q .ez-opts:has(> .ez-opt:nth-child(6)):not(:has(> .box)) > .ez-opt::before { width: 14px; height: 14px; font-size: 10px; line-height: 10px; }
 @media print { #ok-home { display: none !important; } }
+
+/* 控えのファイル（書き終えたとき・データ保管場所） */
+#ok-home .hm-backup { margin-top: 14px; border: 2px solid #b45309; background: #fffbeb; }
+#ok-home .hm-backup.ok { border-color: #15803d; background: #f0fdf4; }
+#ok-home .hm-backup > button { margin-top: 8px; }

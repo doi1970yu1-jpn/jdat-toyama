@@ -9089,20 +9089,41 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       return Uint8Array.from(atob(String(b64)), c => c.charCodeAt(0));
     }
 
-    async function deriveHandoverKey(password, salt, iterations, usage) {
+    async function deriveHandoverKey(password, salt, iterations, usage, extractable = false) {
       const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
-      return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, [usage]);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, extractable, [usage]);
     }
 
     async function encryptHandover(plain, password) {
       const salt = crypto.getRandomValues(new Uint8Array(16));
+      return sealHandover(plain, await deriveHandoverKey(password, salt, PBKDF2_ITERATIONS, 'encrypt'), salt);
+    }
+
+    async function sealHandover(plain, key, salt) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const key = await deriveHandoverKey(password, salt, PBKDF2_ITERATIONS, 'encrypt');
       const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plain));
       return {
         app: 'saishi_2_1_handover_encrypted', formatVersion: 1, cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256',
         iterations: PBKDF2_ITERATIONS, salt: bytesToBase64(salt), iv: bytesToBase64(iv), data: bytesToBase64(new Uint8Array(data))
       };
+    }
+
+    /* 1か所書き終えるたびに作る控え（home.js）。パスワードそのものは残さず、そこから作った鍵だけをこの端末に置く。
+       「この端末の記録をすべて消す」で一緒に消える。控えのファイルは、申し送りファイルと同じ形なので、同じ所から読み込める */
+    const BACKUP_KEY = 'toyama_plus_saishi_2_1_backup_key_v1';
+
+    async function makeBackupKey(password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await deriveHandoverKey(password, salt, PBKDF2_ITERATIONS, 'encrypt', true);
+      const raw = new Uint8Array(await crypto.subtle.exportKey('raw', key));
+      return JSON.stringify({ salt: bytesToBase64(salt), key: bytesToBase64(raw) });
+    }
+
+    async function encryptBackup() {
+      const { salt, key } = JSON.parse(localStorage.getItem(BACKUP_KEY));
+      const aes = await crypto.subtle.importKey('raw', base64ToBytes(key), 'AES-GCM', false, ['encrypt']);
+      const plain = JSON.stringify({ app: 'saishi_2_1_handover', formatVersion: 1, exportedAt: new Date().toISOString(), sheets: savedSheets });
+      return JSON.stringify(await sealHandover(plain, aes, base64ToBytes(salt)));
     }
 
     async function decryptHandover(file, password) {

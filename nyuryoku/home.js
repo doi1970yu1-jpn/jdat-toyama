@@ -534,11 +534,79 @@
     box.append(el('b', '✓ 保存しました'), el('div', nameOf(s.state)), el('div', `${savedTime(s)} に保存　全部で${savedSheets.length}件`),
       button('この記録を見る', () => view(s.id), 'hm-plain'));
     const step = nextStep(collectSheetState(), readState(), readPlan());
-    const parts = [heading('書き終わりました'), box, el('h2', '次にすること')];
+    const parts = [heading('書き終わりました'), box, backupBox(), el('h2', '次にすること')];
     if (step[1]) parts.push(el('p', step[1]));
     parts.push(button(step[2], step[3], 'hm-main'));
     if (step[4]) parts.push(button(step[4], step[5], 'hm-plain'));
     body.replaceChildren(...parts, whereBox());
+  }
+
+  /* ===== 控え：1か所書き終えるたびに、全部の記録をパスワード付きのファイルにして、アプリの外に残す =====
+     サイトデータを消しても、このファイルから元に戻せる。パスワードを決めるのは初めの1回だけ */
+  const inLine = /\bLine\//i.test(navigator.userAgent);
+  const hasBackupKey = () => { try { return !!localStorage.getItem(BACKUP_KEY); } catch (e) { return false; } };
+  const needBackup = () => { const m = (readState().backup || {}).marks || {}; return savedSheets.filter(s => m[s.id] !== hashOf(sheetContentKey(s.state))); };
+  let backing = false;
+  let backupError = false;
+
+  async function makeBackup() {
+    if (backing || !savedSheets.length) return;
+    backing = true;
+    backupError = false;
+    try {
+      const marks = Object.fromEntries(savedSheets.map(s => [s.id, hashOf(sheetContentKey(s.state))]));
+      const count = savedSheets.length;
+      const name = buildAllSheetsFilename('控え暗号化', 'json');
+      downloadBlob(await encryptBackup(), 'application/json;charset=utf-8', name);
+      const d = new Date();
+      writeState({ backup: { marks, count, name, at: `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` } });
+    } catch (e) { backupError = true; }
+    backing = false;
+    if (screen === 'saved' || screen === 'sheets') render();
+  }
+
+  /* 初めの1回：パスワードを決めて、すぐに1つ目の控えを作る */
+  async function startBackup() {
+    const made = await askPassword({
+      title: '控えのパスワードを決める',
+      desc: '決めるのは、この端末で初めの1回だけです。12文字以上にし、紙などに書いて、スマホとは別に保管してください。忘れると、控えは誰にも開けません。',
+      okLabel: '決めて、控えを作る',
+      confirm: true,
+      run: makeBackupKey
+    });
+    if (!made) return;
+    try { localStorage.setItem(BACKUP_KEY, made); } catch (e) { backupError = true; render(); return; }
+    await makeBackup();
+  }
+
+  function backupBox() {
+    const left = needBackup().length;
+    const last = readState().backup;
+    const box = el('div', '', `hm-box hm-backup${left ? '' : ' ok'}`);
+    if (inLine || !canEncrypt()) {
+      box.append(el('b', '控えのファイルは、この開き方では作れません'), el('div', 'ホーム画面のアイコンか、Safari・Chromeから開くと作れます。ただし、保存場所が別になるので、今の記録は「本部に報告する」で先に渡してください。'));
+      return box;
+    }
+    if (!hasBackupKey()) {
+      box.append(el('b', '控えのファイルは、まだありません'), el('div', '一度パスワードを決めると、次からは書き終えるたびに、控えも同時に作ります。サイトデータを消しても、控えから元に戻せます。'),
+        button('📥 控えを作り始める', startBackup, 'hm-main'));
+      return box;
+    }
+    if (backupError) box.append(el('b', '⚠️ 控えを作れませんでした'), el('div', '記録は、この端末の中にあります。もう一度押してください。'));
+    else if (backing) box.append(el('b', '控えを作っています…'));
+    else if (left) box.append(el('b', `控えがまだの記録が${left}件あります`), el('div', last ? `最後の控え ${last.at}（${last.count}件）` : 'まだ1つも作っていません'));
+    else box.append(el('b', '✓ 控えのファイルも作りました'), el('div', `${last.at}　全部で${last.count}件入り`), el('div', '確認の画面が出たら「ダウンロード」や「保存」を押してください。押さないと残りません。', 'hm-sub'));
+    if (!backing) box.append(button(left || backupError ? '📥 今、控えを作る' : '控えをもう一度作る', makeBackup, left || backupError ? 'hm-main' : 'hm-plain'));
+    const d = el('details');
+    const list = el('ul');
+    ['場所：スマホの「ダウンロード」です（iPhoneは「ファイル」アプリの中）。名前に「控え暗号化」と付いています。',
+      '毎回、全部の記録が入ります。いちばん新しい1つがあれば足ります。',
+      '元に戻すとき：「次のチームに引き継ぐ」→「ファイルを読み込む」で選び、パスワードを入れます。',
+      '氏名・連絡先も入っています。本部への報告には使わないでください。',
+      'スマホの故障や紛失に備えるには、本部が決めた別の場所にも移してください。'].forEach(t => list.append(el('li', t)));
+    d.append(el('summary', '控えの場所と、戻し方'), list, button('くわしい説明（データの保存）', () => { location.href = '../hozon/'; }, 'hm-link'), button('パスワードを決め直す', startBackup, 'hm-link'));
+    box.append(d);
+    return box;
   }
 
   function view(id) {
@@ -600,10 +668,10 @@
         el('p', '同じ避難所に後日また行ったときは「もう一度評価」を押してください。前の記録は残ります。', 'hm-sub'),
         el('h2', '全部をファイルに書き出す'),
         button('本部に渡すファイルを作る（CSV）', () => show('send'), 'hm-main'),
-        button('控えのファイルを作る（パスワード付き）', () => exportHandoverFile(), 'hm-plain'),
-        el('p', '控えのファイルは、スマホの「ファイル」などに残せます。記録が消えたときや、ほかの端末で使うときは、「次のチームに引き継ぐ」から読み込みます。', 'hm-sub'));
+        el('h2', '控え'), backupBox());
     } else {
-      parts.push(el('p', 'まだありません。避難所のことを書くと、ここに並びます。', 'hm-box'));
+      parts.push(el('p', 'まだありません。避難所のことを書くと、ここに並びます。', 'hm-box'),
+        el('p', '記録が消えてしまったときは、控えのファイルから元に戻せます。'), button('控えのファイルを読み込む', () => triggerJsonImport(), 'hm-plain'));
     }
     body.replaceChildren(...parts, whereBox());
   }
@@ -639,7 +707,9 @@
         return;
       }
       writeState({ checked: [...new Set([...(readState().checked || []), activeSheetId])] });
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 空きが減ったときに消されにくくする頼み。断られても使える */ }
       show('saved');
+      if (hasBackupKey() && !inLine && canEncrypt() && needBackup().length) makeBackup(); // 押した流れのまま、控えも同時に作る
     }, issues.length ? 'hm-plain' : 'hm-main');
     if (practice) parts.push(el('p', '練習の記録は残りません。本番では、最初の画面の「データ保管場所」に入ります。', 'hm-sub'));
     parts.push(done, button('書く画面に戻る', backToWriting, 'hm-plain'));
