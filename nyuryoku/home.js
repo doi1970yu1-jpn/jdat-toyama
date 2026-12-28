@@ -741,7 +741,7 @@
 
   window.addEventListener('load', () => {
     show('menu');
-    // 「使い方・練習モード」のページから、練習を直接始める（?open=practice）。トップページからは、保存した記録を開く（?open=records）
+    // 「使い方・練習」のページから、練習を直接始める（?open=practice）。トップページからは、保存した記録を開く（?open=records）
     const url = new URL(location.href);
     const open = url.searchParams.get('open');
     if (!['practice', 'records'].includes(open)) return;
