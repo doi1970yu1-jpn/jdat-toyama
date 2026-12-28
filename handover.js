@@ -1,5 +1,5 @@
 /* 追加：書き出すファイル名の決まりと、書き出した後の「本部への渡し方」の表示。
-   入力画面と総括表の両方で使う。通信はしない。
+   入力画面と総括表の両方で使う。通信はしない（「共有する」は、端末の共有の一覧を開くだけ）。
    保存するのは本部の渡し先（自由記入）だけで、この端末の中に置く。 */
 (function () {
   const DEST_KEY = 'toyama_plus_saishi_2_1_hq_destination_v1';
@@ -47,6 +47,8 @@
     #handover-dialog li { margin-bottom: 10px; }
     #handover-dialog .h-box { margin-top: 2px; padding: 7px 9px; border-radius: 8px; background: #f1f5f9; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
     #handover-dialog .h-btn { min-height: 44px; margin-top: 6px; padding: 8px 14px; border: 1px solid #0369a1; border-radius: 9px; background: #ffffff; color: #075985; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+    #handover-dialog .h-share { width: 100%; min-height: 54px; margin-top: 6px; padding: 8px 12px; border: 0; border-radius: 10px; background: #0369a1; color: #ffffff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+    #handover-dialog .h-share:disabled { opacity: 0.6; }
     #handover-dialog form label { margin: 8px 0 0; }
     #handover-dialog .h-hint { margin-top: 4px; color: #475569; font-size: 12.5px; line-height: 1.5; }
   `;
@@ -78,6 +80,41 @@
     dlg.style.zoom = zoom;
     dlg.style.width = `min(420px, calc((100vw - 24px) / ${zoom}))`;
     dlg.style.maxHeight = `calc((100dvh - 24px) / ${zoom})`;
+  }
+
+  /* 作ったファイルを、「共有する」で渡せるように、表示を閉じるまで覚えておく（画面の中だけ。保存はしない） */
+  let kept = null;
+  window.okKeepFile = (blob, name) => { kept = { blob, name }; };
+
+  /* スマホなどの共有の一覧（メール、AirDropなど）を、ファイルを付けて開く。使えない端末では、保存した場所を案内する */
+  function shareItem(fileName) {
+    const li = el('li');
+    const where = 'ファイルは、この端末の「ダウンロード」にもあります（iPhoneは「ファイル」アプリの中）。';
+    let file = null;
+    try {
+      if (kept && kept.name === fileName) file = new File([kept.blob], fileName, { type: kept.blob.type.split(';')[0] });
+      if (!file || !navigator.canShare || !navigator.canShare({ files: [file] })) file = null;
+    } catch (e) { file = null; }
+    li.append(el('strong', file ? '渡す（メールなどを選べます）' : '渡す'));
+    if (!file) {
+      li.append(el('div', `${where}メールなどに付けて渡してください。`));
+      return li;
+    }
+    const share = button('📤 共有する', 'h-share');
+    const state = el('div', where, 'h-hint');
+    state.setAttribute('role', 'status');
+    share.addEventListener('click', async () => {
+      share.disabled = true;
+      try {
+        await navigator.share({ files: [file] });
+        state.textContent = '共有の画面を閉じました。送れたかどうかは、ここでは分かりません。本部に届いたか、電話などで確かめてください。';
+      } catch (e) {
+        state.textContent = e && e.name === 'AbortError' ? `共有をやめました。まだ渡していません。${where}` : `共有の画面を開けませんでした。${where}メールなどに付けて渡してください。`;
+      }
+      share.disabled = false;
+    });
+    li.append(share, state);
+    return li;
   }
 
   window.okFitDialog = applyTextSize; // d24h.js でも使う
@@ -141,6 +178,7 @@
         dlg = el('dialog', '', 'ok-dialog ok-wide');
         dlg.id = 'handover-dialog';
         dlg.setAttribute('aria-labelledby', 'handover-title');
+        dlg.addEventListener('close', () => { kept = null; });
         document.body.append(dlg);
       }
       applyTextSize(dlg);
@@ -159,6 +197,7 @@
       caution.append(el('strong', '個人のLINEでは送らない'));
       if (info.password) caution.append(el('div', 'パスワードは、ファイルとは別の方法（電話など）で伝えてください。'));
       list.append(caution);
+      if (!info.backup && !viaPrint) list.append(shareItem(fileName));
 
       const row = el('div', '', 'ok-row');
       const close = button('閉じる');
