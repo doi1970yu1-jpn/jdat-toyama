@@ -13,6 +13,27 @@
     #ok-home { z-index: 80; }
     #ok-home .hm-list .hm-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     #ok-home .hm-list li { flex-wrap: wrap; }
+    #ok-home .bk { margin: 10px 0; border: 2px solid #475569; border-radius: 10px; background: #ffffff; overflow: hidden; }
+    #ok-home .bk-row { display: grid; grid-template-columns: minmax(0, 1fr) 40px 88px; align-items: center; gap: 6px; padding: 5px 8px; }
+    #ok-home .bk-head { background: #0b3a5e; color: #ffffff; font-size: 14px; font-weight: 700; }
+    #ok-home .bk details { margin: 0; padding: 0; border: 0; border-top: 1px solid #94a3b8; border-radius: 0; }
+    #ok-home .bk summary { min-height: 46px; list-style: none; cursor: pointer; font-size: 15px; }
+    #ok-home .bk summary::-webkit-details-marker { display: none; }
+    #ok-home .bk summary b { overflow-wrap: anywhere; line-height: 1.35; }
+    #ok-home .bk summary b::before { content: '▶ '; color: #0369a1; font-size: 12px; }
+    #ok-home .bk details[open] summary { background: #e0f2fe; }
+    #ok-home .bk details[open] summary b::before { content: '▼ '; }
+    #ok-home .bk summary span { font-size: 14px; line-height: 1.3; }
+    #ok-home .bk .bk-half, #ok-home .bk .bk-done, #ok-home .bk .bk-sent { padding: 3px 5px; border-radius: 6px; font-weight: 700; }
+    #ok-home .bk .bk-half { background: #fef3c7; color: #78350f; }
+    #ok-home .bk .bk-done { background: #dcfce7; color: #14532d; }
+    #ok-home .bk .bk-sent { background: #dbeafe; color: #1e3a8a; }
+    #ok-home .bk .hm-list { margin: 0; padding: 0 10px 8px; }
+    #ok-home .bk .hm-list li { border-top: 0; }
+    #ok-home .bk .hm-acts button.hm-gray { flex: 1 1 auto; min-width: 0; padding: 6px 8px; }
+    html:is([data-ok-size="3"], [data-ok-size="4"]) #ok-home .bk-head { display: none; }
+    html:is([data-ok-size="3"], [data-ok-size="4"]) #ok-home .bk-row { grid-template-columns: 50px auto; justify-content: start; }
+    html:is([data-ok-size="3"], [data-ok-size="4"]) #ok-home .bk-row b { grid-column: 1 / -1; }
     #ok-home .hm-list li > span { flex: 1 1 9em; min-width: 0; }
     #ok-home .hm-list li small { display: block; color: #334155; font-size: 14px; }
     #ok-home .hm-list button { padding: 6px 12px; }
@@ -99,11 +120,12 @@
   }
 
   /* 保存した全シートの目印。渡すファイルを作った後に書き足したら、「次にすること」を戻すために使う */
-  function signature() {
+  function hashOf(text) {
     let hash = 0;
-    for (const ch of savedSheets.map(s => sheetContentKey(s.state)).sort().join('\n')) hash = (hash * 31 + ch.codePointAt(0)) | 0;
+    for (const ch of text) hash = (hash * 31 + ch.codePointAt(0)) | 0;
     return hash;
   }
+  const signature = () => hashOf(savedSheets.map(s => sheetContentKey(s.state)).sort().join('\n'));
 
   const fieldsOf = state => (state && state.fields) || {};
   const nameOf = state => fieldsOf(state).shelter_name || '（避難所名が未記入）';
@@ -113,6 +135,15 @@
   /* 書き終わり：「書きもれを確かめる」を済ませた記録。別の記録に移った後は、評価が全部付いていれば書き終わりとみなす */
   const isDone = sheet => (readState().checked || []).includes(sheet.id) || (sheet.id !== activeSheetId && finished(sheet.state));
   const progress = sheet => (isDone(sheet) ? '書き終わり' : `途中（評価 ${rated(sheet.state)}/5）`);
+
+  /* 本部に渡すファイルに入れた記録の印（中身の目印と日時）。入れた後に書き直したかも分かる */
+  const filedOf = sheet => (readState().filed || {})[sheet.id];
+  const statusOf = sheet => {
+    const filed = filedOf(sheet);
+    if (filed && filed[0] !== hashOf(sheetContentKey(sheet.state))) return ['✏️ 変更あり', 'half'];
+    if (!isDone(sheet)) return ['✏️ 途中', 'half'];
+    return filed ? ['📤 作成済み', 'sent'] : ['✓ 終わり', 'done'];
+  };
 
   /* 書き方：かんたん（1問ずつ。kantan.js）か、元と同じ画面か。初めは「かんたん」 */
   const isEasy = () => readState().mode !== 'normal';
@@ -399,11 +430,9 @@
       parts.push(stepBar(at), box);
     }
 
-    if (savedSheets.length) {
-      const box = button('', () => show('sheets'), 'hm-saved');
-      box.append(el('b', `📁 保存した記録　${savedSheets.length}件`), el('small', `最後の保存 ${savedTime(lastSaved())}　この端末の中`), el('span', '見る ›'));
-      parts.push(box);
-    }
+    const store = button('', () => show('sheets'), 'hm-saved');
+    store.append(el('b', `📁 データ保管場所　${savedSheets.length}件`), el('small', savedSheets.length ? `最後の保存 ${savedTime(lastSaved())}　この端末の中` : '書いた記録が、ここに並びます'), el('span', '見る ›'));
+    parts.push(store);
 
     const grid = el('div', '', 'hm-grid');
     const card = (title, sub, onClick, off) => {
@@ -481,7 +510,7 @@
     const icon = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     const from = icon ? 'ホーム画面のアイコン' : /\bLine\//i.test(navigator.userAgent) ? 'LINEの中の画面' : 'SafariやChromeなどの画面';
     const box = el('div', '', 'hm-box');
-    box.append(el('b', '保存している場所：この端末の中'), el('div', '「保存した記録」から、いつでも見られます。本部へは、自動では送られません。写真やファイルのアプリには出ません。'));
+    box.append(el('b', '保存している場所：この端末の中'), el('div', '「データ保管場所」から、いつでも見られます。本部へは、自動では送られません。写真やファイルのアプリには出ません。'));
     const d = el('details');
     const list = el('ul');
     [`今は「${from}」から開いています。次も同じ開き方をしてください。開き方を変えると、保存場所が別になり、記録が見えません。`,
@@ -534,26 +563,49 @@
     });
     parts.push(button('直す', () => write(() => switchToSheet(s.id)), 'hm-main'),
       button('用紙の形で見る・印刷・PDF', () => { if (isPractice(collectSheetState())) clearAllFields(); switchToSheet(s.id); handlePdfExportClick(); }, 'hm-plain'),
-      button('保存した記録の一覧へ', () => show('sheets'), 'hm-plain'));
+      button('データ保管場所へ', () => show('sheets'), 'hm-plain'));
     body.replaceChildren(...parts);
   }
 
   function renderSheets() {
     if (hasAnyInput() && !activeSheetId && !isPractice(collectSheetState())) keepCurrentSheet();
-    const list = el('ul', '', 'hm-list');
+    const open = [...body.querySelectorAll('.bk details[open]')].map(d => d.dataset.id); // 描き直しても、開いていた行はそのまま
+    const table = el('div', '', 'bk');
+    const head = el('div', '', 'bk-row bk-head');
+    head.append(el('span', '避難所'), el('span', '日付'), el('span', '状態'));
+    table.append(head);
     savedSheets.forEach(s => {
       const f = fieldsOf(s.state);
-      const day = f.eval_month && f.eval_day ? `${f.eval_month}/${f.eval_day}` : '日付なし';
-      list.append(row(nameOf(s.state), `${f.municipality || '市町村が未記入'}　評価日 ${day}　${progress(s)}　保存 ${savedTime(s)}`, [
+      const [status, look] = statusOf(s);
+      const filed = filedOf(s);
+      const d = el('details');
+      d.dataset.id = s.id;
+      d.open = open.includes(s.id);
+      const line = el('summary', '', 'bk-row');
+      line.append(el('b', nameOf(s.state)), el('span', f.eval_month && f.eval_day ? `${f.eval_month}/${f.eval_day}` : 'なし'), el('span', status, `bk-${look}`));
+      const list = el('ul', '', 'hm-list');
+      list.append(row('', `${f.municipality || '市町村が未記入'}　${progress(s)}　保存 ${savedTime(s)}　${filed ? `渡すファイルを作成 ${filed[1]}` : '渡すファイルは、まだ作っていません'}`, [
         button('消す', () => okAsk(`「${nameOf(s.state)}」の記録を消します。元には戻せません。`, () => { confirmDeleteSheet(s.id); render(); }), 'hm-gray'),
         button('もう一度評価', () => write(() => { reevaluateSheet(s.id); fillAuthor(true); }), 'hm-gray'),
         button('直す', () => write(() => switchToSheet(s.id)), 'hm-gray'),
         button('この記録を見る', () => view(s.id), 'hm-look')
       ]));
+      d.append(line, list);
+      table.append(d);
     });
-    body.replaceChildren(heading(`保存した記録（${savedSheets.length}件）`),
-      el('p', '同じ避難所に後日また行ったときは「もう一度評価」を押してください。前の記録は残ります。'),
-      savedSheets.length ? list : el('p', 'まだありません。', 'hm-sub'), whereBox());
+    const parts = [heading(`データ保管場所（${savedSheets.length}件）`)];
+    if (savedSheets.length) {
+      parts.push(el('p', '行を押すと、見る・直す・消すが出ます。'), table,
+        el('p', '「作成済み」は本部に渡すファイルに入れた印、「変更あり」はその後に書き直した印です。本部に届いたかどうかは、ここでは分かりません。', 'hm-sub'),
+        el('p', '同じ避難所に後日また行ったときは「もう一度評価」を押してください。前の記録は残ります。', 'hm-sub'),
+        el('h2', '全部をファイルに書き出す'),
+        button('本部に渡すファイルを作る（CSV）', () => show('send'), 'hm-main'),
+        button('控えのファイルを作る（パスワード付き）', () => exportHandoverFile(), 'hm-plain'),
+        el('p', '控えのファイルは、スマホの「ファイル」などに残せます。記録が消えたときや、ほかの端末で使うときは、「次のチームに引き継ぐ」から読み込みます。', 'hm-sub'));
+    } else {
+      parts.push(el('p', 'まだありません。避難所のことを書くと、ここに並びます。', 'hm-box'));
+    }
+    body.replaceChildren(...parts, whereBox());
   }
 
   function renderCheck() {
@@ -589,7 +641,7 @@
       writeState({ checked: [...new Set([...(readState().checked || []), activeSheetId])] });
       show('saved');
     }, issues.length ? 'hm-plain' : 'hm-main');
-    if (practice) parts.push(el('p', '練習の記録は残りません。本番では、最初の画面の「保存した記録」に入ります。', 'hm-sub'));
+    if (practice) parts.push(el('p', '練習の記録は残りません。本番では、最初の画面の「データ保管場所」に入ります。', 'hm-sub'));
     parts.push(done, button('書く画面に戻る', backToWriting, 'hm-plain'));
     body.replaceChildren(...parts);
   }
@@ -682,7 +734,9 @@
     show, hide, changed, edited,
     sent() { // 本部に渡すファイルを作った
       const d = new Date();
-      writeState({ sent: signature(), sentAt: `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` });
+      const sentAt = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const filed = Object.fromEntries(savedSheets.map(s => [s.id, [hashOf(sheetContentKey(s.state)), sentAt]]));
+      writeState({ sent: signature(), sentAt, filed });
       changed();
     }
   };
