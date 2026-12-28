@@ -577,7 +577,7 @@
         li.append(el('span', it.text.replace('の右列「評価」が未選択です', 'の評価が未選択です')), buttons);
         list.append(li);
       });
-      parts.push(el('p', `${issues.length}か所あります。分からない所は、そのままでもかまいません。`, 'hm-warn'), list);
+      parts.push(el('p', `${issues.length}か所あります。分からない所は、空けずに「不明」を選んでください。「不明」がない所は、そのままでかまいません。`, 'hm-warn'), list);
     } else {
       parts.push(el('p', '書きもれはありません。', 'hm-box'));
     }
