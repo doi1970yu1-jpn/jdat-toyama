@@ -7175,6 +7175,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
     /* 避難所を選ぶ画面 */
     function openPicker(mode) {
+      if (mode === 'fill' && document.body.classList.contains('ok-prac')) { showToast('練習中は、避難所を変えられません。本物を書くときは「練習を終わる」を押してください', true); return; }
       const data = window.JDAT_SHELTERS;
       pickMode = mode;
       pickPos = null;
@@ -9932,6 +9933,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <script src="../handover.js"></script>
 <script src="../d24h.js"></script>
 <script src="kantan.js"></script>
+<script src="../renshu.js"></script>
 <script src="../cloud.js"></script>
 <script src="home.js"></script>
 <script>

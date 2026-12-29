@@ -422,10 +422,10 @@
       if (notes[i] && i <= at) li.append(el('small', notes[i]));
       flow.append(li);
     });
-    const parts = okCloud.on() ? [el('p', '試験中です。患者さんの名前などは書かないでください。記入者の氏名・連絡先は、本部に届きます。', 'hm-warn'), okCloud.box()] : [el('p', '試験中です。架空のデータだけを入力してください。', 'hm-warn')];
+    const parts = okCloud.on() && !practice ? [el('p', '試験中です。患者さんの名前などは書かないでください。記入者の氏名・連絡先は、本部に届きます。', 'hm-warn'), okCloud.box()] : [el('p', '試験中です。架空のデータだけを入力してください。', 'hm-warn')];
     if (practice) {
-      const box = el('div', '練習用の見本が入っています。本部に報告するファイルには入りません。', 'hm-warn');
-      box.append(button('練習を続ける', backToWriting, 'hm-plain'), button('見本を消す', () => { clearAllFields(); render(); }, 'hm-plain'));
+      const box = el('div', '練習の途中です。練習の記録は架空で、保存も報告もされません。', 'hm-warn');
+      box.append(button('練習を続ける', backToWriting, 'hm-plain'), button('練習を終わる', endPractice, 'hm-plain'));
       parts.push(box);
     }
     if (at === 5) {
@@ -711,7 +711,7 @@
     } else {
       parts.push(el('p', '書きもれはありません。', 'hm-box'));
     }
-    const done = practice ? button('練習を終わる（見本を消す）', endPractice, 'hm-main') : button(okCloud.on() ? 'この避難所は終わり　→ 本部に報告する' : 'この避難所は終わり　→ 次へ', () => {
+    const done = practice ? button('練習を終わる', endPractice, 'hm-main') : button(okCloud.on() ? 'この避難所は終わり　→ 本部に報告する' : 'この避難所は終わり　→ 次へ', () => {
       if (!keepCurrentSheet() || !activeSheetId || !isStored(savedSheets.find(s => s.id === activeSheetId))) {
         okAsk('この端末に保存できませんでした。記録を消さずに、「本部に報告する」でファイルを作って残してください。', () => show('send'), { title: '⚠️ 保存できていません', yes: 'ファイルを作る', no: 'この画面に戻る' });
         return;
@@ -827,6 +827,9 @@
       changed();
     }
   };
+
+  /* 練習中は避難所の名前を変えられないようにして、練習の記録が本物に混ざらないようにする */
+  okPractice.watch(() => isPractice({ fields: { shelter_name: document.querySelector('[data-field="shelter_name"]').textContent.trim() } }), endPractice, '[data-field="shelter_name"], [data-ef-field="shelter_name"]');
 
   document.head.append(el('style', CSS));
   document.body.append(home);

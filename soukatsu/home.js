@@ -421,6 +421,7 @@
     body, show, readState, writeState, signature, filterBox, chooseCsv, printSheet, sizeBox, renderHere,
     editTable: () => hide(true)
   });
+  okPractice.watch(okSum.isPractice, () => okSum.endPractice());
   document.head.append(el('style', CSS));
   document.body.append(home);
   document.getElementById('stats-drawer').append(foot);
