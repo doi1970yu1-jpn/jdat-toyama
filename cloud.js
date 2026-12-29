@@ -110,6 +110,18 @@
   const tableMark = () => { const { rows22, rows23 } = collectSummaryState(); return JSON.stringify([rows22, rows23]); };
   const setMark = () => write(MARK, tableMark());
 
+  /* 前の版で、届いた記録の記入者が「作成者」の欄に写って残っている分を、1回だけ空にする */
+  const TIDY = 'toyama_plus_saishi_2_2_2_3_author_tidy_v1';
+  function tidyAuthor() {
+    if (read(TIDY, 0) || okSum.isPractice()) return;
+    if (read(MARK, '')) {
+      document.querySelectorAll('[data-meta="author_name"], [data-meta="author_org"]').forEach(i => { i.value = ''; });
+      saveSummaryState();
+      okHome.changed();
+    }
+    write(TIDY, 1);
+  }
+
   function merge(fresh) {
     const byId = new Map(fresh.map(r => [r.id, r]));
     const same = importedCsvRecords.filter(r => !String(r.id).startsWith('cloud_') || byId.has(r.id)).map(r => { const f = byId.get(r.id); byId.delete(r.id); return f || r; });
@@ -131,6 +143,7 @@
     if (pulling || !on()) { paintHq(); return; }
     pulling = true;
     try {
+      tidyAuthor();
       const r = await call({ do: 'list' });
       const hide = read(HIDE, []);
       const fresh = r.rows.filter(x => !hide.includes(x.id)).map(x => { const rec = mapCsvRowToRecord(r.head, x.row, FROM); return rec && { ...rec, id: `cloud_${x.id}` }; }).filter(Boolean);

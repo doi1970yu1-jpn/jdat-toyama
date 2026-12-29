@@ -5885,7 +5885,8 @@
       }
 
       if (!nextMeta.author_name) {
-        const firstWithAuthor = records.find(r => (r.author_name || '').trim() !== '');
+        // 自動で届いた記録の記入者は、作成者に写さない（まとめた人とは別で、記録を消しても名前が残ってしまうため）
+        const firstWithAuthor = records.find(r => (r.author_name || '').trim() !== '' && !String(r.id).startsWith('cloud_'));
         if (firstWithAuthor) {
           nextMeta.author_name = firstWithAuthor.author_name.trim();
           if (!nextMeta.author_org && (firstWithAuthor.author_org || '').trim() !== '') {
