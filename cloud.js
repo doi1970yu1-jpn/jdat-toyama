@@ -201,14 +201,48 @@
     unhide() { write(HIDE, []); return pull(); }
   };
 
-  /* トップページ：入口を開いた端末だけに出す */
+  /* トップページの一番下：ホーム画面のアイコンから開いたときに、入口のURLを貼ってつなぐ。
+     iPhoneでは、アイコンとSafariの保存場所が別で、入口のリンクからはアイコン側をつなげないため */
+  function join() {
+    const at = document.getElementById('cloud-join');
+    if (!at) return;
+    if (on()) { at.replaceChildren(); return; }
+    const d = el('details');
+    const f = el('form');
+    const l = el('label', '入口のURL');
+    const i = el('input');
+    i.id = 'cloud-url';
+    i.autocomplete = 'off';
+    i.setAttribute('autocapitalize', 'off');
+    i.placeholder = 'https://script.google.com/…';
+    const msg = el('div');
+    msg.id = 'cloud-join-msg';
+    msg.setAttribute('role', 'alert');
+    l.append(i);
+    f.append(l, el('button', '次へ：合言葉を入れる'), msg);
+    f.onsubmit = e => {
+      e.preventDefault();
+      const u = /AKfyc[\w-]{20,120}/.exec(i.value.normalize('NFKC'));
+      if (!u) { msg.textContent = '入口のURLを、最初から最後まで貼り付けてください'; return; }
+      if (!write(CONN, { id: u[0] })) { msg.textContent = 'この端末に保存できませんでした'; return; }
+      join();
+      top();
+      const code = document.getElementById('cloud-code');
+      code.scrollIntoView({ block: 'center' });
+      code.focus({ preventScroll: true });
+    };
+    d.append(el('summary', '📡 本部につなぐ（試験中）'), el('p', '本部から届いた入口のURLをコピーして、ここに貼り付けてください。アイコンごとに、最初の1回だけです。'), f);
+    at.replaceChildren(d);
+  }
+
+  /* トップページ：つなぐ端末だけに出す */
   function top() {
     const at = document.getElementById('cloud-top');
     if (!at || !on()) return;
     const b = el('div', '', `ok-cloud${ready() ? '' : ' wait'}`);
     if (ready()) {
       b.append(el('b', '✓ 本部につながっています（試験中）'), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。氏名と連絡先は送りません。患者さんの名前など、個人の情報は書かないでください。'),
-        button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } at.replaceChildren(); }));
+        button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } at.replaceChildren(); join(); }));
     } else {
       const f = el('form');
       const l = el('label', '合言葉');
@@ -231,7 +265,7 @@
         try { await call({ do: 'check' }, code); write(CONN, { ...conn(), code }); top(); } catch (x) { msg.textContent = x.message; }
         go.disabled = false;
       };
-      b.append(el('b', '本部につなぐ（試験中）'), el('div', '合言葉を入れると、書いた記録が自動で本部に届くようになります。最初の1回だけです。'), f);
+      b.append(el('b', '本部につなぐ（試験中）'), el('div', '合言葉を入れると、書いた記録が自動で本部に届くようになります。最初の1回だけです。'), f, button('やめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } at.replaceChildren(); join(); }));
     }
     at.replaceChildren(b);
   }
@@ -239,9 +273,12 @@
   const css = el('style', `
     .ok-cloud { margin: 10px 0; padding: 10px 12px; border: 2px solid #15803d; border-radius: 10px; background: #f0fdf4; color: #0f172a; line-height: 1.6; }
     .ok-cloud.wait { border-color: #b45309; background: #fffbeb; }
-    #cloud-top button, #cloud-top input { font: inherit; box-sizing: border-box; min-height: 48px; margin-top: 6px; padding: 6px 12px; border: 2px solid #334155; border-radius: 10px; background: #ffffff; color: #0f172a; }
-    #cloud-top input { display: block; width: 100%; font-size: 22px; }
-    #cloud-msg { color: #b91c1c; font-weight: 700; }
+    #cloud-top button, #cloud-top input, #cloud-join button, #cloud-join input { font: inherit; box-sizing: border-box; min-height: 48px; margin-top: 6px; padding: 6px 12px; border: 2px solid #334155; border-radius: 10px; background: #ffffff; color: #0f172a; }
+    #cloud-top input, #cloud-join input { display: block; width: 100%; font-size: 22px; }
+    #cloud-join input { font-size: 16px; }
+    #cloud-join details { margin: 14px 0; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #ffffff; }
+    #cloud-join summary { min-height: 32px; font-weight: 700; cursor: pointer; }
+    #cloud-msg, #cloud-join-msg { color: #b91c1c; font-weight: 700; }
     .ok-live { margin: 10px 0; padding: 12px; border: 2px solid #475569; border-radius: 10px; background: #ffffff; }
     .ok-nums { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .ok-nums div { flex: 1 1 90px; padding: 8px 10px; border-radius: 8px; background: #f1f5f9; }
@@ -253,6 +290,7 @@
   const hq = /\/soukatsu\//.test(location.pathname);
   const input = /\/nyuryoku\//.test(location.pathname);
   top();
+  join();
   const tick = () => { if (document.hidden || !ready()) return; if (hq) pull(); else if (input && waiting()) flush(); };
   window.addEventListener('load', () => setTimeout(tick, 300));
   window.addEventListener('online', tick);
