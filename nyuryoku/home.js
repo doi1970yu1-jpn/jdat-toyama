@@ -607,6 +607,17 @@
     show('sheets');
   }
 
+  /* 記入者の登録を変えたら、今書いている途中の記録にも入れる。書き終わった記録と、手で別の人を書いた記録は変えない */
+  function authorChanged(before) {
+    const now = collectSheetState();
+    const f = fieldsOf(now);
+    const sheet = savedSheets.find(s => s.id === activeSheetId);
+    if (!hasAnyInput() || isPractice(now) || (sheet && isDone(sheet))) return false;
+    if (f.author_name && !(before && f.author_name === before.name && (f.author_contact || '') === (before.contact || ''))) return false;
+    fillAuthor(true);
+    return true;
+  }
+
   function backupBox() {
     const left = needBackup().length;
     const last = readState().backup;
@@ -742,6 +753,16 @@
       if (hasBackupKey() && !inLine && canEncrypt() && needBackup().length) makeBackup(); // 押した流れのまま、控えも同時に作る
     }, issues.length ? 'hm-plain' : 'hm-main');
     if (practice) parts.push(el('p', '練習の記録は残りません。本番では、最初の画面の「データ保管場所」に入ります。', 'hm-sub'));
+    if (okCloud.on() && !practice) { // 送る前に、だれの名前と連絡先が届くかを見せる
+      const f = fieldsOf(now);
+      const { list, current } = readAuthors();
+      const me = list.find(a => a.id === current);
+      const box = el('div', '', 'hm-box');
+      box.append(el('b', '本部に届く記入者'), el('div', `氏名：${f.author_name || '記入なし'}`), el('div', `連絡先：${f.author_contact || '記入なし'}`));
+      if (me && (me.name !== f.author_name || (me.contact || '') !== (f.author_contact || ''))) box.append(button(`登録した「${me.name}」に直す`, () => { fillAuthor(true); render(); }, 'hm-main'));
+      box.append(button('記入者を変える', () => openAuthorDialog(), 'hm-plain'));
+      parts.push(box);
+    }
     parts.push(done, button('書く画面に戻る', backToWriting, 'hm-plain'));
     body.replaceChildren(...parts);
   }
@@ -837,7 +858,7 @@
 
   /* index.html の元の処理から呼ばれる */
   window.okHome = {
-    show, hide, changed, edited, restored,
+    show, hide, changed, edited, restored, authorChanged,
     sent() { // 本部に渡すファイルを作った
       const d = new Date();
       const sentAt = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;

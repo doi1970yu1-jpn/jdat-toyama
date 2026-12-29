@@ -231,11 +231,11 @@
     author(p, s, practice) {
       const f = s.fields;
       const card = el('div', '', 'hm-box');
-      card.append(el('b', f.author_name || 'まだ入っていません'), el('div', f.author_org || ''));
+      card.append(el('b', f.author_name || 'まだ入っていません'), el('div', f.author_org || ''), el('div', f.author_contact ? `連絡先：${f.author_contact}` : ''));
       if (practice) return [card];
       const me = readAuthors().list.find(a => a.id === readAuthors().current);
       const parts = [card];
-      if (me && me.name !== f.author_name) parts.push(button(`「${me.name}」を入れる`, () => { fillAuthor(true); render(); }, 'hm-main'));
+      if (me && (me.name !== f.author_name || (me.contact || '') !== (f.author_contact || ''))) parts.push(button(me.name === f.author_name ? '登録した連絡先に直す' : `「${me.name}」を入れる`, () => { fillAuthor(true); render(); }, 'hm-main'));
       parts.push(button(me ? '記入者を変える・登録を直す' : '記入者を登録する', () => openAuthorDialog(), me ? 'hm-plain' : 'hm-main'));
       return parts;
     },

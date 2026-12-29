@@ -7017,8 +7017,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
     function selectAuthor(id) {
       const d = readAuthors();
+      const before = d.list.find(x => x.id === d.current);
       d.current = id;
-      if (okWrite(AUTHORS_KEY, d)) renderAuthors();
+      if (okWrite(AUTHORS_KEY, d)) { renderAuthors(); okHome.authorChanged(before); }
     }
 
     function openAuthorDialog() {
@@ -7056,13 +7057,14 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const v = id => document.getElementById(id).value.trim();
       const a = { id: editingAuthorId || okId(), name: v('au-name'), org: v('au-org'), role: v('au-role'), other: v('au-role') === '3' ? v('au-other') : '', contact: v('au-contact') };
       const d = readAuthors();
+      const before = d.list.find(x => x.id === d.current);
       const i = d.list.findIndex(x => x.id === a.id);
       if (i === -1) d.list.push(a); else d.list[i] = a;
       d.current = a.id;
       if (!okWrite(AUTHORS_KEY, d)) return;
       document.getElementById('author-dialog').close();
       renderAuthors();
-      showToast(`「${a.name}」を登録しました`);
+      showToast(okHome.authorChanged(before) ? `「${a.name}」を登録し、今書いている記録にも入れました` : `「${a.name}」を登録しました`);
     }
 
     function deleteAuthor(id) {
