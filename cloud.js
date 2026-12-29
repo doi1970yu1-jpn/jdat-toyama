@@ -228,6 +228,11 @@
   function top(open) {
     const at = document.getElementById('cloud-top');
     if (!at) return;
+    const tab = document.getElementById('cloud-tab');
+    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', 'クラウドで'), el('i', '自動集計'), el('small', on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on()); };
+    if (open !== undefined) at.hidden = !open;
+    tab.onclick = () => { at.hidden = !at.hidden; face(); };
+    face();
     if (on()) {
       const b = el('div', '', 'ok-cloud');
       b.append(el('b', '✓ クラウドにつながっています'), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
@@ -235,8 +240,7 @@
       at.replaceChildren(b);
       return;
     }
-    const d = el('details');
-    d.open = !!open;
+    const d = el('div', '', 'ok-join');
     const f = el('form');
     const l = el('label', 'パスワード（番号）');
     const i = el('input');
@@ -261,7 +265,7 @@
       } catch (x) { msg.textContent = x.message; }
       go.disabled = false;
     };
-    d.append(el('summary', '📡 クラウドで自動集計'), el('p', 'パスワードを入れると、書いた記録が自動で本部に届き、総括表に入ります。パスワードを入れるのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'), f);
+    d.append(el('p', 'パスワードを入れると、書いた記録が自動で本部に届き、総括表に入ります。パスワードを入れるのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'), f);
     at.replaceChildren(d);
   }
 
@@ -270,8 +274,7 @@
     .ok-cloud.wait { border-color: #b45309; background: #fffbeb; }
     #cloud-top button, #cloud-top input { font: inherit; box-sizing: border-box; min-height: 48px; margin-top: 6px; padding: 6px 12px; border: 2px solid #334155; border-radius: 10px; background: #ffffff; color: #0f172a; }
     #cloud-top input { display: block; width: 100%; font-size: 22px; }
-    #cloud-top details { margin: 14px 0; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #ffffff; }
-    #cloud-top summary { min-height: 32px; font-weight: 700; cursor: pointer; }
+    #cloud-top .ok-join { margin: 14px 0; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #ffffff; }
     #cloud-msg { color: #b91c1c; font-weight: 700; }
     .ok-live { margin: 10px 0; padding: 12px; border: 2px solid #475569; border-radius: 10px; background: #ffffff; }
     .ok-nums { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
