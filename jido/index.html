@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>JDAT 自動集計の試作（富山版）</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f172a"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.7;font-size:17px}main{max-width:560px;margin:auto;padding:24px 18px}h1{font-size:22px;line-height:1.4}h2{font-size:18px}.n{background:#fbbf24;border:2px solid #b45309;border-radius:10px;padding:10px 14px;font-weight:700}[hidden]{display:none!important}
+a.b{display:block;margin:14px 0;padding:14px 16px;border-radius:12px;color:#1e293b;text-decoration:none;font-size:20px;font-weight:700;border:1px solid #94a3b8}a.b small{display:block;font-size:15px;font-weight:400}label{font-weight:700}input,button{font:inherit;box-sizing:border-box;min-height:50px;border-radius:10px;border:2px solid #334155;padding:6px 12px;background:#fff;color:#0f172a}input{width:100%;font-size:22px}button{cursor:pointer;font-weight:700}#go{width:100%;margin-top:12px;background:#0369a1;border-color:#0369a1;color:#fff}button:disabled{opacity:.5}.e{color:#b91c1c;font-weight:700}ol{padding-left:1.3em}:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}</style></head>
+<body><main><h1>JDATラピッドアセスメント<br>報告すると、自動で集計（試作）</h1>
+<p class="n">試作です。架空のデータだけを入力してください。</p>
+<p id="none" hidden>この端末は、まだ本部につながっていません。本部から届いた<strong>入口のURL</strong>を開いてください。</p>
+<form id="in" hidden><label>合言葉<input id="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button id="go">つなぐ</button><p id="msg" class="e" role="alert"></p></form>
+<div id="ok" hidden><p>✓ 本部につながっています</p>
+<a class="b" style="background:#b5d9f0" href="nyuryoku/">📝 避難所を報告する<small>各班が使います。書き終えると、自動で本部に届きます</small></a>
+<a class="b" style="background:#d3dbe5" href="soukatsu/">📊 本部で総括表を見る<small>届いた記録が、集計・用紙・報告文になっています</small></a>
+<h2>流れ</h2><ol><li>班が、避難所の様子に答える</li><li>「この避難所は終わり」を押すと、本部に届く</li><li>本部の総括表が、自動で新しくなる</li></ol>
+<p>氏名と連絡先は送りません。圏外のときは端末に残し、つながったときに送ります。</p><button id="out">この端末のつなぎを外す</button></div>
+</main><script src="cloud.js"></script><script>
+const $=i=>document.getElementById(i);function draw(){const c=okCloud.conn();$('none').hidden=!!c.id;$('in').hidden=!c.id||!!c.code;$('ok').hidden=!okCloud.ready()}
+$('in').onsubmit=async e=>{e.preventDefault();const code=$('code').value.normalize('NFKC').trim();if(!code){$('msg').textContent='合言葉を入れてください';return}$('go').disabled=true;$('msg').textContent='確かめています…';try{await okCloud.call({do:'check'},code);okCloud.saveCode(code);$('msg').textContent='';draw()}catch(x){$('msg').textContent=x.message}$('go').disabled=false};
+$('out').onclick=()=>{okCloud.leave();draw()};draw();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
