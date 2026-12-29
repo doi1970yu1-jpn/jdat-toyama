@@ -172,7 +172,8 @@
     const easy = isEasy();
     const names = easy ? ['記録を取り込む', '中身を確かめる', '集計を見る', '本部に報告する', '用紙を出す・名前を付けて残す'] : ['記録を取り込む', '集計を見る', '本部に報告する'];
     let step;
-    if (!has) step = [0, '各班から届いたファイルを選びます', '記録を取り込む', () => (easy ? openEasy('import') : show('import'))];
+    if (!has && okCloud.ready()) step = [0, '各班の記録は、届くと自動で入ります', '今すぐ確かめる', () => okCloud.pull(), 'ファイルから取り込む', () => (easy ? openEasy('import') : show('import'))];
+    else if (!has) step = [0, '各班から届いたファイルを選びます', '記録を取り込む', () => (easy ? openEasy('import') : show('import'))];
     else if (saved.reported === sig) step = [names.length, '報告は済んでいます。新しい記録が届いたら、追加してください', '記録を追加する', () => (easy ? openEasy('import') : show('import')), easy && '用紙を出す・名前を付けて残す', () => openEasy('paper')];
     else if (saved.seen === sig) step = [easy ? 3 : 2, '報告文を確かめて、本部に渡します', '報告文を見る', () => (easy ? openEasy('report') : openStats('report'))];
     else if (easy && saved.checked !== sig) step = [1, '避難所がそろっているか、書きもれがないかを見ます', '確かめる', () => openEasy('list'), '記録を追加する', () => openEasy('import')];
@@ -183,7 +184,7 @@
       box.append(button(step[2], step[3], 'hm-main'));
       if (step[4]) box.append(button(step[4], step[5], 'hm-plain'));
     };
-    const parts = [el('p', '富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です', 'hm-by'), state];
+    const parts = [el('p', '富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です', 'hm-by'), ...(okCloud.on() ? [okCloud.hqBox(), okCloud.hqSummary(key => (easy ? openEasy(key) : openStats(key === 'report' ? 'report' : 'stats')))] : []), state];
     const odd = has ? okSum.oddPlaces() : [];
     if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい避難所が${odd.length}か所あります（${odd.slice(0, 5).join('、')}${odd.length > 5 ? 'ほか' : ''}）。`, 'hm-warn'), button('人数を確かめる', () => openEasy('check'), 'hm-plain'));
     if (finished) {

@@ -125,6 +125,11 @@
     for (const ch of text) hash = (hash * 31 + ch.codePointAt(0)) | 0;
     return hash;
   }
+  /* 本部につないだ端末（cloud.js）で、本部へ送る形。CSVと同じ列で、氏名・連絡先は入れない */
+  const contentMark = s => hashOf(sheetContentKey(s.state));
+  const forCloud = s => ({ id: s.id, name: fieldsOf(s.state).shelter_name, hash: contentMark(s), cols: buildCsvColumnsFromState(withoutContacts(s.state)).map(c => [c[0], String(c[1] || '')]) });
+  const notSent = () => savedSheets.filter(isDone).filter(s => { const r = okCloud.sentOf(s.id); return !r || r[0] !== contentMark(s); });
+  const sendAll = () => { if (!isPractice(collectSheetState())) keepCurrentSheet(); okCloud.put(notSent().map(forCloud)); render(); };
   const signature = () => hashOf(savedSheets.map(s => sheetContentKey(s.state)).sort().join('\n'));
 
   const fieldsOf = state => (state && state.fields) || {};
@@ -137,12 +142,12 @@
   const progress = sheet => (isDone(sheet) ? '書き終わり' : `途中（評価 ${rated(sheet.state)}/5）`);
 
   /* 本部に渡すファイルに入れた記録の印（中身の目印と日時）。入れた後に書き直したかも分かる */
-  const filedOf = sheet => (readState().filed || {})[sheet.id];
+  const filedOf = sheet => (okCloud.on() ? okCloud.sentOf(sheet.id) : (readState().filed || {})[sheet.id]);
   const statusOf = sheet => {
     const filed = filedOf(sheet);
     if (filed && filed[0] !== hashOf(sheetContentKey(sheet.state))) return ['✏️ 変更あり', 'half'];
     if (!isDone(sheet)) return ['✏️ 途中', 'half'];
-    return filed ? ['📤 作成済み', 'sent'] : ['✓ 終わり', 'done'];
+    return filed ? [okCloud.on() ? '✓ 本部に届いた' : '📤 作成済み', 'sent'] : ['✓ 終わり', 'done'];
   };
 
   /* 書き方：かんたん（1問ずつ。kantan.js）か、元と同じ画面か。初めは「かんたん」 */
@@ -345,6 +350,10 @@
     const todo = plan.find(it => !planSheet(it));
     if (todo) return [2, `「${todo.name}」に着いたら押す`, '書き始める', () => write(() => startPlan(todo.id))];
     if (!savedSheets.length && !cur) return [1, 'きょう行く所を、一覧から選びます', '避難所を選ぶ', pickPlaces];
+    if (okCloud.on()) {
+      const rest = notSent().length;
+      return rest ? [4, `まだ本部に届いていない記録が${rest}件あります`, '本部に報告する', sendAll, 'ほかの避難所にも行く', pickPlaces] : [5, '', '次の避難所を選ぶ', pickPlaces];
+    }
     const sig = signature();
     if (saved.sent !== sig || (cur && !activeSheetId)) return [4, '書いた記録を、1つのファイルにまとめます', '報告のファイルを作る', () => show('send'), 'ほかの避難所にも行く', pickPlaces];
     if (saved.handed !== sig) return [4, `ファイルはできました（${saved.sentAt}）。本部が決めた方法で渡してください`, '本部に渡した', () => { writeState({ handed: sig }); show('menu'); }, 'ファイルをもう一度作る', () => show('send')];
@@ -394,7 +403,7 @@
       plan.length ? `行く避難所${plan.length}か所` : '',
       count ? `保存した記録${count}件${left ? `・あと${left}か所` : ''}` : '',
       '',
-      at === 5 ? `報告済み　${saved.sentAt}` : ''
+      at !== 5 ? '' : okCloud.on() ? '本部に届いています' : `報告済み　${saved.sentAt}`
     ];
     const flow = el('ol', '', 'hm-flow');
     const addButtons = box => {
@@ -412,7 +421,7 @@
       if (notes[i] && i <= at) li.append(el('small', notes[i]));
       flow.append(li);
     });
-    const parts = [el('p', '試験中です。架空のデータだけを入力してください。', 'hm-warn')];
+    const parts = okCloud.on() ? [el('p', '試験中です。患者さんの名前など、個人の情報は書かないでください。', 'hm-warn'), okCloud.box()] : [el('p', '試験中です。架空のデータだけを入力してください。', 'hm-warn')];
     if (practice) {
       const box = el('div', '練習用の見本が入っています。本部に報告するファイルには入りません。', 'hm-warn');
       box.append(button('練習を続ける', backToWriting, 'hm-plain'), button('見本を消す', () => { clearAllFields(); render(); }, 'hm-plain'));
@@ -510,7 +519,7 @@
     const icon = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     const from = icon ? 'ホーム画面のアイコン' : /\bLine\//i.test(navigator.userAgent) ? 'LINEの中の画面' : 'SafariやChromeなどの画面';
     const box = el('div', '', 'hm-box');
-    box.append(el('b', '保存している場所：この端末の中'), el('div', '「データ保管場所」から、いつでも見られます。本部へは、自動では送られません。写真やファイルのアプリには出ません。'));
+    box.append(el('b', '保存している場所：この端末の中'), el('div', `「データ保管場所」から、いつでも見られます。${okCloud.on() ? '「この避難所は終わり」を押すと、本部にも届きます。' : '本部へは、自動では送られません。'}写真やファイルのアプリには出ません。`));
     const d = el('details');
     const list = el('ul');
     [`今は「${from}」から開いています。次も同じ開き方をしてください。開き方を変えると、保存場所が別になり、記録が見えません。`,
@@ -534,7 +543,7 @@
     box.append(el('b', '✓ 保存しました'), el('div', nameOf(s.state)), el('div', `${savedTime(s)} に保存　全部で${savedSheets.length}件`),
       button('この記録を見る', () => view(s.id), 'hm-plain'));
     const step = nextStep(collectSheetState(), readState(), readPlan());
-    const parts = [heading('書き終わりました'), box, backupBox(), el('h2', '次にすること')];
+    const parts = [heading('書き終わりました'), box, ...(okCloud.on() ? [okCloud.box()] : []), backupBox(), el('h2', '次にすること')];
     if (step[1]) parts.push(el('p', step[1]));
     parts.push(button(step[2], step[3], 'hm-main'));
     if (step[4]) parts.push(button(step[4], step[5], 'hm-plain'));
@@ -652,7 +661,7 @@
       const line = el('summary', '', 'bk-row');
       line.append(el('b', nameOf(s.state)), el('span', f.eval_month && f.eval_day ? `${f.eval_month}/${f.eval_day}` : 'なし'), el('span', status, `bk-${look}`));
       const list = el('ul', '', 'hm-list');
-      list.append(row('', `${f.municipality || '市町村が未記入'}　${progress(s)}　保存 ${savedTime(s)}　${filed ? `渡すファイルを作成 ${filed[1]}` : '渡すファイルは、まだ作っていません'}`, [
+      list.append(row('', `${f.municipality || '市町村が未記入'}　${progress(s)}　保存 ${savedTime(s)}　${okCloud.on() ? (filed ? `本部に届いた時刻 ${filed[1]}` : '本部には、まだ届いていません') : filed ? `渡すファイルを作成 ${filed[1]}` : '渡すファイルは、まだ作っていません'}`, [
         button('消す', () => okAsk(`「${nameOf(s.state)}」の記録を消します。元には戻せません。`, () => { confirmDeleteSheet(s.id); render(); }), 'hm-gray'),
         button('もう一度評価', () => write(() => { reevaluateSheet(s.id); fillAuthor(true); }), 'hm-gray'),
         button('直す', () => write(() => switchToSheet(s.id)), 'hm-gray'),
@@ -664,7 +673,7 @@
     const parts = [heading(`データ保管場所（${savedSheets.length}件）`)];
     if (savedSheets.length) {
       parts.push(el('p', '行を押すと、見る・直す・消すが出ます。'), table,
-        el('p', '「作成済み」は本部に渡すファイルに入れた印、「変更あり」はその後に書き直した印です。本部に届いたかどうかは、ここでは分かりません。', 'hm-sub'),
+        el('p', okCloud.on() ? '「本部に届いた」は自動で届いた印、「変更あり」はその後に書き直した印です。書き直したら、もう一度「この避難所は終わり」を押してください。' : '「作成済み」は本部に渡すファイルに入れた印、「変更あり」はその後に書き直した印です。本部に届いたかどうかは、ここでは分かりません。', 'hm-sub'),
         el('p', '同じ避難所に後日また行ったときは「もう一度評価」を押してください。前の記録は残ります。', 'hm-sub'),
         el('h2', '全部をファイルに書き出す'),
         button('本部に渡すファイルを作る（CSV）', () => show('send'), 'hm-main'),
@@ -701,13 +710,14 @@
     } else {
       parts.push(el('p', '書きもれはありません。', 'hm-box'));
     }
-    const done = practice ? button('練習を終わる（見本を消す）', endPractice, 'hm-main') : button('この避難所は終わり　→ 次へ', () => {
+    const done = practice ? button('練習を終わる（見本を消す）', endPractice, 'hm-main') : button(okCloud.on() ? 'この避難所は終わり　→ 本部に報告する' : 'この避難所は終わり　→ 次へ', () => {
       if (!keepCurrentSheet() || !activeSheetId || !isStored(savedSheets.find(s => s.id === activeSheetId))) {
         okAsk('この端末に保存できませんでした。記録を消さずに、「本部に報告する」でファイルを作って残してください。', () => show('send'), { title: '⚠️ 保存できていません', yes: 'ファイルを作る', no: 'この画面に戻る' });
         return;
       }
       writeState({ checked: [...new Set([...(readState().checked || []), activeSheetId])] });
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 空きが減ったときに消されにくくする頼み。断られても使える */ }
+      if (okCloud.on()) okCloud.put(savedSheets.filter(s => s.id === activeSheetId).map(forCloud));
       show('saved');
       if (hasBackupKey() && !inLine && canEncrypt() && needBackup().length) makeBackup(); // 押した流れのまま、控えも同時に作る
     }, issues.length ? 'hm-plain' : 'hm-main');
@@ -728,7 +738,13 @@
     const half = savedSheets.filter(s => !isDone(s)).length;
     const how = el('ol');
     ['下のボタンで、書いた記録を全部まとめたファイル（CSV）を作る', '出てくる「本部への渡し方」のとおりに、本部へ渡す', '最初の画面に戻り、「本部に渡した」を押す'].forEach(t => how.append(el('li', t)));
-    const parts = [heading('本部に報告する'), how];
+    const parts = [heading('本部に報告する')];
+    if (okCloud.on()) {
+      const rest = notSent();
+      parts.push(el('p', '「この避難所は終わり」を押すと、自動で本部に届きます。ここでは、届いたか確かめたり、送り直したりできます。'), okCloud.box());
+      if (rest.length) parts.push(el('p', `まだの記録：${rest.map(s => nameOf(s.state)).join('、')}`), button(`まだの${rest.length}件を本部に送る`, sendAll, 'hm-main'));
+      parts.push(el('h2', 'うまく送れないとき'), el('p', 'ファイルを作って、今までどおり渡せます。'));
+    } else parts.push(how);
     const odd = savedSheets.filter(s => okNumbers.ofSheet(s.state).length);
     if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい記録が${odd.length}件あります（${odd.map(s => nameOf(s.state)).join('、')}）。`, 'hm-warn'), button('記録を開いて確かめる', () => show('sheets'), 'hm-plain'));
     if (half) parts.push(el('p', `書きかけの記録が${half}件あります。そのままでも渡せます。`, 'hm-warn'));

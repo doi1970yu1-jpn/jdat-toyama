@@ -63,6 +63,7 @@
     const fixes = ctx.readState().fixes || {};
     fixes[rec.id] = { ...fixes[rec.id], [col]: value };
     ctx.writeState({ fixes });
+    okCloud.setMark(); // この直しは覚えておいて入れ直せるので、自動の取り込みを止めない
   }
 
   function applyFixes() {
@@ -193,6 +194,7 @@
     import(st, practice) {
       const n = importedCsvRecords.length;
       const parts = [];
+      if (!practice && okCloud.on()) { parts.push(okCloud.hqBox()); if (okCloud.hidden()) parts.push(button(`外した記録${okCloud.hidden()}件を戻す`, () => okCloud.unhide().then(render), 'hm-plain')); }
       if (practice) parts.push(say('3つの班から、合わせて6件の記録が届きました。下のボタンで取り込みます。'), button('架空の記録を取り込む', () => { loadPractice(); render(); }, n ? 'hm-plain' : 'hm-main'));
       else parts.push(button(n ? 'ファイルを追加する' : 'ファイルを選ぶ', () => ctx.chooseCsv('append'), n ? 'hm-plain' : 'hm-main'));
       if (n) parts.push(el('div', `${n}件の記録が入っています。${practice ? '「次へ」を押してください。' : 'ほかにも届いていれば、続けて追加してください。'}`, 'ez-ok'));

@@ -5332,6 +5332,7 @@
     }
 
     function removeSingleCsvRecord(recId) {
+      okCloud.hide(recId);
       importedCsvRecords = importedCsvRecords.filter(r => r.id !== recId);
       persistImportedCsvRecords();
       renderImportedCsvList();
@@ -7840,6 +7841,7 @@
 <script src="../d24h.js"></script>
 <script src="../shozoku.js" data-home="富山県"></script>
 <script src="kantan.js"></script>
+<script src="../cloud.js"></script>
 <script src="home.js"></script>
 <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
