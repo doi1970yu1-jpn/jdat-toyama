@@ -1,9 +1,9 @@
 /* 追加（試験中）：書き終えた記録を本部（Googleスプレッドシート）へ送り、総括表へ自動で取り込む。
-   トップページで合言葉を入れた端末だけで働く。つないでいない端末からは何も送らず、画面も変わらない。
+   トップページでパスワードを入れた端末だけで働く。つないでいない端末からは何も送らず、画面も変わらない。
    記入者の氏名・連絡先と、避難所の連絡先も送る（本部が問い合わせるため）。聞き取った相手の氏名は送らない。
    評価の付け方・数え方・用紙は、元のツールの機能をそのまま使う */
 (function () {
-  const HQ = 'AKfycbwri7aQzz39EOTx76ceIT4qq0mgZ3a_KdIhtX1kBjwkpHiUFdNVTcTfWqPutSmpvwXJdw'; // 試験用のつなぎ先。合言葉と受付の停止は、つなぎ先の表で変える
+  const HQ = 'AKfycbwri7aQzz39EOTx76ceIT4qq0mgZ3a_KdIhtX1kBjwkpHiUFdNVTcTfWqPutSmpvwXJdw'; // 試験用のつなぎ先。パスワードと受付の停止は、つなぎ先の表で変える
   const CONN = 'toyama_plus_conn_v1';
   const OUT = 'toyama_plus_saishi_2_1_outbox_v1'; // まだ届いていない記録。「すべて消す」で一緒に消える名前にしている
   const SENT = 'toyama_plus_saishi_2_1_sent_v1';
@@ -14,11 +14,11 @@
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const clock = t => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const conn = () => read(CONN, {});
-  const on = () => !!conn().code; // 合言葉を入れてつないだ端末か
+  const on = () => !!conn().code; // パスワードを入れてつないだ端末か
   const el = (tag, text, className) => { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n; };
   const button = (text, go, className) => { const b = el('button', text, className); b.type = 'button'; b.onclick = go; return b; };
 
-  /* Google側の入口ページから来たとき（#u=…）は、合言葉の欄を開いておく */
+  /* Google側の入口ページから来たとき（#u=…）は、パスワードの欄を開いておく */
   const invited = /^#u=/.test(location.hash);
   if (invited) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 残っても動作に影響しない */ }
 
@@ -31,7 +31,7 @@
       const res = await fetch(`https://script.google.com/macros/s/${HQ}/exec`, { method: 'POST', body: JSON.stringify({ ...body, code: code || c.code }), signal: stop.signal, credentials: 'omit' });
       r = await res.json();
     } catch (e) { throw new Error('つながりません'); } finally { clearTimeout(t); }
-    if (!r || r.error) throw new Error((r && r.error) || '返事を読めません');
+    if (!r || r.error) throw new Error(r && r.error ? r.error.replace('合\u8a00葉', 'パスワード') : '返事を読めません');
     return r;
   }
 
@@ -230,7 +230,7 @@
     if (!at) return;
     if (on()) {
       const b = el('div', '', 'ok-cloud');
-      b.append(el('b', '✓ 本部につながっています（試験中）'), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、合言葉を知っている人が見られます。患者さんの名前などは書かないでください。'),
+      b.append(el('b', '✓ 本部につながっています（試験中）'), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
         button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } top(); }));
       at.replaceChildren(b);
       return;
@@ -238,7 +238,7 @@
     const d = el('details');
     d.open = !!open;
     const f = el('form');
-    const l = el('label', '合言葉（番号）');
+    const l = el('label', 'パスワード（番号）');
     const i = el('input');
     i.id = 'cloud-code';
     i.autocomplete = 'off';
@@ -252,7 +252,7 @@
     f.onsubmit = async e => {
       e.preventDefault();
       const code = i.value.normalize('NFKC').trim();
-      if (!code) { msg.textContent = '合言葉を入れてください'; return; }
+      if (!code) { msg.textContent = 'パスワードを入れてください'; return; }
       go.disabled = true;
       msg.textContent = '確かめています…';
       try {
@@ -261,7 +261,7 @@
       } catch (x) { msg.textContent = x.message; }
       go.disabled = false;
     };
-    d.append(el('summary', '📡 本部につなぐ（試験中）'), el('p', '合言葉を入れると、書いた記録が自動で本部に届き、総括表に入ります。最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、合言葉を知っている人が見られます。試すときは、架空の電話番号でかまいません。'), f);
+    d.append(el('summary', '📡 本部につなぐ（試験中）'), el('p', 'パスワードを入れると、書いた記録が自動で本部に届き、総括表に入ります。最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'), f);
     at.replaceChildren(d);
   }
 
