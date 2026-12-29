@@ -371,9 +371,25 @@
     return no;
   }
 
-  /* 今どの手順かを横に並べた印。at は手順の番号 */
+  /* 手順の印を押したときに開く画面。まだ開けない手順は null（灰色で、押せない見た目にする） */
+  function stepGo() {
+    const cur = hasAnyInput();
+    const active = savedSheets.find(s => s.id === activeSheetId);
+    const writing = cur && !(active && isDone(active));
+    const count = savedSheets.length || (cur && !isPractice(collectSheetState()));
+    return [
+      () => openAuthorDialog(),
+      () => show('places'),
+      writing ? backToWriting : readPlan().length ? () => show('places') : null,
+      cur ? () => show('check') : null,
+      count ? () => show('send') : null
+    ];
+  }
+
+  /* 今どの手順かを横に並べた印。押すと、その手順へ移る。at は手順の番号 */
   function stepBar(at) {
     const bar = el('ol', '', 'hm-bar');
+    const go = stepGo();
     bar.setAttribute('aria-label', `手順${at + 1}／${STEPS.length}　${STEPS[at][0]}`);
     STEPS.forEach(([, short], i) => {
       if (i) {
@@ -383,7 +399,10 @@
       }
       const li = el('li', '', i === at ? 'now' : '');
       if (i === at) li.setAttribute('aria-current', 'step');
-      li.append(stepNo(i, at), el('span', short));
+      const b = button('', () => go[i] && go[i]());
+      b.disabled = !go[i];
+      b.append(stepNo(i, at), el('span', short));
+      li.append(b);
       bar.append(li);
     });
     return bar;
@@ -444,7 +463,7 @@
     }
 
     const store = button('', () => show('sheets'), 'hm-saved');
-    store.append(el('b', `📁 データ保管場所　${savedSheets.length}件`), el('small', savedSheets.length ? `最後の保存 ${savedTime(lastSaved())}　この端末の中` : '書いた記録が、ここに並びます'), el('span', '見る ›'));
+    store.append(el('b', `📁 書いた記録　${savedSheets.length}件`), el('small', savedSheets.length ? `最後の保存 ${savedTime(lastSaved())}　この端末の中` : '避難所のことを書くと、ここに並びます'), el('span', '見る ›'));
     parts.push(store);
 
     const grid = el('div', '', 'hm-grid');
@@ -523,7 +542,7 @@
     const icon = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     const from = icon ? 'ホーム画面のアイコン' : /\bLine\//i.test(navigator.userAgent) ? 'LINEの中の画面' : 'SafariやChromeなどの画面';
     const box = el('div', '', 'hm-box');
-    box.append(el('b', '保存している場所：この端末の中'), el('div', `「データ保管場所」から、いつでも見られます。${okCloud.on() ? '「この避難所は終わり」を押すと、本部にも届きます。' : '本部へは、自動では送られません。'}写真やファイルのアプリには出ません。`));
+    box.append(el('b', '保存している場所：この端末の中'), el('div', `「書いた記録」から、いつでも見られます。${okCloud.on() ? '「この避難所は終わり」を押すと、本部にも届きます。' : '本部へは、自動では送られません。'}写真やファイルのアプリには出ません。`));
     const d = el('details');
     const list = el('ul');
     [`今は「${from}」から開いています。次も同じ開き方をしてください。開き方を変えると、保存場所が別になり、記録が見えません。`,
@@ -544,14 +563,17 @@
     const s = savedSheets.find(x => x.id === activeSheetId);
     if (!s) { screen = 'menu'; renderMenu(); return; }
     const box = el('div', '', 'hm-next hm-finish');
-    box.append(el('b', '✓ 保存しました'), el('div', nameOf(s.state)), el('div', `${savedTime(s)} に保存　全部で${savedSheets.length}件`),
-      button('この記録を見る', () => view(s.id), 'hm-plain'));
-    const step = nextStep(collectSheetState(), readState(), readPlan());
-    const parts = [heading('書き終わりました'), box, ...(okCloud.on() ? [okCloud.box()] : []), backupBox(), el('h2', '次にすること')];
-    if (step[1]) parts.push(el('p', step[1]));
-    parts.push(button(step[2], step[3], 'hm-main'));
-    if (step[4]) parts.push(button(step[4], step[5], 'hm-plain'));
-    body.replaceChildren(...parts, whereBox());
+    box.classList.add('hm-kept');
+    box.append(el('b', '✓ 保存しました'), el('div', `${nameOf(s.state)}　${savedTime(s)}　全部で${savedSheets.length}件`),
+      button('この記録を見る', () => view(s.id), 'hm-link'));
+    let step = nextStep(collectSheetState(), readState(), readPlan());
+    if (okCloud.on() && step[0] === 4 && okCloud.waiting() >= notSent().length) step = [5, '', '次の避難所を選ぶ', pickPlaces]; // 送る準備は済んでいて、自動で届く
+    const next = el('div', '', 'hm-next hm-now');
+    next.append(el('span', '次にすること'), el('b', step[0] === 4 ? STEPS[4][0] : step[0] === 5 ? '次の避難所へ' : STEPS[step[0]][0]));
+    if (step[1]) next.append(el('div', step[1], 'hm-todo'));
+    next.append(button(step[2], step[3], 'hm-main'));
+    if (step[4]) next.append(button(step[4], step[5], 'hm-plain'));
+    body.replaceChildren(heading('書き終わりました'), box, ...(okCloud.on() ? [okCloud.box()] : []), next, backupLater(), whereBox());
   }
 
   /* ===== 控え：1か所書き終えるたびに、全部の記録をパスワード付きのファイルにして、アプリの外に残す =====
@@ -618,6 +640,18 @@
     return true;
   }
 
+  /* 書き終わった画面では、控えは「次にすること」の下に置く。まだ始めていない人には、たたんで出す */
+  function backupLater() {
+    const box = backupBox();
+    box.querySelectorAll('.hm-main').forEach(b => { b.className = 'hm-plain'; }); // 青いボタンは、次にすることだけ
+    if (inLine || !canEncrypt() || hasBackupKey()) return box;
+    const d = el('details', '', 'hm-more');
+    d.open = !!moreOpen.backup;
+    d.addEventListener('toggle', () => { moreOpen.backup = d.open; });
+    d.append(el('summary', '📥 控えも作っておく（消えたときのため）'), ...box.childNodes);
+    return d;
+  }
+
   function backupBox() {
     const left = needBackup().length;
     const last = readState().backup;
@@ -643,7 +677,7 @@
       'この端末で作った控えは、パスワードなしで戻せます。別の端末で戻すときや、クッキーやサイトデータを消した後は、決めたパスワードが要ります。',
       '氏名・連絡先も入っています。本部への報告には使わないでください。',
       'スマホの故障や紛失に備えるには、本部が決めた別の場所にも移してください。'].forEach(t => list.append(el('li', t)));
-    d.append(el('summary', '控えの場所・パスワードを決め直す'), list, button('くわしい説明（データの保存）', () => { location.href = '../hozon/'; }, 'hm-link'), button('パスワードを決め直す', startBackup, 'hm-link'));
+    d.append(el('summary', '控えの場所・パスワードを決め直す'), list, button('くわしい説明（消えたときは）', () => { location.href = '../hozon/'; }, 'hm-link'), button('パスワードを決め直す', startBackup, 'hm-link'));
     box.append(d);
     return box;
   }
@@ -670,7 +704,7 @@
     });
     parts.push(button('直す', () => write(() => switchToSheet(s.id)), 'hm-main'),
       button('用紙の形で見る・印刷・PDF', () => { if (isPractice(collectSheetState())) clearAllFields(); switchToSheet(s.id); handlePdfExportClick(); }, 'hm-plain'),
-      button('データ保管場所へ', () => show('sheets'), 'hm-plain'));
+      button('書いた記録の一覧へ', () => show('sheets'), 'hm-plain'));
     body.replaceChildren(...parts);
   }
 
@@ -700,7 +734,7 @@
       d.append(line, list);
       table.append(d);
     });
-    const parts = [heading(`データ保管場所（${savedSheets.length}件）`)];
+    const parts = [heading(`書いた記録（${savedSheets.length}件）`)];
     if (restoredText) parts.push(el('p', restoredText, 'hm-box hm-restored'));
     if (savedSheets.length) {
       parts.push(el('p', '行を押すと、見る・直す・消すが出ます。'), table,
@@ -729,30 +763,41 @@
     const parts = [heading('書きもれを確かめる')];
     if (issues.length) {
       const list = el('ul', '', 'hm-list');
+      const rest = el('ul', '', 'hm-list');
       issues.forEach(it => {
         const li = el('li');
         const buttons = el('div', '', 'hm-acts');
         if (it.number && it.number.level === 'ask') buttons.append(button('合っている', () => { acceptNumbers([it.number]); render(); }, 'hm-gray'));
         buttons.append(button(it.number || it.contact ? '直す' : '書く', () => fix(it.key, it.selector)));
         li.append(el('span', it.text.replace('の右列「評価」が未選択です', 'の評価が未選択です')), buttons);
-        list.append(li);
+        (it.number || it.contact || issues.length <= 3 ? list : rest).append(li);
       });
-      parts.push(el('p', `${issues.length}か所あります。分からない所は、空けずに「不明」を選んでください。「不明」がない所は、そのままでかまいません。`, 'hm-warn'), list);
+      parts.push(el('p', `あと${issues.length}か所あります。分からない所は、空けずに「不明」を選んでください。「不明」がない所は、そのままでかまいません。`, 'hm-warn'));
+      if (list.children.length) parts.push(list);
+      if (rest.children.length) { // 多いときは、まとめておく。人数の知らせは、たたまずに出す
+        const d = el('details', '', 'hm-more hm-rest');
+        d.open = !!moreOpen.rest;
+        d.addEventListener('toggle', () => { moreOpen.rest = d.open; });
+        d.append(el('summary', '書いていない所を見る'), rest);
+        parts.push(d);
+      }
     } else {
       parts.push(el('p', '書きもれはありません。', 'hm-box'));
     }
-    const done = practice ? button('練習を終わる', endPractice, 'hm-main') : button(okCloud.on() ? 'この避難所は終わり　→ 本部に報告する' : 'この避難所は終わり　→ 次へ', () => {
+    const done = practice ? button('練習を終わる', endPractice, 'hm-main') : button('この避難所は終わり', () => {
       if (!keepCurrentSheet() || !activeSheetId || !isStored(savedSheets.find(s => s.id === activeSheetId))) {
         okAsk('この端末に保存できませんでした。記録を消さずに、「本部に報告する」でファイルを作って残してください。', () => show('send'), { title: '⚠️ 保存できていません', yes: 'ファイルを作る', no: 'この画面に戻る' });
         return;
       }
+      moreOpen.rest = false;
       writeState({ checked: [...new Set([...(readState().checked || []), activeSheetId])] });
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 空きが減ったときに消されにくくする頼み。断られても使える */ }
       if (okCloud.on()) okCloud.put(savedSheets.filter(s => s.id === activeSheetId).map(forCloud));
       show('saved');
       if (hasBackupKey() && !inLine && canEncrypt() && needBackup().length) makeBackup(); // 押した流れのまま、控えも同時に作る
-    }, issues.length ? 'hm-plain' : 'hm-main');
-    if (practice) parts.push(el('p', '練習の記録は残りません。本番では、最初の画面の「データ保管場所」に入ります。', 'hm-sub'));
+    }, issues.length ? 'hm-plain hm-end' : 'hm-main hm-end');
+    if (!practice) done.append(el('small', okCloud.on() ? '→ 本部に報告する' : '→ 次へ'));
+    if (practice) parts.push(el('p', '練習の記録は残りません。本番では、最初の画面の「書いた記録」に入ります。', 'hm-sub'));
     if (okCloud.on() && !practice) { // 送る前に、だれの名前と連絡先が届くかを見せる
       const f = fieldsOf(now);
       const { list, current } = readAuthors();
@@ -760,10 +805,13 @@
       const box = el('div', '', 'hm-box');
       box.append(el('b', '本部に届く記入者'), el('div', `氏名：${f.author_name || '記入なし'}`), el('div', `連絡先：${f.author_contact || '記入なし'}`));
       if (me && (me.name !== f.author_name || (me.contact || '') !== (f.author_contact || ''))) box.append(button(`登録した「${me.name}」に直す`, () => { fillAuthor(true); render(); }, 'hm-main'));
-      box.append(button('記入者を変える', () => openAuthorDialog(), 'hm-plain'));
-      parts.push(box);
+      box.append(button('記入者を変える', () => openAuthorDialog(), 'hm-link'));
+      box.classList.add('hm-by2');
+      parts.splice(1, 0, box);
     }
-    parts.push(done, button('書く画面に戻る', backToWriting, 'hm-plain'));
+    const nav = el('div', '', 'ez-nav hm-endbar'); // 書きもれが多くても、いつも画面の下に見せる
+    nav.append(button('← 戻る', backToWriting, 'hm-plain'), done);
+    parts.push(nav);
     body.replaceChildren(...parts);
   }
 

@@ -83,6 +83,10 @@ body.ok-edit #toast-notice { bottom: 96px; }
 #ok-home .hm-here .hm-bar .hm-no { width: auto; height: auto; border: 0; background: none; font-size: 14px; }
 #ok-home .hm-here .hm-bar .hm-no.done { color: #15803d; }
 #ok-home .hm-here .hm-bar .hm-no.now { color: #ffffff; font-size: 15px; }
+#ok-home .hm-here .hm-bar li { padding: 0; border-bottom: 0; }
+#ok-home .hm-here .hm-bar li button { flex-direction: row; min-height: 38px; padding: 2px 0; border: 1.5px solid #64748b; border-radius: 8px; }
+#ok-home .hm-here .hm-bar li.now button { border-color: #0369a1; background: #0369a1; color: #ffffff; }
+#ok-home .hm-here .hm-bar li button:disabled { border-color: transparent; }
 body.ok-easy #ok-home .hm-here + .hm-body { padding-top: 10px; }
 #ok-home .hm-more { margin: 14px 0 0; padding: 0 14px; border: 1.5px solid #94a3b8; border-radius: 12px; background: #ffffff; }
 #ok-home .hm-more[open] { padding-bottom: 14px; }
@@ -116,6 +120,14 @@ body.ok-easy #ok-home .hm-here + .hm-body { padding-top: 10px; }
 .hm-bar li.hm-arrow { align-self: flex-start; margin-top: 5px; color: #0369a1; }
 .hm-bar .hm-no { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #64748b; border-radius: 50%; font-size: 16px; line-height: 1; }
 .hm-bar li.now { color: #075985; }
+/* 手順の印は、押すとその画面へ移る。まだ開けない手順は、枠のない灰色にする */
+.hm-bar li:not(.hm-arrow) { flex: 1 1 0; min-width: 0; }
+.hm-bar li button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 100%; min-height: 58px; padding: 4px 0; border: 1.5px solid #0369a1; border-radius: 10px; background: #ffffff; color: #075985; font: inherit; white-space: nowrap; box-shadow: 0 2px 0 #94a3b8; cursor: pointer; }
+.hm-bar li.now button { background: #dbeafe; border-width: 2.5px; }
+.hm-bar li button:disabled { border-color: transparent; background: none; box-shadow: none; color: #475569; cursor: default; }
+.hm-bar li button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.hm-bar { padding-left: 6px; padding-right: 6px; align-items: center; }
+.hm-bar li.hm-arrow { align-self: center; margin: 0; color: #0b3a5e; font-size: 14px; }
 /* 「かんたん」：1画面に1つずつ案内する画面（nyuryoku/kantan.js と soukatsu/kantan.js） */
 /* 質問と答えが1画面に収まりやすいよう、見出しの帯を隠す。お知らせは下のボタンの上に出す */
 body.ok-easy #ok-home .hm-head { display: none; }
@@ -244,7 +256,34 @@ body.ok-flow #ok-home .fl-q .ez-opts:has(> .ez-opt:nth-child(6)):not(:has(> .box
 body.ok-flow #ok-home .fl-q .ez-opts:has(> .ez-opt:nth-child(6)):not(:has(> .box)) > .ez-opt::before { width: 14px; height: 14px; font-size: 10px; line-height: 10px; }
 @media print { #ok-home { display: none !important; } }
 
-/* 控えのファイル（書き終えたとき・データ保管場所） */
+/* 控えのファイル（書き終えたとき・書いた記録の一覧） */
 #ok-home .hm-backup { margin-top: 14px; border: 2px solid #b45309; background: #fffbeb; }
 #ok-home .hm-backup.ok { border-color: #15803d; background: #f0fdf4; }
 #ok-home .hm-backup > button { margin-top: 8px; }
+
+/* 書きもれを確かめる画面：「この避難所は終わり」を、いつも画面の下に出す */
+#ok-home .hm-endbar { box-sizing: border-box; margin-bottom: -40px; }
+#ok-home .hm-endbar .hm-end { flex: 1; width: auto; min-height: 54px; font-size: 17px; line-height: 1.35; }
+#ok-home .hm-endbar .hm-plain.hm-end { border: 2.5px solid #0369a1; color: #075985; }
+#ok-home .hm-endbar .hm-plain:not(.hm-end) { font-size: 15px; line-height: 1.35; }
+#ok-home .hm-rest summary { margin: 0 -14px; padding: 12px 14px; border-radius: 10px; background: #0369a1; color: #ffffff; font-size: 17px; }
+/* 書き終わった画面：保存の知らせは小さく、「次にすること」を大きく */
+#ok-home .hm-kept { padding: 10px 14px; border: 2px solid #15803d; background: #f0fdf4; }
+#ok-home .hm-kept b { margin: 0; }
+#ok-home .hm-kept .hm-link { margin: 0 0 -8px; padding: 4px 0; }
+#ok-home .hm-now b + .hm-main { margin-top: 10px; }
+#ok-home .hm-kept + .hm-now { margin-top: 12px; }
+#ok-home .hm-by2 .hm-link { margin: 0; padding: 4px 0; }
+#ok-home .hm-end small { display: block; font-size: 14px; }
+#ok-home:not([hidden]):has(.hm-endbar) { display: flex; flex-direction: column; }
+#ok-home:has(.hm-endbar) .hm-here { flex: none; }
+#ok-home:has(.hm-endbar) .hm-body { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
+#ok-home .hm-endbar { margin-top: auto; }
+body.ok-home-on:has(#ok-home:not([hidden]) .hm-endbar) #toast-notice { bottom: calc(100px * var(--okz, 1)); }
+/* 文字を大きくした小さな画面：上の帯が画面をふさがないようにする */
+@media (max-width: 480px) {
+  html:is([data-ok-size="3"], [data-ok-size="4"]) #ok-home .hm-here .hm-title .hm-pin, html:is([data-ok-size="3"], [data-ok-size="4"]) #ok-home .hm-here .hm-bar .hm-no { display: none; }
+  html[data-ok-size="4"] #ok-home .hm-here:not(.menu) .hm-row { flex-wrap: wrap; gap: 2px 12px; }
+  html[data-ok-size="4"] #ok-home .hm-here:not(.menu) .hm-where { flex: 1 1 100%; }
+  html[data-ok-size="4"] #ok-home .hm-here:not(.menu) .hm-back { min-height: 32px; }
+}

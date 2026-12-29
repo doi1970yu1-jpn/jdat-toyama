@@ -91,12 +91,12 @@
       b.append(el('b', `📡 本部に送っています…（${n}件）`));
     } else if (n) {
       b.classList.add('wait');
-      b.append(el('b', `📡 まだ本部に届いていない記録が${n}件あります`), el('div', `${trouble ? trouble + '。' : ''}この画面を開いていれば、つながったときに自動で送ります。`), button('今すぐ送る', flush, 'hm-main'));
+      b.append(el('b', `📡 まだ本部に届いていない記録が${n}件あります`), el('div', `${trouble ? trouble + '。' : ''}この画面を開いていれば、つながったときに自動で送ります。`), button('今すぐ送る', flush, 'hm-plain'));
     } else if (trouble) {
       b.classList.add('wait');
       b.append(el('b', '⚠️ 送っていない記録があります'), el('div', trouble));
     } else if (last) b.append(el('b', '✓ 本部に届きました'), el('div', `最後に届いた時刻 ${last}　本部の総括表に、自動で入ります。`));
-    else b.append(el('b', '📡 クラウドにつながっています'), el('div', '「この避難所は終わり」を押すと、自動で本部に届きます。'));
+    else b.append(el('b', '📡 本部とつながっています'), el('div', '「この避難所は終わり」を押すと、自動で本部に届きます。'));
     return b;
   }
 
@@ -242,13 +242,13 @@
     const at = document.getElementById('cloud-top');
     if (!at) return;
     const tab = document.getElementById('cloud-tab');
-    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', 'クラウドで'), el('i', '自動集計'), el('small', on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on()); };
+    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on()); };
     if (open !== undefined) at.hidden = !open;
     tab.onclick = () => { at.hidden = !at.hidden; face(); };
     face();
     if (on()) {
       const b = el('div', '', 'ok-cloud');
-      b.append(el('b', '✓ クラウドにつながっています'), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
+      b.append(el('b', '✓ 本部とつながっています'), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
         button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } top(); }));
       at.replaceChildren(b);
       return;

@@ -446,7 +446,10 @@
       if (i === now) li.setAttribute('aria-current', 'step');
       const no = el('span', i < now ? '✓' : String(i + 1), `hm-no${i < now ? ' done' : i === now ? ' now' : ''}`);
       no.setAttribute('aria-hidden', 'true');
-      li.append(no, el('span', t));
+      const b = button('', () => go(PAGES.findIndex(x => x.s === i)));
+      b.disabled = i > 0 && !computeSummaryStats().rowCount;
+      b.append(no, el('span', t));
+      li.append(b);
       bar.append(li);
     });
     return bar;
