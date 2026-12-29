@@ -218,6 +218,8 @@
         text.append(el('div', `${row.eval_md || '日付なし'}${older.has(r) ? '　古い記録（足しません）' : ''}`, 'hm-sub'));
         li.append(text);
         const rec = recs[r - 1];
+        const person = rec && !practice && okCloud.who(rec.id);
+        if (person) text.append(person);
         if (rec && !practice) li.append(button('外す', () => okAsk(`「${rec.shelter_name || '名前のない記録'}」（${formatRecordEvalDate(rec)}）を、総括表から外します。届いたファイルは消えません。`, () => { removeSingleCsvRecord(rec.id); render(); }, { title: '外しますか？', yes: '外す', no: 'やめる' })));
         list.append(li);
       });

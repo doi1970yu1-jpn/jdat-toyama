@@ -174,7 +174,7 @@
     const easy = isEasy();
     const names = easy ? ['記録を取り込む', '中身を確かめる', '集計を見る', '本部に報告する', '用紙を出す・名前を付けて残す'] : ['記録を取り込む', '集計を見る', '本部に報告する'];
     let step;
-    if (!has && okCloud.ready()) step = [0, '各班の記録は、届くと自動で入ります', '今すぐ確かめる', () => okCloud.pull(), 'ファイルから取り込む', () => (easy ? openEasy('import') : show('import'))];
+    if (!has && okCloud.on()) step = [0, '各班の記録は、届くと自動で入ります', '今すぐ確かめる', () => okCloud.pull(), 'ファイルから取り込む', () => (easy ? openEasy('import') : show('import'))];
     else if (!has) step = [0, '各班から届いたファイルを選びます', '記録を取り込む', () => (easy ? openEasy('import') : show('import'))];
     else if (saved.reported === sig) step = [names.length, '報告は済んでいます。新しい記録が届いたら、追加してください', '記録を追加する', () => (easy ? openEasy('import') : show('import')), easy && '用紙を出す・名前を付けて残す', () => openEasy('paper')];
     else if (saved.seen === sig) step = [easy ? 3 : 2, '報告文を確かめて、本部に渡します', '報告文を見る', () => (easy ? openEasy('report') : openStats('report'))];

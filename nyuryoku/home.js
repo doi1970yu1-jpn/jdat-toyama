@@ -125,9 +125,10 @@
     for (const ch of text) hash = (hash * 31 + ch.codePointAt(0)) | 0;
     return hash;
   }
-  /* 本部につないだ端末（cloud.js）で、本部へ送る形。CSVと同じ列で、氏名・連絡先は入れない */
-  const contentMark = s => hashOf(sheetContentKey(s.state));
-  const forCloud = s => ({ id: s.id, name: fieldsOf(s.state).shelter_name, hash: contentMark(s), cols: buildCsvColumnsFromState(withoutContacts(s.state)).map(c => [c[0], String(c[1] || '')]) });
+  /* 本部につないだ端末（cloud.js）で、本部へ送る形。CSVと同じ列。聞き取った相手の氏名だけは入れない */
+  const contentMark = s => `n${hashOf(sheetContentKey(s.state))}`; // n：氏名・連絡先も入れて送った印
+  const noInformant = state => { const fields = { ...fieldsOf(state) }; delete fields.info_manager; return { ...state, fields }; };
+  const forCloud = s => ({ id: s.id, name: fieldsOf(s.state).shelter_name, hash: contentMark(s), cols: buildCsvColumnsFromState(noInformant(s.state)).map(c => [c[0], String(c[1] || '')]) });
   const notSent = () => savedSheets.filter(isDone).filter(s => { const r = okCloud.sentOf(s.id); return !r || r[0] !== contentMark(s); });
   const sendAll = () => { if (!isPractice(collectSheetState())) keepCurrentSheet(); okCloud.put(notSent().map(forCloud)); render(); };
   const signature = () => hashOf(savedSheets.map(s => sheetContentKey(s.state)).sort().join('\n'));
@@ -145,7 +146,7 @@
   const filedOf = sheet => (okCloud.on() ? okCloud.sentOf(sheet.id) : (readState().filed || {})[sheet.id]);
   const statusOf = sheet => {
     const filed = filedOf(sheet);
-    if (filed && filed[0] !== hashOf(sheetContentKey(sheet.state))) return ['✏️ 変更あり', 'half'];
+    if (filed && filed[0] !== (okCloud.on() ? contentMark(sheet) : hashOf(sheetContentKey(sheet.state)))) return ['✏️ 変更あり', 'half'];
     if (!isDone(sheet)) return ['✏️ 途中', 'half'];
     return filed ? [okCloud.on() ? '✓ 本部に届いた' : '📤 作成済み', 'sent'] : ['✓ 終わり', 'done'];
   };
@@ -421,7 +422,7 @@
       if (notes[i] && i <= at) li.append(el('small', notes[i]));
       flow.append(li);
     });
-    const parts = okCloud.on() ? [el('p', '試験中です。患者さんの名前など、個人の情報は書かないでください。', 'hm-warn'), okCloud.box()] : [el('p', '試験中です。架空のデータだけを入力してください。', 'hm-warn')];
+    const parts = okCloud.on() ? [el('p', '試験中です。患者さんの名前などは書かないでください。記入者の氏名・連絡先は、本部に届きます。', 'hm-warn'), okCloud.box()] : [el('p', '試験中です。架空のデータだけを入力してください。', 'hm-warn')];
     if (practice) {
       const box = el('div', '練習用の見本が入っています。本部に報告するファイルには入りません。', 'hm-warn');
       box.append(button('練習を続ける', backToWriting, 'hm-plain'), button('見本を消す', () => { clearAllFields(); render(); }, 'hm-plain'));

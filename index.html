@@ -81,8 +81,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <a class="b" style="background:#bae6fd;grid-column:1/-1" href="hozon/"><b class="ic" style="background:#ffffff" aria-hidden="true">💾</b><span>データの保存<small>どこに残るか、控えの作り方と戻し方</small></span></a>
 </div>
 <div class="hs"><p><strong>ホーム画面に置くと、アプリのように開けます</strong></p><div data-okikata=""></div><p>置いた後は、いつもアイコンから開いてください。開き方を変えると、入力が別の場所に保存されることがあります。</p></div>
-<p>入力した内容は、お使いの端末の中だけに保存されます。ただし、本部につないだ端末（試験中）では、報告した記録が本部の表にも届きます。氏名・連絡先は送りません。電波のある場所で一度開いておくと、圏外でも起動できます。</p>
-<p>富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です。</p>
-<div id="cloud-join"></div></main>
+<p>入力した内容は、お使いの端末の中だけに保存されます。ただし、本部につないだ端末（試験中）では、報告した記録が本部の表にも届きます。記入者の氏名・連絡先と、避難所の連絡先も届きます。電波のある場所で一度開いておくと、圏外でも起動できます。</p>
+<p>富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です。</p></main>
 <script>/* この端末に保存した記録があれば、件数と入口を出す（戻ってきたときも数え直す） */
 addEventListener('pageshow',()=>{let n=0;try{n=JSON.parse(localStorage.getItem('toyama_plus_saishi_2_1_saved_sheets_v1')).length||0}catch(e){}const a=document.getElementById('rec');a.innerHTML='<span>📁 データ保管場所（'+Number(n)+'件）<small>'+(n?'書いた記録の一覧。この端末の中にあります':'書いた記録が、ここに並びます')+'</small></span>'});</script><script src="cloud.js"></script><script src="okikata.js"></script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
