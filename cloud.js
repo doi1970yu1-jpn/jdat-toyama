@@ -179,7 +179,7 @@
     if (!st.rowCount) return el('p', '記録が届くと、ここに集計が出ます。', 'hm-sub');
     const w = el('div', '', 'ok-live');
     const nums = el('div', '', 'ok-nums');
-    [['避難所', `${st.rowCount}か所`], ['避難者', `${st.evacueeSum}人`], ['配慮が必要な方', st.hrTotal ? `${st.hrTotal}人` : "記入なし"]].forEach(([k, v]) => { const d = el('div', k); d.append(el('b', v)); nums.append(d); });
+    [['避難所', `${st.rowCount}か所`], ['避難者', `${st.evacueeSum}人`], ['配慮が必要な方', st.hrTotal ? `${st.hrTotal}人${st.hrUnknownCells ? '（ほかに不明あり）' : ''}` : st.hrUnknownCells ? '不明' : '記入なし']].forEach(([k, v]) => { const d = el('div', k); d.append(el('b', v)); nums.append(d); });
     w.append(nums);
     const bad = st.priorityCandidates.filter(c => c.crossItems.length);
     if (bad.length) {
