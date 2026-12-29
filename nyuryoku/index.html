@@ -9176,7 +9176,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     }
 
     /* パスワード入力画面。run の結果を返す（やめた場合は null）。パスワードは保存しない */
-    function askPassword({ title, desc, okLabel, confirm, run }) {
+    function askPassword({ title, desc, okLabel, confirm, run, pin }) {
       const $ = id => document.getElementById(id);
       const dlg = $('pass-dialog');
       const p1 = $('lock-1'), p2 = $('lock-2'), err = $('pass-err'), okBtn = $('pass-ok'), show = $('pass-show');
@@ -9189,6 +9189,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       /* 端末やブラウザが、ほかのサイトのパスワードや自動の候補を出さないよう、ふつうの文字欄を●で隠して使う */
       const mask = on => [p1, p2].forEach(p => p.classList.toggle('ok-lock', on));
       mask(true);
+      p1.inputMode = p2.inputMode = pin ? 'numeric' : 'email'; // pin：控えのパスワードは4桁の数字
       okBtn.disabled = false;
       show.onchange = () => mask(!show.checked);
       return new Promise(resolve => {
@@ -9205,7 +9206,8 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
           if (okBtn.disabled) return;
           const half = s => s.normalize('NFKC'); // 全角で打っても、半角と同じにする
           const password = confirm ? half(p1.value) : p1.value;
-          if (confirm && Array.from(password).length < 12) { err.textContent = 'パスワードは12文字以上にしてください'; return; }
+          if (confirm && pin && !/^\d{4}$/.test(password)) { err.textContent = '4桁の数字にしてください'; return; }
+          if (confirm && !pin && Array.from(password).length < 12) { err.textContent = 'パスワードは12文字以上にしてください'; return; }
           if (confirm && password !== half(p2.value)) { err.textContent = '2回の入力が一致していません'; return; }
           if (!password) { err.textContent = 'パスワードを入力してください'; return; }
           err.textContent = '';

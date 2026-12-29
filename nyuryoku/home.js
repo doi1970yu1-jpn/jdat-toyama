@@ -582,9 +582,10 @@
   async function startBackup() {
     const made = await askPassword({
       title: '控えのパスワードを決める',
-      desc: '決めるのは、この端末で初めの1回だけです。12文字以上にし、紙などに書いて、スマホとは別に保管してください。忘れると、控えは誰にも開けません。',
+      desc: '決めるのは、この端末で初めの1回だけです。4桁の数字にし、紙などに書いて、スマホとは別に保管してください。スマホの画面ロックや銀行の番号とは、別の番号にしてください。',
       okLabel: '決めて、控えを作る',
       confirm: true,
+      pin: true,
       run: makeBackupKey
     });
     if (!made) return;
