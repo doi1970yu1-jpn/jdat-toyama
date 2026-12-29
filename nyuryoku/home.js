@@ -57,6 +57,7 @@
     #ok-home .ez-tips summary::-webkit-details-marker { display: none; }
     #ok-home .ez-tips summary b { flex: none; padding: 4px 10px; border: 1.5px solid #0369a1; border-radius: 22px; background: #ffffff; color: #075985; font-size: 15px; }
     #ok-home .ez-tips[open] summary b { background: #075985; color: #ffffff; }
+    #ok-home .hm-restored { border-color: #15803d; background: #f0fdf4; font-weight: 700; }
     #ok-home .ez-tips .ez-help { margin: 6px 0 0; }
     #ok-home .ez-who { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
     body.ok-easy #ok-home .ez-opts { gap: 8px; }
@@ -171,6 +172,7 @@
   let viewId = null; // 「記録を見る」で開いている記録
   let timer = 0;
   let chipTimer = 0;
+  let restoredText = ''; // 控えから戻した結果。一覧の上に出す
   let hereTitle = '';
   let moreOpen = {}; // 最初の画面で開いている「ほかにしたいこと」など
 
@@ -181,6 +183,7 @@
   }
 
   function show(name) {
+    if (name !== 'sheets') restoredText = '';
     hideFloatingRichBar();
     closeMobileMenu();
     const wasEasy = !home.hidden && screen === 'easy';
@@ -589,6 +592,20 @@
     await makeBackup();
   }
 
+  /* 控えから元に戻す：ファイルを選ぶだけ。終わったら結果を一覧の上に出す */
+  function restoreButton(main) {
+    return [button('📂 控えから元に戻す', () => {
+      if (isPractice(collectSheetState())) clearAllFields();
+      restoredText = '';
+      triggerJsonImport(true);
+    }, main ? 'hm-main' : 'hm-plain'), el('div', '「控え暗号化」と付いた、いちばん新しいファイルを選びます。今ある記録は消えません。', 'hm-sub')];
+  }
+  function restored(back, same) {
+    restoredText = back ? `✓ ${back}件を元に戻しました` : '✓ 戻す記録はありませんでした';
+    if (same) restoredText += `（${same}件は、今ある記録をそのまま使います）`;
+    show('sheets');
+  }
+
   function backupBox() {
     const left = needBackup().length;
     const last = readState().backup;
@@ -599,22 +616,22 @@
     }
     if (!hasBackupKey()) {
       box.append(el('b', '控えのファイルは、まだありません'), el('div', '一度パスワードを決めると、次からは書き終えるたびに、控えも同時に作ります。クッキーやサイトデータを消しても、控えから元に戻せます。'),
-        button('📥 控えを作り始める', startBackup, 'hm-main'));
+        button('📥 控えを作り始める', startBackup, 'hm-main'), ...restoreButton());
       return box;
     }
     if (backupError) box.append(el('b', '⚠️ 控えを作れませんでした'), el('div', '記録は、この端末の中にあります。もう一度押してください。'));
     else if (backing) box.append(el('b', '控えを作っています…'));
     else if (left) box.append(el('b', `控えがまだの記録が${left}件あります`), el('div', last ? `最後の控え ${last.at}（${last.count}件）` : 'まだ1つも作っていません'));
     else box.append(el('b', '✓ 控えのファイルも作りました'), el('div', `${last.at}　全部で${last.count}件入り`), el('div', '確認の画面が出たら「ダウンロード」や「保存」を押してください。押さないと残りません。', 'hm-sub'));
-    if (!backing) box.append(button(left || backupError ? '📥 今、控えを作る' : '控えをもう一度作る', makeBackup, left || backupError ? 'hm-main' : 'hm-plain'));
+    if (!backing) box.append(button(left || backupError ? '📥 今、控えを作る' : '控えをもう一度作る', makeBackup, left || backupError ? 'hm-main' : 'hm-plain'), ...restoreButton());
     const d = el('details');
     const list = el('ul');
     ['場所：スマホの「ダウンロード」です（iPhoneは「ファイル」アプリの中）。名前に「控え暗号化」と付いています。',
       '毎回、全部の記録が入ります。いちばん新しい1つがあれば足ります。',
-      '元に戻すとき：「次のチームに引き継ぐ」→「ファイルを読み込む」で選び、パスワードを入れます。',
+      'この端末で作った控えは、パスワードなしで戻せます。別の端末で戻すときや、クッキーやサイトデータを消した後は、決めたパスワードが要ります。',
       '氏名・連絡先も入っています。本部への報告には使わないでください。',
       'スマホの故障や紛失に備えるには、本部が決めた別の場所にも移してください。'].forEach(t => list.append(el('li', t)));
-    d.append(el('summary', '控えの場所と、戻し方'), list, button('くわしい説明（データの保存）', () => { location.href = '../hozon/'; }, 'hm-link'), button('パスワードを決め直す', startBackup, 'hm-link'));
+    d.append(el('summary', '控えの場所・パスワードを決め直す'), list, button('くわしい説明（データの保存）', () => { location.href = '../hozon/'; }, 'hm-link'), button('パスワードを決め直す', startBackup, 'hm-link'));
     box.append(d);
     return box;
   }
@@ -672,6 +689,7 @@
       table.append(d);
     });
     const parts = [heading(`データ保管場所（${savedSheets.length}件）`)];
+    if (restoredText) parts.push(el('p', restoredText, 'hm-box hm-restored'));
     if (savedSheets.length) {
       parts.push(el('p', '行を押すと、見る・直す・消すが出ます。'), table,
         el('p', okCloud.on() ? '「本部に届いた」は自動で届いた印、「変更あり」はその後に書き直した印です。書き直したら、もう一度「この避難所は終わり」を押してください。' : '「作成済み」は本部に渡すファイルに入れた印、「変更あり」はその後に書き直した印です。本部に届いたかどうかは、ここでは分かりません。', 'hm-sub'),
@@ -681,7 +699,7 @@
         el('h2', '控え'), backupBox());
     } else {
       parts.push(el('p', 'まだありません。避難所のことを書くと、ここに並びます。', 'hm-box'),
-        el('p', '記録が消えてしまったときは、控えのファイルから元に戻せます。'), button('控えのファイルを読み込む', () => triggerJsonImport(), 'hm-plain'));
+        el('p', '記録が消えてしまったときは、控えのファイルから元に戻せます。'), ...restoreButton(true));
     }
     body.replaceChildren(...parts, whereBox());
   }
@@ -818,7 +836,7 @@
 
   /* index.html の元の処理から呼ばれる */
   window.okHome = {
-    show, hide, changed, edited,
+    show, hide, changed, edited, restored,
     sent() { // 本部に渡すファイルを作った
       const d = new Date();
       const sentAt = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;

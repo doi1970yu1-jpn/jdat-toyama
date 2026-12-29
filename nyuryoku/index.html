@@ -9134,6 +9134,16 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       return JSON.parse(new TextDecoder().decode(plain));
     }
 
+    /* この端末で作った控えは、端末に置いてある鍵で開く（パスワードを聞かない）。ほかのファイルなら null */
+    async function openOwnBackup(file) {
+      try {
+        const { salt, key } = JSON.parse(localStorage.getItem(BACKUP_KEY));
+        if (salt !== file.salt) return null;
+        const aes = await crypto.subtle.importKey('raw', base64ToBytes(key), 'AES-GCM', false, ['decrypt']);
+        return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64ToBytes(file.iv) }, aes, base64ToBytes(file.data))));
+      } catch (e) { return null; }
+    }
+
     async function importEncryptedHandover(file) {
       if (!canEncrypt()) {
         showToast('この開き方では読み込めません。インターネット上の公開版（https）で開いてください', true);
@@ -9143,10 +9153,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         showToast('申し送りファイルが壊れているか、対応していない形式です', true);
         return;
       }
-      const parsed = await askPassword({
-        title: '申し送りファイルを開く',
-        desc: '書き出したチームから聞いたパスワードを入力してください。',
-        okLabel: '読み込む',
+      const parsed = await openOwnBackup(file) || await askPassword({
+        title: restoring ? '控えのパスワードを入れる' : '申し送りファイルを開く',
+        desc: restoring ? '控えを作り始めたときに、自分で決めたパスワードです。' : '書き出したチームから聞いたパスワードを入力してください。',
+        okLabel: restoring ? '元に戻す' : '読み込む',
         confirm: false,
         run: async password => {
           try {
@@ -9270,6 +9280,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const active = savedSheets.find(s => s.id === activeSheetId);
       if (active) applySheetState(active.state);
       renderSheetsDrawer();
+      if (restoring) { okHome.restored(added + updated, same); return; }
       showToast(`申し送りを読み込みました（追加${added}件・更新${updated}件・変更なし${same}件${skipped ? `・読込不可${skipped}件` : ''}）`, skipped > 0);
     }
 
@@ -9572,7 +9583,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       }
     }
 
-    function triggerJsonImport() {
+    let restoring = false; // 「控えから元に戻す」から開いたか
+    function triggerJsonImport(fromBackup) {
+      restoring = !!fromBackup;
       const input = document.getElementById('json-file-input');
       if (input) {
         input.value = '';
