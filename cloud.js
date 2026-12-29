@@ -147,7 +147,8 @@
           const blank = !computeSummaryStats().totalRowCount;
           const home = document.getElementById('ok-home');
           // 手で直した表は、黙って上書きしない
-          if (blank || (!home.hidden && read(MARK, '') === tableMark())) take(next); else held = next;
+          const typing = home.hidden && (document.body.classList.contains('ok-edit') || document.getElementById('workspace').contains(document.activeElement));
+          if (blank || (!typing && read(MARK, '') === tableMark())) take(next); else held = next;
         }
       }
     } catch (e) { lookError = e.message; }
@@ -187,7 +188,7 @@
       bad.slice(0, 5).forEach(c => { const li = el('li'); li.append(el('b', `× ${c.shelterName}`), `　${c.evacDisplay}　${c.crossItems.join('・')}`); ul.append(li); });
       w.append(el('div', `×の評価がある避難所　${bad.length}か所`, 'ok-bad'), ul);
     } else w.append(el('div', '×の評価がある避難所はありません'));
-    w.append(button('集計をくわしく見る', () => open('people'), 'hm-main'), button('できあがった報告文を見る', () => open('report'), 'hm-plain'), button('できあがった総括表を印刷・PDF', () => okHome.show('print'), 'hm-plain'));
+    w.append(button('📋 集計表を見る', () => okHome.table(), 'hm-main'), button('集計をくわしく見る', () => open('people'), 'hm-plain'), button('できあがった報告文を見る', () => open('report'), 'hm-plain'), button('できあがった総括表を印刷・PDF', () => okHome.show('print'), 'hm-plain'));
     return w;
   }
 

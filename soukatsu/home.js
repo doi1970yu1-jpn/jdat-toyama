@@ -17,6 +17,7 @@
     body.ok-edit #ok-edit-tip { display: block; }
     body.ok-edit .toolbar-left .step-badge, body.ok-edit .toolbar-right .tb-sep, body.ok-edit [aria-label="データ連携と集計"], body.ok-edit .ink-color-group,
     body.ok-edit #btn-guide, body.ok-edit #btn-clear-trigger, body.ok-edit .btn-print, body.ok-edit .btn-help { display: none !important; }
+    body.ok-table .toolbar-left .step-badge, body.ok-table [aria-label="データ連携と集計"], body.ok-table .ink-color-group, body.ok-table #btn-guide, body.ok-table #btn-clear-trigger, body.ok-table .btn-help { display: none !important; }
     #csv-drawer:not(.open), #sheets-drawer:not(.open), #stats-drawer:not(.open), #help-drawer:not(.open) { box-shadow: none; }
   `;
 
@@ -79,7 +80,7 @@
     clearTimeout(timer);
     screen = name;
     setBehind(true);
-    document.body.classList.remove('ok-edit');
+    document.body.classList.remove('ok-edit', 'ok-table');
     home.hidden = false;
     render();
     home.scrollTop = 0;
@@ -94,6 +95,7 @@
     okSum.leave();
     closeEvalPicker();
     setCsvImportMode('append');
+    document.body.classList.remove('ok-table');
     document.body.classList.toggle('ok-edit', !!edit);
     home.hidden = true;
     setBehind(false);
@@ -226,6 +228,7 @@
       grid.append(c);
     };
     if (has) card('記録を追加する', '各班のCSVを取り込む', () => (easy ? openEasy('import') : show('import')));
+    if (!okCloud.on()) card('集計表を見る', '総括表2-3・2-2', () => okHome.table(), true);
     card('集計を見る', '人数と、困っている避難所', () => (easy ? openEasy('people') : openStats('stats')), true);
     card('本部に報告する', '報告文をコピー・保存', () => (easy ? openEasy('report') : openStats('report')), true);
     card('印刷・PDF・Excel', '総括表2-2、2-3', () => show('print'), true);
@@ -355,6 +358,7 @@
   /* index.html の元の処理から呼ばれる */
   window.okHome = {
     show, hide,
+    table() { switchSummarySheet('2-3'); hide(false); document.body.classList.add('ok-table'); }, // 集計表（概観版）をそのまま見る
     statsOpened() { // くわしい操作から開いたときは、元の見出しで全部を出す
       delete document.getElementById('stats-drawer').dataset.view;
       document.getElementById('stats-drawer-title').textContent = '📊 全体集計サマリー ＆ 本部報告文';
