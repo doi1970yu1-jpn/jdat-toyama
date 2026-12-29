@@ -160,6 +160,14 @@
     if (lookError) b.classList.add('wait');
     b.append(el('b', lookError ? `⚠️ 新しくできませんでした（${lookError}）` : lastLook ? '✓ 自動で集計しています' : '📡 確かめています…'),
       el('div', `${lastLook ? `最後に確かめた時刻 ${clock(lastLook)}　` : ''}届いた記録 ${n}件　20秒ごとに自動で新しくなります。`));
+    const other = okSum.isPractice() ? 0 : importedCsvRecords.length - n;
+    if (other) b.append(el('div', `ほかに、この端末で取り込んだ記録が${other}件入っています。`), button('届いた記録だけにする', () => okAsk(`この端末で取り込んだ${other}件と、「表を直す」で手で書いた分を外します。本部に届いた記録は残ります。`, () => {
+      held = null;
+      okHome.keepOnly(importedCsvRecords.filter(r => String(r.id).startsWith('cloud_')));
+      setMark();
+      okHome.show('menu');
+      pull();
+    }, { title: '届いた記録だけにしますか？', yes: '届いた記録だけにする', no: 'やめる' }), 'hm-plain'));
     if (held) {
       b.classList.add('wait');
       b.append(el('div', '新しい記録が届いています。今ある表に加えます。ただし、「表を直す」で手で書いた分は消えます。'), button('新しい記録を取り込む', () => { take(held); paintHq(); }, 'hm-main'));

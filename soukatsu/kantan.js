@@ -417,6 +417,7 @@
     persistActiveSavedSheetId();
     ctx.writeState({ fixes: {}, checked: 0, seen: 0, reported: 0, importedAt: '', ...kept.home });
     localStorage.removeItem(PRACTICE_KEY);
+    okHome.dropSamples();
     report = { key: '', text: '' };
     ctx.show('menu');
     showToast('練習を終わりました。練習の記録は残っていません');

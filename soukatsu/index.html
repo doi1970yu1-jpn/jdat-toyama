@@ -2612,9 +2612,6 @@
             <span>📊 集計・報告</span>
           </button>
 
-          <button type="button" class="btn-sample-20" onclick="askSample()" title="動作確認・研修用の避難所アセスメントデータ（20件）を一括入力します">
-            🧪 サンプル20件
-          </button>
         </div>
 
         <span class="tb-sep" aria-hidden="true"></span>
@@ -3047,9 +3044,6 @@
           <div class="csv-drop-sub">またはここに .csv ファイルをドラッグ＆ドロップ</div>
         </div>
         <input type="file" id="csv-file-input" accept=".csv,text/csv" multiple style="display: none;" onchange="handleCsvFileSelect(event)">
-        <button type="button" class="csv-action-btn" style="border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.18); color: #fde68a;" onclick="askSample()">
-          🧪 テスト用サンプルデータ（20件）を読み込む
-        </button>
       </section>
 
       <section class="csv-sec-box">
@@ -4155,11 +4149,6 @@
 
     function askClear() {
       okAsk('2-2と2-3の表の内容をすべて消します。保存済みの総括表は残ります。', clearAllSummaryFields);
-    }
-
-    function askSample() {
-      if (importedCsvRecords.length === 0) { loadSample20Records(); return; }
-      okAsk('取り込み済みのCSVが、練習用のサンプルに置き換わることがあります。', loadSample20Records, { title: '本当に読み込みますか？', yes: '読み込む', no: 'やめる' });
     }
 
     function requestDeleteSavedSheet(sheetId) {
@@ -5358,7 +5347,7 @@
       }
     }
 
-    /* テスト・動作確認用サンプルデータ（20件：再評価の時系列データ3組を含む）の一括読込 */
+    /* 架空の20件（再評価の時系列データ3組を含む）。今は「練習する」だけで使い、練習が終わると残らない */
     function loadSample20Records() {
       closeEvalPicker();
       showClearConfirm(false);
@@ -7439,7 +7428,7 @@
           <section class="csv-sec-box">
             <div class="csv-empty-msg">
               現在、表に入力されているデータがありません。<br>
-              「🧪 サンプル20件」や「📂 CSV取込・抽出・並替」、または表への直接入力を行うと、ここにリアルタイム集計が表示されます。
+              「📂 CSV取込・抽出・並替」、または表への直接入力を行うと、ここにリアルタイム集計が表示されます。
             </div>
           </section>
         `;

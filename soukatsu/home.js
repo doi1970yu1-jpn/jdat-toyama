@@ -150,6 +150,20 @@
     return box;
   }
 
+  /* 前に読み込んだ見本（架空の20件）が残っていれば、自動で外す。ほかの記録はそのまま */
+  function dropSamples() {
+    const rest = importedCsvRecords.filter(r => !String(r.id).startsWith('sample_'));
+    if (rest.length !== importedCsvRecords.length) keepOnly(rest);
+  }
+
+  function keepOnly(rest) {
+    if (!rest.length) { confirmNewBlankSummarySheet(); writeState({ importedAt: '' }); return; }
+    importedCsvRecords = rest;
+    persistImportedCsvRecords();
+    renderImportedCsvList();
+    applyImportedCsvToTables(false);
+  }
+
   /* 練習中は、本物の記録と混ざらないよう、続けるか終わるかだけを出す */
   function renderPractice() {
     const box = el('div', '', 'hm-next');
@@ -268,7 +282,6 @@
         `今入っている${n}件と総括表の内容が、次に選ぶファイルの記録に入れ替わります。残したいときは、先に「保存する・開く」で保存してください。`,
         () => chooseCsv('replace'), { title: '入れ替えますか？', yes: 'ファイルを選ぶ', no: 'やめる' }), 'hm-plain'));
     }
-    parts.push(button('練習用の見本を入れる（架空の20件）', () => askSample(), 'hm-plain'));
     body.replaceChildren(...parts);
   }
 
@@ -357,7 +370,7 @@
 
   /* index.html の元の処理から呼ばれる */
   window.okHome = {
-    show, hide,
+    show, hide, dropSamples, keepOnly,
     table() { switchSummarySheet('2-3'); hide(false); document.body.classList.add('ok-table'); }, // 集計表（概観版）をそのまま見る
     statsOpened() { // くわしい操作から開いたときは、元の見出しで全部を出す
       delete document.getElementById('stats-drawer').dataset.view;
@@ -413,6 +426,7 @@
   document.getElementById('stats-drawer').append(foot);
   document.querySelector('.toolbar-left').prepend(backButton, tip);
   window.addEventListener('load', () => {
+    if (!okSum.isPractice()) dropSamples();
     show('menu');
     // 「使い方・練習」のページから、練習を直接始める（?open=practice）
     const url = new URL(location.href);
