@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>最初の設定｜JDATツール 富山県版（案）</title><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0f172a"><meta name="apple-mobile-web-app-title" content="JDAT富山"><link rel="apple-touch-icon" href="../icon-180.png"><link rel="icon" href="../icon-192.png"><style>body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.75;font-size:16px}main{max-width:640px;margin:auto;padding:18px 16px 40px}h1{font-size:22px;line-height:1.4;margin:10px 0}h2{margin:0 0 6px;font-size:18px;color:#0b4f7d}section{margin:14px 0;padding:14px 16px;border:1px solid #cbd5e1;border-radius:12px;background:#fff}p{margin:6px 0}ol,ul{margin:6px 0;padding-left:1.4em}li{margin:4px 0}.go{display:block;padding:14px;border-radius:12px;background:#0369a1;color:#fff;font-size:18px;font-weight:700;text-align:center;text-decoration:none}.back{display:inline-block;padding:10px 0;color:#0b4f7d;font-weight:700}a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.t{margin:10px 0;padding:10px 12px;border-left:5px solid #0369a1;border-radius:6px;background:#f0f9ff}.t b{display:block;font-size:17px}.t.first{border-color:#15803d;background:#f0fdf4}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{padding:8px;border:1px solid #94a3b8;text-align:left;vertical-align:top;font-size:15px}th{background:#e0f2fe}.hit td{background:#f0fdf4;font-weight:700}.sm{color:#334155;font-size:14px}
+[hidden]{display:none!important}h3{margin:16px 0 4px;font-size:16px}
+section button,section select,section input[type=text],section textarea{box-sizing:border-box;width:100%;min-height:48px;margin:6px 0;padding:8px 12px;border:2px solid #334155;border-radius:10px;background:#fff;color:#0f172a;font:inherit}
+section button{cursor:pointer;font-weight:700}section button.main,label.main{border-color:#0369a1;background:#0369a1;color:#fff;font-size:18px}section button.sub{border:1px solid #64748b;font-weight:400}
+label.main{display:block;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:10px;font-weight:700;text-align:center;cursor:pointer}label.main:focus-within,button:focus-visible,summary:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}label.main input{position:absolute;width:1px;height:1px;opacity:0}
+section button.pick{text-align:left;border:1px solid #0369a1;color:#0b4f7d}section button.pick small{display:block;color:#334155;font-weight:400}section button.pick.on{background:#dcfce7;border-color:#15803d;color:#14532d}
+#pick-list{max-height:360px;overflow:auto}summary{min-height:32px;padding:6px 0;cursor:pointer;font-weight:700;color:#0b4f7d}#make>summary{font-size:18px}
+.big{font-size:20px;font-weight:700}.ok{font-weight:700;color:#14532d}.warn,#ask{padding:10px 12px;border-left:5px solid #b45309;border-radius:6px;background:#fffbeb;color:#78350f}.warn{font-weight:700}#ask h3{margin-top:0}.q{margin:10px 0;padding-top:10px;border-top:1px solid #b45309}.err{color:#b91c1c;font-weight:700}
+.msg{min-height:1.6em;font-weight:700}.row{display:flex;gap:8px;align-items:center;border-top:1px solid #cbd5e1}.row span{flex:1;min-width:0}.row small{display:block;color:#334155}section .row button{width:auto;min-width:64px}
+#qr-pic svg{display:block;width:100%;max-width:340px;height:auto;margin:6px auto}#qr-title{text-align:center}.pl{columns:1}.onlyprint{display:none}.getting main>*:not(#got):not(.ok-size){display:none}
+@media print{body{background:#fff}main{max-width:none;padding:0}main>*:not(#make),#make>*:not(#s3),#s3>*:not(#qr),#qr>*:not(#qr-title):not(#qr-pic):not(.onlyprint){display:none!important}section{border:0;padding:0}#qr-pic svg{max-width:120mm}.onlyprint{display:block}.pl{columns:2;font-size:12px}}
+/* 文字の大きさ（小・中・大・特大。小が元の大きさ） */
+html { --okz: 1; }
+html[data-ok-size="2"] { --okz: 1.2; }
+html[data-ok-size="3"] { --okz: 1.4; }
+html[data-ok-size="4"] { --okz: 1.6; }
+.ok-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 14px; font-weight: 700; }
+.ok-size span { width: 100%; }
+.ok-size button { flex: 1; min-width: 40px; min-height: 40px; padding: 4px 6px; border: 1px solid #94a3b8; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; cursor: pointer; }
+.ok-size button[aria-pressed="true"] { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+.ok-size button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+@media screen { main:not(#workspace), .ef-stack, .drawer-body, dialog.ok-dialog { zoom: var(--okz); } }
+@media print { .ok-size { display: none; } }
+dialog.ok-dialog { width: min(420px, calc((100vw - 24px) / var(--okz))) !important; max-height: calc((100dvh - 24px) / var(--okz)); }
+dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important; }
+@media (max-width: 768px) {
+  html:not([data-ok-size="1"]) .ef-row-2col, html:not([data-ok-size="1"]) .ef-role-grid, html:not([data-ok-size="1"]) .ef-opt-grid:not(.cols-3) { grid-template-columns: minmax(0, 1fr); }
+  html:not([data-ok-size="1"]) .ef-date-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:not([data-ok-size="1"]) .mobile-quick-actions { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .mobile-quick-actions .btn-mobile-quick { font-size: 14px; min-height: 40px; letter-spacing: 0; }
+  html[data-ok-size="4"] .mobile-quick-actions .btn-mobile-quick { font-size: 16px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 5px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions .ef-act-btn { min-width: 0; padding: 7px 2px; font-size: 11.5px; white-space: normal; line-height: 1.3; }
+  html:not([data-ok-size="1"]) .ef-time-row, html:not([data-ok-size="1"]) .ef-time-inputs, html:not([data-ok-size="1"]) .ok-item { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .ef-asof-group { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+  html:not([data-ok-size="1"]) .ok-item-main { flex-basis: 100%; }
+}
+</style>
+<script>
+(function () {
+  const KEY = 'toyama_plus_saishi_2_1_text_size_v1';
+  const root = document.documentElement;
+  let size = null;
+  try { size = localStorage.getItem(KEY); } catch (e) { /* 保存できない環境では毎回初期値 */ }
+  // 初期値：スマホは「中」、パソコンは「小」（元の大きさ）
+  if (!['1', '2', '3', '4'].includes(size)) size = window.matchMedia('(max-width: 768px)').matches ? '2' : '1';
+  root.dataset.okSize = size;
+  document.addEventListener('DOMContentLoaded', () => {
+    const host = document.querySelector('.ef-stack, main');
+    if (!host) return;
+    const box = document.createElement('div');
+    box.className = 'ok-size';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', '文字の大きさ');
+    const title = document.createElement('span');
+    title.textContent = '文字の大きさ';
+    box.append(title);
+    [['4', '特大'], ['3', '大'], ['2', '中'], ['1', '小']].forEach(([v, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.dataset.size = v;
+      b.setAttribute('aria-pressed', String(v === size));
+      b.addEventListener('click', () => {
+        root.dataset.okSize = v;
+        box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        try { localStorage.setItem(KEY, v); } catch (e) { /* 保存できなくても表示は変わる */ }
+      });
+      box.append(b);
+    });
+    host.prepend(box);
+  });
+})();
+</script>
+</head>
+<body><main><a class="back" href="../">← トップページへ</a>
+<h1>⚙️ 最初の設定</h1>
+<p>使う避難所を最初に決めておくと、避難所を選ぶ画面に、その避難所だけが出ます。<strong>決めるのは1人だけです。ほかの方は、QRコードを読むだけです。</strong></p>
+<section id="got" hidden aria-live="polite"></section>
+<section id="now"></section>
+<section><h2>QRコードを受け取った方</h2>
+<ol><li>スマホのカメラでQRコードを写し、出てきたリンクを開く</li><li>「この設定を使う」を押す</li></ol>
+<p>iPhoneで、ホーム画面のアイコンから使っている方は、アイコンから開いて、下のボタンで読んでください。</p>
+<label class="main">📷 設定のQRコードを読む<input type="file" id="photo" accept="image/*"></label>
+<p class="sm">QRコードの写真を撮るか、送られてきた画像を選びます。電波がなくても読めます。</p>
+<p class="msg err" id="photo-msg" role="alert"></p>
+<details><summary>送られてきたリンクを貼る</summary><input type="text" id="paste" aria-label="設定のリンク" autocomplete="off"><button type="button" id="paste-go">このリンクの設定を見る</button></details></section>
+<details id="make"><summary>⚙️ 設定を作って配る方はこちら（本部・リーダー）</summary>
+<section><h2>1. 避難所を入れる</h2>
+<h3>避難所の表があるとき：名前をまとめて貼る</h3>
+<p>1行に1つずつ書くか、表から写して貼ってください。名簿（県内の避難所の一覧）にあるかを、全部まとめて確かめます。</p>
+<textarea id="bulk" rows="5" aria-label="避難所の名前" placeholder="例&#10;興南中学校&#10;奥田小学校"></textarea>
+<div id="bulk-muni"></div>
+<button type="button" class="main" id="bulk-go">名簿と照らし合わせる</button>
+<p class="msg" id="bulk-msg" role="status"></p>
+<div id="ask" hidden></div>
+<h3>表がないとき：一覧から選ぶ</h3>
+<div id="pick-muni"></div>
+<input type="text" id="pick-word" aria-label="名前・住所の一部" placeholder="名前・住所の一部" autocomplete="off">
+<p class="sm" id="pick-msg" role="status"></p>
+<button type="button" id="pick-all" hidden></button>
+<div id="pick-list"></div></section>
+<section><h2>2. 決めた避難所　<span id="list-n"></span></h2>
+<div id="list"></div>
+<label>設定の名前（なくてもかまいません）<input type="text" id="name" maxlength="30" placeholder="例：1月5日 富山市" autocomplete="off"></label>
+<button type="button" class="sub" id="list-clear">最初からやり直す</button></section>
+<section id="s3"><h2>3. QRコードで配る</h2>
+<p id="qr-wait"></p>
+<div id="qr" hidden><p class="big" id="qr-title"></p><div id="qr-pic"></div>
+<div class="onlyprint"><p><b>JDATラピッドアセスメント　最初の設定</b></p><ol><li>スマホのカメラでQRコードを写し、出てきたリンクを開く</li><li>「この設定を使う」を押す</li></ol><p>iPhoneで、ホーム画面のアイコンから使っている方は、アイコンから開き、「⚙️ 最初の設定」の「設定のQRコードを読む」で読んでください。</p><div id="qr-print-list"></div></div>
+<p>この画面をそのまま見せて、読んでもらえます。</p>
+<p class="warn" id="qr-note"></p>
+<button type="button" class="main" id="qr-use">この端末にも、この設定を入れる</button>
+<button type="button" id="qr-print">印刷する</button><button type="button" id="qr-save">QRコードを画像で保存</button><button type="button" id="qr-share">LINEなどで送る</button><button type="button" id="qr-copy">リンクをコピー</button>
+<p class="msg" id="qr-msg" role="status"></p>
+<p class="sm">QRコードには、避難所の名前と設定の名前だけが入っています。本部とつなぐパスワードは入っていないので、別に伝えてください。避難所を変えたときは、新しいQRコードを配り直してください。前に配ったQRコードは変わりません。</p></div></section></details>
+<section><h2>知っておいてください</h2><ul><li>設定しなくても、今までどおり使えます。県内すべての避難所が出ます</li><li>設定した後でも、「ほかの避難所も探す」を押せば、決めていない避難所を選べます</li><li>名簿は、市町村が指定した避難所の一覧です。今開いているかは分かりません。舟橋村の避難所は載っていないので、「名簿にない避難所」として入れてください</li></ul></section>
+<p><a href="../">トップページへ戻る</a></p></main>
+<script src="../nyuryoku/hinanjo.js"></script><script src="../area.js"></script><script src="../kensa.js" data-key="toyama_plus_saishi_2_1_num_ok_v1"></script><script src="qr.js"></script><script src="settei.js"></script></body></html>

@@ -162,6 +162,7 @@
     const { shelter_name: name, municipality: muni } = state().fields;
     if (!filled(name)) return [];
     const near = okNames.open(name, muni);
+    if (!near.length && okArea.get() && !okArea.has(name, muni)) return [el('p', '本部が決めた避難所に、入っていない名前です。合っているか、確かめてください。', 'ez-alert')];
     if (!near.length) return filled(muni) && window.JDAT_SHELTERS && !okNames.similar(name, muni).length && !okNames.listed(name, muni) ? [el('p', '避難所の一覧にない名前です。ほかの班と同じ書き方か、確かめてください。', 'ez-alert')] : [];
     const box = el('div', '', 'ez-alert');
     box.setAttribute('role', 'alert');

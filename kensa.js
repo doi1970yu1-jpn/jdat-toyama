@@ -181,7 +181,8 @@
   const SAME = { 髙: '高', 﨑: '崎', 澤: '沢', 濱: '浜', 嶋: '島', 齋: '斎', 齊: '斉', 冨: '富', 邊: '辺', 邉: '辺', 廣: '広', 國: '国', 學: '学', 舘: '館', ヶ: 'が', ヵ: 'か' };
   const NUM = '一二三四五六七八九';
   const APART = /^[0-9東西南北中小大上下新旧前後左右内外高]+$/; // ここだけが違うなら、別の避難所とみる（東部と西部、小学校と中学校など）
-  const munis = () => (window.JDAT_SHELTERS || { munis: [] }).munis;
+  const own = () => (window.okArea ? okArea.own() : []); // 本部が「最初の設定」で加えた、一覧にない避難所
+  const munis = () => [...new Set([...(window.JDAT_SHELTERS || { munis: [] }).munis, ...own().map(x => x[1])])];
 
   /* 書き方の違いをならす。画面には出さない */
   function canon(name) {
@@ -246,7 +247,7 @@
   function rows() {
     const d = window.JDAT_SHELTERS;
     if (!d) return [];
-    if (!table) table = d.rows.map((r, i) => ({ name: r[1], muni: d.munis[r[0]], raw: raw(r[1]), c: canon(r[1]), y: (d.yomi || [])[i] || '' }));
+    if (!table) table = d.rows.map((r, i) => ({ name: r[1], muni: d.munis[r[0]], raw: raw(r[1]), c: canon(r[1]), y: (d.yomi || [])[i] || '' })).concat(own().map(([name, muni]) => ({ name, muni, raw: raw(name), c: canon(name), y: '' })));
     return table;
   }
   const muniOf = v => { const m = raw(v); return munis().find(x => x === m || x.slice(0, -1) === m) || ''; };

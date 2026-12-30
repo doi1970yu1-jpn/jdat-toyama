@@ -5027,6 +5027,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
   <dialog id="pick-dialog" class="ok-dialog ok-wide" aria-labelledby="pick-title">
     <h2 id="pick-title"></h2>
     <button type="button" class="ok-btn main" id="pick-near" onclick="pickNearby()">📍 近くの避難所を表示</button>
+    <div id="pick-area" class="ok-src" hidden><b style="display:block"></b><button type="button" class="ok-btn" onclick="pickEvery()"></button></div>
     <label>市町村<select id="pick-muni" onchange="pickFilterChanged()"></select></label>
     <label>名前・住所の一部<input type="text" id="pick-word" autocomplete="off" oninput="pickFilterChanged()"></label>
     <div id="pick-msg" class="ok-src" role="status"></div>
@@ -5095,6 +5096,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
   <div id="toast-notice" role="status" aria-live="polite"></div>
 
   <script src="hinanjo.js"></script>
+  <script src="../area.js"></script>
   <script>
     const BASE_WIDTH = 794;
     const BASE_HEIGHT = 1123;
@@ -7176,6 +7178,32 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       return tels.size === 1 ? [...tels][0] : '';
     }
 
+    /* 本部が使う避難所を決めた端末では、その避難所だけを出す（area.js）。「ほかの避難所も探す」で全部に切り替わる */
+    let pickAll = false;
+    const pickData = () => (pickAll ? window.JDAT_SHELTERS : okArea.data());
+
+    function pickEvery() {
+      pickAll = !pickAll;
+      pickPos = null;
+      pickSetup();
+      renderPick();
+      document.getElementById('pick-list').scrollTop = 0;
+    }
+
+    function pickSetup() {
+      const data = pickData();
+      const area = okArea.get();
+      const box = document.getElementById('pick-area');
+      box.hidden = !area;
+      if (area) {
+        box.querySelector('b').textContent = pickAll ? '県内すべての避難所を出しています。' : `本部が決めた${area.list.length}か所だけを出しています${area.name ? `（${area.name}）` : ''}。`;
+        box.querySelector('button').textContent = pickAll ? '本部が決めた避難所だけに戻す' : 'ほかの避難所も探す';
+      }
+      const used = data && new Set(data.rows.map(r => r[0]));
+      if (data) document.getElementById('pick-muni').innerHTML = `<option value="">${area && !pickAll ? 'すべて' : '県内すべて'}</option>` + data.munis.map((m, i) => (used.has(i) ? `<option value="${i}">${escapeHtml(m)}</option>` : '')).join('');
+      document.getElementById('pick-word').value = '';
+    }
+
     /* 避難所を選ぶ画面 */
     function openPicker(mode) {
       if (mode === 'fill' && document.body.classList.contains('ok-prac')) { showToast('練習中は、避難所を変えられません。本物を書くときは「練習を終わる」を押してください', true); return; }
@@ -7186,9 +7214,8 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const done = document.getElementById('pick-done');
       done.textContent = mode === 'plan' ? '決定' : 'やめる（変えない）';
       done.className = mode === 'plan' ? 'main' : '';
-      const sel = document.getElementById('pick-muni');
-      if (data && sel.options.length === 0) sel.innerHTML = '<option value="">県内すべて</option>' + data.munis.map((m, i) => `<option value="${i}">${escapeHtml(m)}</option>`).join('');
-      document.getElementById('pick-word').value = '';
+      pickAll = false;
+      pickSetup();
       document.getElementById('pick-new-name').value = '';
       document.getElementById('pick-new-muni').value = '';
       document.getElementById('pick-err').textContent = '';
@@ -7231,7 +7258,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     }
 
     function renderPick() {
-      const data = window.JDAT_SHELTERS;
+      const data = pickData();
       const msg = document.getElementById('pick-msg');
       const box = document.getElementById('pick-list');
       if (!data) { box.innerHTML = ''; msg.textContent = ''; return; }
@@ -7239,29 +7266,31 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const words = document.getElementById('pick-word').value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
       let hits;
       if (pickPos) {
-        hits = data.rows.map(r => ({ r, d: okDistance(pickPos.lat, pickPos.lon, r[3], r[4]) })).sort((a, b) => a.d - b.d).slice(0, 20);
-        msg.textContent = hits[0].d > 30000
+        hits = data.rows.map(r => ({ r, d: r[3] === null ? Infinity : okDistance(pickPos.lat, pickPos.lon, r[3], r[4]) })).sort((a, b) => a.d - b.d).slice(0, 20);
+        msg.textContent = hits[0].d > 30000 && okArea.get() && !pickAll
+          ? '本部が決めた避難所は、近くにありません。'
+          : hits[0].d > 30000
           ? '近くに富山県内の避難所がありません。市町村と名前で探してください。'
           : `近い順に20か所（直線距離。現在地の誤差は約${Math.round(pickPos.acc)}m）`;
       } else {
         hits = data.rows.filter(r => (muni === '' || r[0] === Number(muni)) && words.every(w => okNorm(data.munis[r[0]] + r[1] + r[2]).includes(w))).map(r => ({ r }));
         const all = hits.length;
         hits = hits.slice(0, 100);
-        msg.textContent = all === 0 ? '見つかりません。下の「手で入力」を使ってください。' : all > 100 ? `${all}か所のうち100か所を表示。市町村や名前で絞ってください。` : `${all}か所`;
+        msg.textContent = all === 0 ? (okArea.get() && !pickAll ? '見つかりません。「ほかの避難所も探す」を押すか、下の「手で入力」を使ってください。' : '見つかりません。下の「手で入力」を使ってください。') : all > 100 ? `${all}か所のうち100か所を表示。市町村や名前で絞ってください。` : `${all}か所`;
       }
       pickShown = hits.map(h => h.r);
       const inPlan = new Set(readPlan().map(x => okNorm(x.muni) + '|' + okNorm(x.name)));
       box.innerHTML = hits.map(({ r, d }, i) => {
         const m = data.munis[r[0]];
         const on = pickMode === 'plan' && inPlan.has(okNorm(m) + '|' + okNorm(r[1]));
-        const dist = d === undefined ? '' : `　約${d < 1000 ? Math.round(d / 10) * 10 + 'm' : (d / 1000).toFixed(1) + 'km'}`;
+        const dist = d === undefined || d === Infinity ? '' : `　約${d < 1000 ? Math.round(d / 10) * 10 + 'm' : (d / 1000).toFixed(1) + 'km'}`;
         return `<button type="button" class="ok-pick${on ? ' on' : ''}" onclick="pickRow(${i})">${on ? '✓ ' : ''}${escapeHtml(r[1])}${dist}<small>${escapeHtml(m + r[2])}${r[5] ? '　※受け入れる方が決まっている避難所' : ''}</small></button>`;
       }).join('');
     }
 
     function pickRow(i) {
       const r = pickShown[i];
-      if (r && !unpick(r[1], window.JDAT_SHELTERS.munis[r[0]])) usePick(r[1], window.JDAT_SHELTERS.munis[r[0]]);
+      if (r && !unpick(r[1], pickData().munis[r[0]])) usePick(r[1], pickData().munis[r[0]]);
     }
 
     /* 選んだ避難所をもう一度押したら外す。書き始めた所は外さない */
