@@ -157,22 +157,40 @@
     return b;
   };
 
+  /* 避難所の名前が、一覧と少しだけ違うときの知らせ。押すと、一覧の名前に直す */
+  function nameAlert() {
+    const { shelter_name: name, municipality: muni } = state().fields;
+    if (!filled(name)) return [];
+    const near = okNames.open(name, muni);
+    if (!near.length) return filled(muni) && window.JDAT_SHELTERS && !okNames.similar(name, muni).length && !okNames.listed(name, muni) ? [el('p', '避難所の一覧にない名前です。ほかの班と同じ書き方か、確かめてください。', 'ez-alert')] : [];
+    const box = el('div', '', 'ez-alert');
+    box.setAttribute('role', 'alert');
+    box.append(el('b', `⚠️ 「${name.trim()}」は、避難所の一覧の名前と少し違います`), el('div', '名前が違うと、別の避難所として数えてしまいます。もしかして、これですか？'),
+      ...near.map(x => button(`${x.name}（${x.muni}）に直す`, () => { okPickName(x.name, x.muni); render(); }, 'hm-main')),
+      button('どれも違う。このままでよい', () => { okNames.accept(muni, name); render(); }, 'hm-plain'));
+    return [box];
+  }
+
   /* 質問ごとの答える所 */
   const BODY = {
     place(p, s, practice) {
       const f = s.fields;
       const known = filled(f.shelter_name) && filled(f.municipality);
       const box = el('div');
+      const spell = el('div', '', 'ez-spell');
       if (known) {
         const card = el('div', '', 'hm-box');
         card.append(el('b', f.shelter_name), el('div', f.municipality));
-        box.append(card);
+        box.append(card, spell);
         if (!practice) box.append(button('いいえ　→ 避難所を選び直す', () => openPicker('fill'), 'hm-plain'));
-      } else box.append(button('避難所を一覧・近くから選ぶ', () => openPicker('fill'), 'hm-main'));
+      } else box.append(button('避難所を一覧・近くから選ぶ', () => openPicker('fill'), 'hm-main'), spell);
       if (practice) return [box];
       const d = el('details');
       d.open = !known;
       d.append(el('summary', known ? '名前や市町村を直す' : '一覧にないときは、手で書く'), input('shelter_name', '避難所の名前'), input('municipality', '市町村'));
+      const showSpell = () => spell.replaceChildren(...nameAlert());
+      d.addEventListener('change', () => setTimeout(showSpell, 250)); // すぐ出すと、押しかけたボタンの位置がずれて空振りする
+      showSpell();
       const tel = okShelterTel(f.shelter_name, f.municipality);
       const contact = input('shelter_contact', '避難所の連絡先（分かるときだけ）');
       const note = el('p', '', 'ez-alert ez-contact');

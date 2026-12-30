@@ -16,6 +16,7 @@
     body.ok-look .btn-print, body.ok-look [onclick*="Page("] { display: none !important; }
     body.ok-look #workspace * { pointer-events: none; }
     #ok-home #hm-boss { margin-top: 18px; }
+    #ok-home .hm-name1 { margin: 10px 0; padding-top: 8px; border-top: 1px solid #b45309; }
     #ok-edit-tip { display: none; color: #ffffff; font-size: 14px; line-height: 1.5; }
     body.ok-edit #ok-edit-tip { display: block; }
     body.ok-edit .toolbar-left .step-badge, body.ok-edit .toolbar-right .tb-sep, body.ok-edit [aria-label="データ連携と集計"], body.ok-edit .ink-color-group,
@@ -181,6 +182,29 @@
     return b;
   }
 
+  /* 名前の書き方が少し違うため、別の避難所と数えているかもしれないもの。直すのは書いた班。担当者は「別の避難所」と答えられる */
+  function nameAlerts(boss) {
+    const list = [...new Map(getFilteredCsvRecords().map(r => [`${r.municipality}|${r.shelter_name}`, { name: String(r.shelter_name || '').trim(), muni: String(r.municipality || '').trim() }])).values()];
+    const pairs = okNames.pairs(list);
+    const inPair = new Set(pairs.flat());
+    const alone = list.filter(x => ![...inPair].some(p => p.name === x.name && p.muni === x.muni)).map(x => [x, okNames.open(x.name, x.muni)[0]]).filter(([, near]) => near);
+    if (!pairs.length && !alone.length) return [];
+    const box = el('div', '', 'hm-warn hm-names');
+    box.append(el('b', '⚠️ 避難所の名前を確かめてください'));
+    const add = (text, sub, ok) => {
+      const d = el('div', '', 'hm-name1');
+      d.append(el('b', text), el('div', sub));
+      if (boss) d.append(button(ok[0], () => { ok[1].forEach(x => okNames.accept(...x)); render(); }, 'hm-plain'));
+      box.append(d);
+    };
+    pairs.slice(0, 5).forEach(([a, b]) => add(`「${a.name}」と「${b.name}」`, '同じ避難所かもしれません。今は、別々に数えています。', ['別の避難所です', [[a.name, b.name], [a.muni, a.name], [b.muni, b.name]]]));
+    alone.slice(0, 5).forEach(([x, near]) => add(`「${x.name}」`, `一覧の「${near.name}」${near.muni === x.muni ? '' : `（${near.muni}）`}かもしれません。`, ['この名前で合っている', [[x.muni, x.name]]]));
+    const more = Math.max(0, pairs.length - 5) + Math.max(0, alone.length - 5);
+    if (more) box.append(el('div', `ほかに${more}件あります。`));
+    box.append(el('div', '書いた班の方は、「避難所を選ぶ」から名前を入れ直して、もう一度報告してください。'));
+    return [box];
+  }
+
   function renderMenu() {
     if (okSum.isPractice()) { renderPractice(); return; }
     const st = computeSummaryStats();
@@ -200,6 +224,7 @@
     const parts = [el('p', '富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です', 'hm-by'), cloud ? okCloud.hqBox() : offBox(has), ...(has || cloud ? [okCloud.hqSummary(go)] : []), state];
     const odd = has ? okSum.oddPlaces() : [];
     if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい避難所が${odd.length}か所あります（${odd.slice(0, 5).join('、')}${odd.length > 5 ? 'ほか' : ''}）。${boss ? '' : '間違いに気づいたら、書いた班の方が記録を直して、もう一度報告してください。'}`, 'hm-warn'), ...(boss ? [button('人数を確かめる', () => openEasy('check'), 'hm-plain')] : []));
+    if (has) parts.push(...nameAlerts(boss));
     const mode = el('div', '', 'ez-mode');
     mode.setAttribute('role', 'group');
     mode.setAttribute('aria-label', '見かた');

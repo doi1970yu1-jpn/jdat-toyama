@@ -171,3 +171,128 @@
     }
   };
 })();
+
+/* 避難所の名前の書き方が、避難所の一覧（hinanjo.js）や、ほかの班の記録と少しだけ違うものを探す。
+   名前が違うと別の避難所として数えるため。決めるのは人なので、知らせるだけで、自動では直さない */
+(() => {
+  const KEY = document.currentScript.dataset.key.replace('num_ok', 'name_ok'); // 「この名前で合っている」の記憶
+  const raw = v => String(v || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+  const TYPES = [['こうとうがっこう', '高等学校'], ['しょうがっこう', '小学校'], ['ちゅうがっこう', '中学校'], ['こうみんかん', '公民館'], ['たいいくかん', '体育館'], ['ほいくえん', '保育園'], ['ほいくしょ', '保育所']];
+  const SAME = { 髙: '高', 﨑: '崎', 澤: '沢', 濱: '浜', 嶋: '島', 齋: '斎', 齊: '斉', 冨: '富', 邊: '辺', 邉: '辺', 廣: '広', 國: '国', 學: '学', 舘: '館', ヶ: 'が', ヵ: 'か' };
+  const NUM = '一二三四五六七八九';
+  const APART = /^[0-9東西南北中小大上下新旧前後左右内外高]+$/; // ここだけが違うなら、別の避難所とみる（東部と西部、小学校と中学校など）
+  const munis = () => (window.JDAT_SHELTERS || { munis: [] }).munis;
+
+  /* 書き方の違いをならす。画面には出さない */
+  function canon(name) {
+    let s = raw(name).replace(/[（(【].*?[）)】]/g, '') || raw(name);
+    s = s.replace(/[髙﨑澤濱嶋齋齊冨邊邉廣國學舘ヶヵ]/g, c => SAME[c]).replace(/[ァ-ヴ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[・、。,.\-‐－―ー〜~_/]/g, '');
+    s = s.replace(/第([一二三四五六七八九])/g, (_, c) => `第${NUM.indexOf(c) + 1}`);
+    TYPES.forEach(([k, v]) => { s = s.split(k).join(v); });
+    munis().forEach(m => { if (s.startsWith(`${m}立`)) s = s.slice(m.length + 1); });
+    return s.replace(/^(富山)?県立|^[市町]立(?!山)/, '').replace(/高校/g, '高等学校').replace(/([^0-9])小$/, '$1小学校').replace(/([^0-9])中$/, '$1中学校');
+  }
+  /* 全部ひらがなで書かれた名前なら、その読み */
+  function kana(c) {
+    let s = c;
+    TYPES.forEach(([k, v]) => { s = s.split(v).join(k); });
+    return /^[ぁ-ん]{4,}$/.test(s) ? s : '';
+  }
+  /* 「こう南中」のように、漢字とひらがなが混ざった名前。漢字は一覧の名前と、ひらがなは読みと合わせる */
+  function mixed(c) {
+    const parts = c.replace(TAIL, '').match(/[ぁ-ん]+|[^ぁ-ん]+/g) || [];
+    if (!parts.some(x => /[ぁ-ん]/.test(x)) || (!parts.some(x => /[一-龠々]/.test(x)) && c.replace(TAIL, '').length < 3)) return null;
+    const lit = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const tail = (c.match(TAIL) || [''])[0];
+    const read = (TYPES.find(t => t[1] === tail) || [tail])[0].replace('館', 'かん').replace('会', 'かい');
+    const isKana = x => /[ぁ-ん]/.test(x);
+    return {
+      c: new RegExp(`^${parts.map(x => (isKana(x) ? `.{1,${x.length}}` : lit(x))).join('')}${tail}$`),
+      y: new RegExp(`^${parts.map(x => (isKana(x) ? x : `.{1,${x.length * 4}}`)).join('')}${tail === '高等学校' ? '(?:こうとうがっこう|こうこう)' : read}$`)
+    };
+  }
+  /* 何文字違うか（隣どうしの入れ替わりは1文字と数える） */
+  function distance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  const TAIL = /(小学校|中学校|高等学校|公民館|体育館|保育園|保育所|せんた|会館|館)$/;
+
+  /* どれくらい近いか。0は書き方だけの違い。近くなければ null */
+  function near(a, b) {
+    if (a === b) return 0;
+    const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+    const [hs, hl] = [s.replace(TAIL, ''), l.replace(TAIL, '')];
+    if (hs.length === 1 && hl.length === 2 && hs.length < s.length && s.slice(1) === l.slice(2)) return hl.includes(hs) && !APART.test(hl.replace(hs, '')) ? 2.5 : null; // 「奥小学校」など
+    if (hs.length < 2) return null;
+    if (l.startsWith(s)) return 1; // 後ろが足りない
+    if (l.includes(s) && s.length >= 4) return 1.5; // 前が足りない
+    let i = 0;
+    while (s[i] === l[i]) i++;
+    let k = 0;
+    while (k < s.length - i && s[s.length - 1 - k] === l[l.length - 1 - k]) k++;
+    const x = s.slice(i, s.length - k), y = l.slice(i, l.length - k);
+    if (x && y && APART.test(x) && APART.test(y)) return null;
+    const n = distance(a, b);
+    return n <= (s.length >= 7 ? 2 : 1) && n <= Math.max(hs.length, hl.length) / 2 ? 1 + n : null;
+  }
+
+  let table = null;
+  function rows() {
+    const d = window.JDAT_SHELTERS;
+    if (!d) return [];
+    if (!table) table = d.rows.map((r, i) => ({ name: r[1], muni: d.munis[r[0]], raw: raw(r[1]), c: canon(r[1]), y: (d.yomi || [])[i] || '' }));
+    return table;
+  }
+  const muniOf = v => { const m = raw(v); return munis().find(x => x === m || x.slice(0, -1) === m) || ''; };
+  const listed = (name, muni) => rows().some(r => r.raw === raw(name) && (!raw(muni) || r.muni === muniOf(muni)));
+
+  /* 一覧の中の、近い名前（多くて3つ）。一覧にある名前、県外の市町村、近いものがないときは空 */
+  function similar(name, muni) {
+    const m = muniOf(muni);
+    if (raw(name).length < 2 || (raw(muni) && !m) || listed(name, muni)) return [];
+    const c = canon(name), k = kana(c), mix = mixed(c);
+    const hits = [];
+    rows().forEach(r => {
+      if (m && r.muni !== m) { if (r.raw === raw(name)) hits.push([0.5, r]); return; } // 市町村だけが違う
+      let n = near(c, r.c);
+      if (k && r.y) { const q = k === r.y ? 0 : distance(k, r.y) <= (k.length >= 9 ? 2 : 1) ? 2 : null; if (q !== null && (n === null || q < n)) n = q; }
+      if (mix && (n === null || n > 1) && mix.c.test(r.c) && mix.y.test(r.y)) n = 1;
+      if (n !== null) hits.push([n, r]);
+    });
+    hits.sort((a, b) => a[0] - b[0]);
+    const best = hits.length ? hits[0][0] : 0;
+    return hits.filter(h => h[0] <= best + 1).slice(0, 3).map(h => ({ name: h[1].name, muni: h[1].muni }));
+  }
+
+  const readOk = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  const idOf = (...v) => v.map(raw).join('|');
+
+  window.okNames = {
+    /* まだ「合っている」と答えていないものだけ */
+    open: (name, muni) => (readOk().includes(idOf(muni, name)) ? [] : similar(name, muni)),
+    accept(...v) { try { localStorage.setItem(KEY, JSON.stringify([...readOk(), idOf(...v)].slice(-300))); } catch (e) { /* 覚えられなければ、また知らせる */ } },
+    listed,
+    similar,
+    /* 総括表用：集まった記録の中で、同じ避難所かもしれない名前の組。list は [{ name, muni }] */
+    pairs(list) {
+      const all = [...new Map(list.filter(x => raw(x.name)).map(x => [idOf(x.muni, x.name), x])).values()];
+      const ok = readOk();
+      const out = [];
+      all.forEach((a, i) => all.slice(i + 1).forEach(b => {
+        if (raw(a.name) === raw(b.name)) return; // 市町村の書き方だけの違いは、同じ避難所として数えている
+        if (raw(a.muni) && raw(b.muni) && (muniOf(a.muni) || raw(a.muni)) !== (muniOf(b.muni) || raw(b.muni))) return;
+        if (listed(a.name, a.muni) && listed(b.name, b.muni)) return; // どちらも一覧にあるなら、別の避難所
+        const hit = (x, y) => similar(x.name, x.muni).some(s => raw(s.name) === raw(y.name));
+        if (near(canon(a.name), canon(b.name)) === null && !hit(a, b) && !hit(b, a)) return;
+        if (!ok.includes(idOf(a.name, b.name)) && !ok.includes(idOf(b.name, a.name))) out.push([a, b]);
+      }));
+      return out;
+    }
+  };
+})();

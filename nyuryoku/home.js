@@ -773,6 +773,7 @@
         const li = el('li');
         const buttons = el('div', '', 'hm-acts');
         if (it.number && it.number.level === 'ask') buttons.append(button('合っている', () => { acceptNumbers([it.number]); render(); }, 'hm-gray'));
+        if (it.place) buttons.append(button('合っている', () => { okNames.accept(...it.place); render(); }, 'hm-gray'));
         buttons.append(button(it.number || it.contact ? '直す' : '書く', () => fix(it.key, it.selector)));
         li.append(el('span', it.text.replace('の右列「評価」が未選択です', 'の評価が未選択です')), buttons);
         (it.number || it.contact || issues.length <= 3 ? list : rest).append(li);

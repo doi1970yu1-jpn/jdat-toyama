@@ -7321,6 +7321,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       showToast(`「${name}」（${muni}）${auto && tel ? 'と電話番号' : ''}を入れました${auto ? '' : '。連絡先は、手で書いたまま残しました'}`);
     }
 
+    /* 名前の打ち間違いの知らせから、一覧の名前に直す */
+    function okPickName(name, muni) { pickMode = 'fill'; usePick(name, muni); }
+
     /* 目的の画面を直接開く（?open=plan / ?open=author） */
     function openFromLink() {
       const url = new URL(location.href);
@@ -7842,6 +7845,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
       // 追加：明らかにおかしい人数（kensa.js）
       okNumbers.ofSheet(state).forEach(i => issues.push({ level: 'warn', text: `⚠️ ${i.text}`, selector: `[data-field="${i.key}"]`, number: i }));
+
+      // 追加：避難所の名前が、一覧と少しだけ違う（kensa.js）
+      const near = okNames.open(f.shelter_name, f.municipality);
+      if (near.length) issues.push({ level: 'warn', text: `⚠️ 避難所の名前「${f.shelter_name.trim()}」は、一覧の「${near[0].name}」かもしれません。名前が違うと、別の避難所として数えます`, selector: '[data-field="shelter_name"]', contact: true, place: [f.municipality, f.shelter_name] });
 
       // 追加：連絡先の打ち間違い（kensa.js）
       [['shelter_contact', '避難所の連絡先'], ['author_contact', '記入者の連絡先']].forEach(([k, label]) => {
