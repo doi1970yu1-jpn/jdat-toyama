@@ -130,7 +130,7 @@
   const contentMark = s => `n${hashOf(sheetContentKey(s.state))}`; // n：氏名・連絡先も入れて送った印
   const noInformant = state => { const fields = { ...fieldsOf(state) }; delete fields.info_manager; return { ...state, fields }; };
   const forCloud = s => ({ id: s.id, name: fieldsOf(s.state).shelter_name, hash: contentMark(s), cols: buildCsvColumnsFromState(noInformant(s.state)).map(c => [c[0], String(c[1] || '')]) });
-  const notSent = () => savedSheets.filter(isDone).filter(s => { const r = okCloud.sentOf(s.id); return !r || r[0] !== contentMark(s); });
+  const notSent = () => savedSheets.filter(isDone).filter(s => okCloud.mine(s.id)).filter(s => { const r = okCloud.sentOf(s.id); return !r || r[0] !== contentMark(s); });
   const sendAll = () => { if (!isPractice(collectSheetState())) keepCurrentSheet(); okCloud.put(notSent().map(forCloud)); render(); };
   /* 「この避難所は終わり」を押した記録で、まだ一度も届いていない分を送る。控えや引き継ぎで取り込んだ記録は送らない */
   const sendFinished = () => okCloud.put(savedSheets.filter(s => (readState().checked || []).includes(s.id) && !okCloud.sentOf(s.id)).map(forCloud));
@@ -149,6 +149,7 @@
   /* 本部に渡すファイルに入れた記録の印（中身の目印と日時）。入れた後に書き直したかも分かる */
   const filedOf = sheet => (okCloud.on() ? okCloud.sentOf(sheet.id) : (readState().filed || {})[sheet.id]);
   const statusOf = sheet => {
+    if (okCloud.on() && okCloud.otherOf(sheet.id)) return ['🗂 別の災害', 'sent'];
     const filed = filedOf(sheet);
     if (filed && filed[0] !== (okCloud.on() ? contentMark(sheet) : hashOf(sheetContentKey(sheet.state)))) return ['✏️ 変更あり', 'half'];
     if (!isDone(sheet)) return ['✏️ 途中', 'half'];
@@ -327,7 +328,7 @@
     const row = el('div', '', 'hm-row');
     if (!menu) row.append(button('← 最初に戻る', () => show('menu'), 'hm-back'));
     row.append(text);
-    here.replaceChildren(row, ...(at === null ? [] : [stepBar(at)]));
+    here.replaceChildren(okCloud.badge(), row, ...(at === null ? [] : [stepBar(at)]));
     head.hidden = !menu;
     here.classList.toggle('menu', menu);
   }
@@ -728,10 +729,11 @@
       const line = el('summary', '', 'bk-row');
       line.append(el('b', nameOf(s.state)), el('span', f.eval_month && f.eval_day ? `${f.eval_month}/${f.eval_day}` : 'なし'), el('span', status, `bk-${look}`));
       const list = el('ul', '', 'hm-list');
-      list.append(row('', `${f.municipality || '市町村が未記入'}　${progress(s)}　保存 ${savedTime(s)}　${okCloud.on() ? (filed ? `本部に届いた時刻 ${filed[1]}` : '本部には、まだ届いていません') : filed ? `渡すファイルを作成 ${filed[1]}` : '渡すファイルは、まだ作っていません'}`, [
+      list.append(row('', `${f.municipality || '市町村が未記入'}　${progress(s)}　保存 ${savedTime(s)}　${okCloud.on() && okCloud.otherOf(s.id) ? `「${okCloud.otherOf(s.id)}」の記録です。今の本部には送りません` : okCloud.on() ? (filed ? `本部に届いた時刻 ${filed[1]}` : '本部には、まだ届いていません') : filed ? `渡すファイルを作成 ${filed[1]}` : '渡すファイルは、まだ作っていません'}`, [
         button('消す', () => okAsk(`「${nameOf(s.state)}」の記録を消します。元には戻せません。`, () => { confirmDeleteSheet(s.id); render(); }), 'hm-gray'),
         button('もう一度評価', () => write(() => { reevaluateSheet(s.id); fillAuthor(true); }), 'hm-gray'),
         button('直す', () => write(() => switchToSheet(s.id)), 'hm-gray'),
+        ...(okCloud.on() && okCloud.otherOf(s.id) && !filed ? [button('今の災害の記録にする', () => okAsk(`「${nameOf(s.state)}」を、今つないでいる災害の記録にします。書き終わっていれば、本部に送ります。`, () => { okCloud.adopt(s.id); sendFinished(); render(); }, { title: '今の災害の記録にしますか？', yes: 'はい', no: 'やめる' }), 'hm-gray')] : []),
         button('この記録を見る', () => view(s.id), 'hm-look')
       ]));
       d.append(line, list);

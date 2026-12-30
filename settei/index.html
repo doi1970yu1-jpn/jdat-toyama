@@ -8,7 +8,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #f59e0b;outline-off
 section button.pick{text-align:left;border:1px solid #0369a1;color:#0b4f7d}section button.pick small{display:block;color:#334155;font-weight:400}section button.pick.on{background:#dcfce7;border-color:#15803d;color:#14532d}
 #pick-list{max-height:360px;overflow:auto}summary{min-height:32px;padding:6px 0;cursor:pointer;font-weight:700;color:#0b4f7d}
 .big{font-size:20px;font-weight:700}.ok{font-weight:700;color:#14532d}.warn,#ask{padding:10px 12px;border-left:5px solid #b45309;border-radius:6px;background:#fffbeb;color:#78350f}.warn{font-weight:700}#ask h3{margin-top:0}.q{margin:10px 0;padding-top:10px;border-top:1px solid #b45309}.err{color:#b91c1c;font-weight:700}
-.msg{min-height:1.6em;font-weight:700}.row{display:flex;gap:8px;align-items:center;border-top:1px solid #cbd5e1}.row span{flex:1;min-width:0}.row small{display:block;color:#334155}section .row button{width:auto;min-width:64px}
+fieldset{margin:8px 0;padding:6px 10px;border:1px solid #64748b;border-radius:8px}fieldset label{display:flex;align-items:center;gap:8px;min-height:40px}fieldset input{width:22px;height:22px;min-height:0;margin:0;flex:none}.msg{min-height:1.6em;font-weight:700}.row{display:flex;gap:8px;align-items:center;border-top:1px solid #cbd5e1}.row span{flex:1;min-width:0}.row small{display:block;color:#334155}section .row button{width:auto;min-width:64px}#ev-list .row{flex-wrap:wrap;padding:6px 0}#ev-list .row span{flex:1 0 100%;font-weight:700}#ev-list .row button{flex:1}
 #qr-pic svg{display:block;width:100%;max-width:340px;height:auto;margin:6px auto}#qr-title{text-align:center}.pl{columns:1}.onlyprint{display:none}.pw{margin:14px 0;font-size:18px;font-weight:700;border-bottom:1px solid #000;max-width:9cm}
 @media print{body{background:#fff}main{max-width:none;padding:0}main>*:not(#s3),#s3>*:not(#qr),#qr>*:not(#qr-title):not(#qr-pic):not(.onlyprint){display:none!important}section{border:0;padding:0}#qr-pic svg{max-width:120mm}.onlyprint{display:block}.pl{columns:2;font-size:12px}}
 /* 文字の大きさ（小・中・大・特大。小が元の大きさ） */
@@ -79,19 +79,25 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <h1>⚙️ 本部の準備</h1>
 <p>本部の方が使う画面です。<strong>各班の方は、使いません。</strong></p>
 <p>実際に災害が起きた後、活動を始める前に行います。今は試験中なので、何も決めなくても、県内すべての避難所で試せます。</p>
-<section><h2>1. クラウドのつなぎ先</h2><p id="hq-now" class="ok"></p>
-<details id="hq-edit"><summary>つなぎ先を変える</summary><p>本部で用意したGoogleの表の「ウェブアプリのURL」を貼ってください。変えると、この端末のつなぎは切れ、新しい方のパスワードを入れ直します。</p>
-<input type="text" id="hq-url" aria-label="つなぎ先のURL" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false">
-<button type="button" id="hq-go">このつなぎ先に変える</button><button type="button" class="sub" id="hq-home">試験用のつなぎ先に戻す</button></details>
+<section><h2>1. 災害を選ぶ</h2><p>災害ごとに、クラウドの表・パスワード・班・避難所を分けます。同時に2つ起きても、記録は混ざりません。</p>
+<p id="hq-now" class="ok"></p><div id="ev-list"></div>
+<label>一覧を直すためのパスワード<input type="text" id="ev-code" inputmode="numeric" autocomplete="off"></label>
+<p class="sm">災害を足すときと、一覧から外すときに使います。</p>
+<details id="hq-edit"><summary>＋ 災害を足す</summary>
+<label>災害の名前<input type="text" id="ev-name" maxlength="60" placeholder="例：○月○日 ○○地震" autocomplete="off"></label>
+<fieldset id="ev-pref"><legend>避難所の県（いくつでも選べます）</legend></fieldset>
+<label>つなぎ先（この災害のために用意したGoogleの表の「ウェブアプリのURL」）<input type="text" id="hq-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<p class="sm">空けておくと、試験用の表を使います。試験用の表は、1つの災害にだけ使えます。</p>
+<button type="button" class="main" id="hq-go">一覧に足す</button><button type="button" class="sub" id="hq-only" hidden>一覧には出さず、QRコードだけで使う</button>
+<p class="sm">足すと、アプリを使っている全員のトップページに「今動いている災害」として出ます。</p></details>
 <p class="msg" id="hq-msg" role="status"></p></section>
 <section id="gate"><h2>2. 本部とつなぐ</h2><div id="gate-in"></div></section>
 <div id="edit" hidden>
 <p id="now" class="ok" role="status"></p>
-<section><h2>2. 災害と班の名前</h2>
-<label>災害の名前<input type="text" id="name" maxlength="60" placeholder="例：○月○日 ○○地震" autocomplete="off"></label>
+<section><h2>2. 班の名前</h2>
 <label>班の名前（1行に1つ）<textarea id="teams" rows="4" placeholder="例&#10;A班&#10;B班&#10;高岡班"></textarea></label>
 <p class="sm">記入者の登録で、所属として選べるようになります。空けておくと、1班から10班が出ます。</p></section>
-<section><h2>3. 使う避難所</h2>
+<section><h2>3. 使う避難所　<span id="pref-now"></span></h2>
 <h3>避難所の表があるとき：名前をまとめて貼る</h3>
 <p>1行に1つずつ書くか、表から写して貼ってください。名簿（県内の避難所の一覧）にあるかを、全部まとめて確かめます。</p>
 <textarea id="bulk" rows="5" aria-label="避難所の名前" placeholder="例&#10;興南中学校&#10;奥田小学校"></textarea>
@@ -115,11 +121,11 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 </div>
 <section id="s3"><h2>5. 各班に配る</h2>
 <div id="qr"><p class="big" id="qr-title">JDATアプリ</p><div id="qr-pic"></div>
-<div class="onlyprint"><ol><li>スマホのカメラでQRコードを写し、出てきたリンクを開く（LINEの中では開かない）</li><li>接続パスワードを入れて「つなぐ」を押す（最初の1回だけ）。使う避難所が、自動で入ります</li><li>次からも、同じQRコードから開く。毎朝、電波のある所で一度開いておく</li><li>書き終えたら「✓ 本部に届きました」を確かめる</li></ol><p class="pw">接続パスワード：</p><p>前にホーム画面のアイコンを作った方は、アイコンから開いて、パスワードを入れてください。</p></div>
-<p>避難所や班の名前を変えても、配り直しは要りません。<strong>クラウドのつなぎ先を変えたときだけ、新しいQRコードを配り直してください。</strong></p>
+<div class="onlyprint"><ol><li>スマホのカメラでQRコードを写し、出てきたリンクを開く（LINEの中では開かない）</li><li>接続パスワードを入れて「つなぐ」を押す（最初の1回だけ）。使う避難所が、自動で入ります</li><li>次からも、同じQRコードから開く。毎朝、電波のある所で一度開いておく</li><li>書き終えたら「✓ 本部に届きました」を確かめる</li></ol><p class="pw">接続パスワード：</p><p>前にホーム画面のアイコンを作った方は、アイコンから開き、「今動いている災害」でこの災害を選んで、パスワードを入れてください。</p></div>
+<p><strong>QRコードは、災害ごとに違います。</strong>避難所や班の名前を変えても、配り直しは要りません。</p>
 <button type="button" id="qr-print">印刷する</button><button type="button" id="qr-save">QRコードを画像で保存</button><button type="button" id="qr-share">LINEなどで送る</button><button type="button" id="qr-copy">リンクをコピー</button>
 <p class="msg" id="qr-msg" role="status"></p>
 <p class="sm">パスワードは、QRコードに入っていません。印刷した紙に書くか、別に伝えてください。</p></div></section>
-<section><h2>知っておいてください</h2><ul><li>避難所を登録しなければ、県内すべての避難所が出ます</li><li>選べる避難所は、今は富山県だけです。ほかの県の避難所は、まだ入っていません</li><li>各班の方は、「ほかの避難所も探す」を押せば、登録していない避難所も選べます</li><li>避難所を変えても、各班が書いた記録や、選んである「行く避難所」は消えません</li><li>名簿は、市町村が指定した避難所の一覧です。今開いているかは分かりません。舟橋村の避難所は載っていないので、「名簿にない避難所」として入れてください</li></ul></section>
+<section><h2>知っておいてください</h2><ul><li>一覧から外しても、その災害の表と記録は消えません。名前を直すときは、外してから、同じつなぎ先で足し直してください</li><li>アプリは、開いていない方に通知を送れません。出動の連絡は、メールやLINEなどで行ってください</li><li>避難所を登録しなければ、県内すべての避難所が出ます</li><li>選べる避難所は、今は富山県と岡山県です。ほかの県の避難所は、まだ入っていません</li><li>各班の方は、「ほかの避難所も探す」を押せば、登録していない避難所も選べます</li><li>避難所を変えても、各班が書いた記録や、選んである「行く避難所」は消えません</li><li>名簿は、市町村が指定した避難所の一覧です。今開いているかは分かりません。富山県の舟橋村は載っていないので、「名簿にない避難所」として入れてください</li></ul></section>
 <p><a href="../">トップページへ戻る</a></p></main>
-<script src="../nyuryoku/hinanjo.js"></script><script src="../area.js"></script><script src="../kensa.js" data-key="toyama_plus_saishi_2_1_num_ok_v1"></script><script src="../cloud.js"></script><script src="qr.js"></script><script src="settei.js"></script></body></html>
+<script src="../nyuryoku/hinanjo.js"></script><script src="../nyuryoku/hinanjo-okayama.js"></script><script src="../area.js"></script><script src="../kensa.js" data-key="toyama_plus_saishi_2_1_num_ok_v1"></script><script src="../cloud.js"></script><script src="qr.js"></script><script src="settei.js"></script></body></html>

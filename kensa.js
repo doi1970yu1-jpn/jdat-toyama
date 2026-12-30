@@ -191,7 +191,7 @@
     s = s.replace(/第([一二三四五六七八九])/g, (_, c) => `第${NUM.indexOf(c) + 1}`);
     TYPES.forEach(([k, v]) => { s = s.split(k).join(v); });
     munis().forEach(m => { if (s.startsWith(`${m}立`)) s = s.slice(m.length + 1); });
-    return s.replace(/^(富山)?県立|^[市町]立(?!山)/, '').replace(/高校/g, '高等学校').replace(/([^0-9])小$/, '$1小学校').replace(/([^0-9])中$/, '$1中学校');
+    return s.replace(/^(富山|岡山)?県立|^[市町]立(?!山)/, '').replace(/高校/g, '高等学校').replace(/([^0-9])小$/, '$1小学校').replace(/([^0-9])中$/, '$1中学校');
   }
   /* 全部ひらがなで書かれた名前なら、その読み */
   function kana(c) {

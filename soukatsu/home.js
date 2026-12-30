@@ -125,7 +125,7 @@
     const row = el('div', '', 'hm-row');
     if (!menu) row.append(button('← 最初に戻る', () => show('menu'), 'hm-back'));
     row.append(text);
-    here.replaceChildren(row, ...(bar ? [bar] : []));
+    here.replaceChildren(okCloud.badge(), row, ...(bar ? [bar] : []));
     head.hidden = !menu;
     here.classList.toggle('menu', menu);
   }

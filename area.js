@@ -1,6 +1,25 @@
 /* 追加：本部が決めた「使う避難所」。「本部の準備」のページで登録すると、つないだ端末に自動で届く（cloud.js）。
    届いた端末では、避難所を選ぶ画面にその避難所だけを出す。圏外でも、前に届いた分を使う */
 (function () {
+  /* 災害ごとの県（「富山県」や「富山県、岡山県」）。cloud.js が、選んだ災害に合わせて書く。
+     名簿（hinanjo*.js）は、画面を開いたときに、この県のものだけを使う。何も決まっていなければ富山県 */
+  const PREF = 'toyama_plus_pref_v1';
+  const ALL = window.JDAT_PREFS || {};
+  function wanted() {
+    let v = '';
+    try { v = localStorage.getItem(PREF) || ''; } catch (e) { /* なければ富山県 */ }
+    const names = [...new Set(v.split(/[、,]/).map(x => x.trim()))].filter(x => (window.JDAT_PREFS ? ALL[x] : /[都道府県]$/.test(x)));
+    return names.length ? names : ['富山県'];
+  }
+  const prefs = wanted();
+  if (window.JDAT_PREFS) {
+    const parts = prefs.map(p => ALL[p]).filter(Boolean);
+    window.JDAT_SHELTERS = parts.length < 2 ? parts[0] : parts.reduce((a, d) => ({
+      date: a.date === d.date ? a.date : `${a.date}・${d.date}`, munis: [...a.munis, ...d.munis], extra: [...(a.extra || []), ...(d.extra || [])], credit: [...(a.credit || []), ...(d.credit || [])],
+      rows: [...a.rows, ...d.rows.map(r => [r[0] + a.munis.length, ...r.slice(1)])], yomi: [...a.yomi, ...d.yomi]
+    }));
+  }
+
   const KEY = 'toyama_plus_area_v1'; // 「すべて消す」では消えない（本部とつなぐパスワードと同じ）
   const norm = v => String(v || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
   const same = (a, b) => norm(a[0]) === norm(b[0]) && norm(a[1]) === norm(b[1]);
@@ -39,10 +58,12 @@
   }
 
   window.okArea = {
+    prefs, wanted, // prefs：今この画面で使っている名簿の県。wanted：次に開いたときの県
+    setPref(v) { try { if (v) localStorage.setItem(PREF, v); else localStorage.removeItem(PREF); } catch (e) { /* 覚えられなければ、そのまま */ } },
     KEY, get, data, same, unique, text, info,
     clear() { clear(); try { localStorage.removeItem(INFO); } catch (e) { /* 消せないときはそのまま */ } },
-    setInfo(name, teams) {
-      const next = { name: text(name, 60), teams: [...new Set(teams.map(x => text(x, 30)).filter(Boolean))] };
+    setInfo(name, teams, pref) {
+      const next = { name: text(name, 60), teams: [...new Set(teams.map(x => text(x, 30)).filter(Boolean))], pref: text(pref, 60) };
       try { localStorage.setItem(INFO, JSON.stringify(next)); } catch (e) { /* 覚えられなければ、いつもの班を出す */ }
     },
     /* 本部から届いた一覧 [[避難所, 市町村], …] を覚える。空なら、県内すべてに戻す */

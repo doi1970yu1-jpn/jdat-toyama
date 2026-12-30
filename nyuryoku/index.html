@@ -4961,7 +4961,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
       <section class="drawer-section">
         <div class="drawer-sec-title">3. 情報管理・オフライン動作について</div>
-        <div class="drawer-sec-desc">本ツールは外部サーバーとの通信を一切行わないオフライン完結型です。共用端末でご利用の場合は、印刷・保存後に「クリア」やシート削除を行ってください。</div>
+        <div class="drawer-sec-desc">入力した内容は、本部とつながない限り、この端末の外へは送りません。共用端末でご利用の場合は、印刷・保存後に「クリア」やシート削除を行ってください。</div>
       </section>
     </div>
   </aside>
@@ -5039,7 +5039,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       <button type="button" class="ok-btn" onclick="pickManual()">この避難所を使う</button>
     </details>
     <p class="ok-src" id="pick-src"></p>
-    <details class="ok-src" id="pick-credit"><summary>出典・電話番号について</summary><p>避難所は、国土地理院「指定避難所データ」（<span id="pick-date"></span>取得）を加工して作成。</p><p>舟橋村は、国土地理院のデータがまだないため、載っていません。朝日町は、データにある3か所だけです。</p><p>電話番号は、富山市オープンデータ「指定緊急避難場所・指定避難所」（CC BY）、富山県の学校一覧、各市町の公式サイトを加工して作成（2026年12月27日取得）。施設を管理している事務所の番号のことや、変わっていることがあります。番号が入らない避難所もあります。</p></details>
+    <details class="ok-src" id="pick-credit"><summary>出典・電話番号について</summary><p>避難所は、国土地理院「指定避難所データ」（<span id="pick-date"></span>取得）を加工して作成。</p><div id="pick-credit-more"></div></details>
     <div class="ok-row"><button type="button" id="pick-done" onclick="document.getElementById('pick-dialog').close()">閉じる</button></div>
   </dialog>
   <dialog id="author-dialog" class="ok-dialog ok-wide" aria-labelledby="author-title">
@@ -5096,6 +5096,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
   <div id="toast-notice" role="status" aria-live="polite"></div>
 
   <script src="hinanjo.js"></script>
+  <script src="hinanjo-okayama.js"></script>
   <script src="../area.js"></script>
   <script>
     const BASE_WIDTH = 794;
@@ -7222,6 +7223,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       document.getElementById('pick-manual').open = !data;
       document.getElementById('pick-date').textContent = data ? data.date : '';
       document.getElementById('pick-credit').hidden = !data;
+      document.getElementById('pick-credit-more').innerHTML = ((data && data.credit) || []).map(t => `<p>${escapeHtml(t)}</p>`).join('');
       document.getElementById('pick-src').textContent = data
         ? '市町村が指定した避難所の一覧です。今開いているかは分かりません。載っていない避難所もあります。必ず本部や市町村に確認してください。'
         : '避難所の一覧を読み込めませんでした。手で入力してください。';
@@ -7270,7 +7272,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         msg.textContent = hits[0].d > 30000 && okArea.get() && !pickAll
           ? '本部が決めた避難所は、近くにありません。'
           : hits[0].d > 30000
-          ? '近くに富山県内の避難所がありません。市町村と名前で探してください。'
+          ? `近くに${okArea.prefs.join('・')}の避難所がありません。市町村と名前で探してください。`
           : `近い順に20か所（直線距離。現在地の誤差は約${Math.round(pickPos.acc)}m）`;
       } else {
         hits = data.rows.filter(r => (muni === '' || r[0] === Number(muni)) && words.every(w => okNorm(data.munis[r[0]] + r[1] + r[2]).includes(w))).map(r => ({ r }));
