@@ -1,7 +1,7 @@
 /* 追加：トップページの「ご意見箱」。「送る」を押した文だけを本部の表（ご意見シート）へ送る。届いた文は、アプリには出さない。
    電波がないときは端末に残し、次にトップページを開いてつながったときに送る */
 (function () {
-  const READY = false; // 受け取る側（Googleの表）の用意ができたら true にする。false の間は何も出さず、何も送らない
+  const READY = true; // false にすると、ご意見箱を出さず、何も送らない
   const KEY = 'toyama_plus_saishi_2_1_voice_v1'; // 「すべて消す」で一緒に消える名前にしている
   const at = document.getElementById('voice');
   if (!at || !(READY || window.okVoiceTest)) return;
