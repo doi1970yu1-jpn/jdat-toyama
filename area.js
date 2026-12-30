@@ -31,8 +31,20 @@
 
   function clear() { try { localStorage.removeItem(KEY); } catch (e) { /* 消せないときはそのまま */ } }
 
+  /* 災害の名前と、班の名前 { name, teams: [] } */
+  const INFO = 'toyama_plus_info_v1';
+  function info() {
+    try { const i = JSON.parse(localStorage.getItem(INFO)); if (i && Array.isArray(i.teams)) return i; } catch (e) { /* なければ空 */ }
+    return { name: '', teams: [] };
+  }
+
   window.okArea = {
-    KEY, get, data, same, unique, text, clear,
+    KEY, get, data, same, unique, text, info,
+    clear() { clear(); try { localStorage.removeItem(INFO); } catch (e) { /* 消せないときはそのまま */ } },
+    setInfo(name, teams) {
+      const next = { name: text(name, 60), teams: [...new Set(teams.map(x => text(x, 30)).filter(Boolean))] };
+      try { localStorage.setItem(INFO, JSON.stringify(next)); } catch (e) { /* 覚えられなければ、いつもの班を出す */ }
+    },
     /* 本部から届いた一覧 [[避難所, 市町村], …] を覚える。空なら、県内すべてに戻す */
     set(list) {
       const next = unique((Array.isArray(list) ? list : []).filter(Array.isArray).map(x => [text(x[0], 80), text(x[1], 20)]).filter(x => x[0] && x[1]));

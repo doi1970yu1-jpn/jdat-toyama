@@ -8,7 +8,9 @@
   const TEAMS = 10; // 選べる班の数
   const JDAT = '歯科医師会JDAT';
   /* 値は、県の名前のすぐ後ろに付ける文 */
-  const KINDS = [[JDAT, `${JDAT}（班なし）`], ...Array.from({ length: TEAMS }, (_, i) => [`${JDAT} ${i + 1}班`, `${JDAT} ${i + 1}班`]),
+  const teams = () => (window.okArea ? okArea.info().teams : []); // 本部が決めた班の名前。なければ1〜10班
+  const names = () => (teams().length ? teams() : Array.from({ length: TEAMS }, (_, i) => `${i + 1}班`));
+  const kinds = () => [[JDAT, `${JDAT}（班なし）`], ...names().map(t => [`${JDAT} ${t}`, `${JDAT} ${t}`]),
     [' 大学病院所属', '大学病院所属'], [' 病院所属', '病院所属（大学以外）'], ['歯科衛生士会', '歯科衛生士会'], ['歯科技工士会', '歯科技工士会']];
   const picks = [];
   const css = document.createElement('style');
@@ -25,6 +27,9 @@
     const text = half(String(raw || '').trim());
     const pref = PREFS.find(p => text.startsWith(p)) || '';
     const rest = text.slice(pref.length);
+    const jdat = pref && rest.match(/^\s*歯科医師会\s*JDAT\s*/);
+    const team = jdat && [...teams()].sort((a, b) => b.length - a.length).find(t => rest.slice(jdat[0].length).startsWith(half(t)));
+    if (team) { const head = jdat[0] + half(team); return { pref, kind: `${JDAT} ${team}`, head, extra: rest.slice(head.length) }; }
     const m = rest.match(/^\s*(?:歯科医師会(?:\s*(JDAT)(?:\s*第?(\d+)班)?)?|(大学病院所属|病院所属)|(歯科衛生士会|歯科技工士会))/);
     if (!pref || !m) return { pref: '', kind: '', head: '', extra: '' };
     const kind = m[4] || (m[3] && ` ${m[3]}`) || (m[1] ? JDAT + (m[2] ? ` ${Number(m[2])}班` : '') : '');
@@ -46,8 +51,13 @@
         return s;
       };
       const pref = make('所属の都道府県を選ぶ', '都道府県を選ぶ（北海道〜沖縄県）', PREFS.map(p => [p, p]));
-      const kind = make('班・所属を選ぶ', '', KINDS);
+      const kind = make('班・所属を選ぶ', '', kinds());
+      let shown = names().join();
       const sync = () => {
+        if (shown !== names().join()) { // 本部が班の名前を決めたとき、選ぶ中身を替える
+          shown = names().join();
+          kind.replaceChildren(kind.options[0], ...kinds().map(([v, t]) => new Option(t, v)));
+        }
         const now = read(get());
         pref.value = now.pref || (String(get() || '').trim() ? '' : HOME);
         kind.value = now.kind;

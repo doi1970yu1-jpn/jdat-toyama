@@ -1,7 +1,7 @@
 /* 本部の準備：使う避難所を決めて本部の表（クラウド）に登録し、アプリのQRコードを各班に配る。
    各班の端末には、パスワードでつないだときに、登録した避難所が自動で入る（cloud.js）。登録できるのは、報告の担当者だけ */
 (function () {
-  const DRAFT = 'toyama_plus_area_draft_v2';
+  const DRAFT = 'toyama_plus_area_draft_v3';
   const D = window.JDAT_SHELTERS || { munis: [], rows: [] };
   const MUNIS = [...D.munis, '舟橋村']; // 舟橋村は、国土地理院の一覧にまだない
   okArea.editing = true; // 前の設定で手で加えた名前を「一覧にある」と数えない
@@ -12,9 +12,10 @@
   const ua = navigator.userAgent;
   const iPhone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   /* 作りかけ。登録するまで、この端末に残る。ask は、名簿と合わず、どうするか決めていない名前。saved は、今登録されている避難所 */
-  let draft = { list: [], ask: [], touched: false };
-  let saved = [];
-  try { const d = JSON.parse(localStorage.getItem(DRAFT)); if (d && Array.isArray(d.list) && Array.isArray(d.ask)) draft = d; } catch (e) { /* 初めから作る */ }
+  const EMPTY = { list: [], ask: [], name: '', teams: '', touched: false };
+  let draft = { ...EMPTY };
+  let saved = { list: [], name: '', teams: [] };
+  try { const d = JSON.parse(localStorage.getItem(DRAFT)); if (d && Array.isArray(d.list) && Array.isArray(d.ask)) draft = { ...EMPTY, ...d }; } catch (e) { /* 初めから作る */ }
   const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch (e) { /* 残せなくても、開いている間は使える */ } };
   const rows = D.rows.map(r => ({ name: r[1], muni: D.munis[r[0]], at: r[2], key: norm(r[1]), search: norm(D.munis[r[0]] + r[1] + r[2]) }));
   const inList = x => draft.list.some(y => okArea.same(x, y));
@@ -29,11 +30,39 @@
   /* ===== 入口：本部とつなぎ、報告の担当者のパスワードを入れた端末だけで使う ===== */
   function gate() {
     const ready = okCloud.on() && okCloud.boss();
+    renderHq();
     $('gate').hidden = ready;
     $('edit').hidden = !ready;
     if (!ready) { $('gate-in').replaceChildren(okCloud.on() ? okCloud.bossJoin(gate) : okCloud.join(gate)); return; }
+    if ($('hq-msg').textContent.startsWith('✓')) $('hq-msg').textContent = '';
     load();
   }
+  /* ===== クラウドのつなぎ先 ===== */
+  function renderHq() {
+    $('hq-now').textContent = okCloud.isHome() ? '今は、試験用のつなぎ先です' : `✓ 本部のつなぎ先に変えてあります（番号の終わり：${okCloud.hq().slice(-6)}）`;
+    $('hq-home').hidden = okCloud.isHome();
+    renderQr();
+  }
+  function move(v) {
+    const e = okCloud.moveTo(v);
+    if (e) { $('hq-msg').textContent = `⚠️ ${e}。`; return; }
+    draft = { ...EMPTY };
+    keep();
+    $('hq-url').value = '';
+    $('hq-edit').open = false;
+    $('hq-msg').textContent = '✓ つなぎ先を変えました。下で、パスワードを入れてください。';
+    gate();
+  }
+  $('hq-go').onclick = async () => {
+    const v = $('hq-url').value;
+    $('hq-go').disabled = true;
+    $('hq-msg').textContent = '確かめています…';
+    const e = await okCloud.probe(v);
+    $('hq-go').disabled = false;
+    if (e) $('hq-msg').textContent = `⚠️ ${e}。`; else move(v);
+  };
+  $('hq-home').onclick = () => { if (confirm('試験用のつなぎ先に戻しますか？\n今のつなぎ先に登録した内容は、消えません。')) move(okCloud.HOME); };
+
   const key = list => list.map(x => `${norm(x[1])}|${norm(x[0])}`).sort().join('\n');
 
   /* 今登録されている避難所を読む。作りかけがなければ、それを直すところから始める */
@@ -44,10 +73,10 @@
     $('now').textContent = '確かめています…';
     try {
       const r = await okCloud.call({ do: 'check' });
-      if (!Array.isArray(r.area)) { $('now').textContent = '⚠️ まだ登録できません。本部の表（Google）のプログラムを、新しいものに替えてください。'; return; }
+      if (!Array.isArray(r.area) || !Array.isArray(r.teams)) { $('now').textContent = '⚠️ まだ登録できません。本部の表（Google）のプログラムを、新しいものに替えてください。'; return; }
       usable = true;
-      saved = r.area;
-      if (!draft.touched) draft = { list: [...saved], ask: [], touched: false };
+      saved = { list: r.area, name: r.name, teams: r.teams };
+      if (!draft.touched) draft = { list: [...r.area], ask: [], name: r.name, teams: r.teams.join('\n'), touched: false };
     } catch (e) { $('now').textContent = `⚠️ ${e.message}。電波のある所で、開き直してください。`; }
     changed(true);
   }
@@ -180,41 +209,55 @@
   }
   $('list-clear').onclick = () => { if (confirm('決めた避難所を、全部外しますか？\n登録を押すまでは、各班には伝わりません。')) { draft.list = []; draft.ask = []; $('bulk-msg').textContent = ''; changed(); } };
 
+  /* ===== 災害と班の名前 ===== */
+  const teamsOf = v => [...new Set(v.split(/[\n、,]/).map(x => okArea.text(x, 30)).filter(Boolean))];
+  $('name').oninput = () => { draft.name = $('name').value; changed(); };
+  $('teams').oninput = () => { draft.teams = $('teams').value; changed(); };
+  function renderNames() {
+    if ($('name').value !== draft.name) $('name').value = draft.name;
+    if ($('teams').value !== draft.teams) $('teams').value = draft.teams;
+  }
+
   /* ===== 登録する ===== */
   function renderSave() {
     if (!usable) { $('save').disabled = true; return; }
     const n = draft.list.length;
-    const differs = key(draft.list) !== key(saved);
-    $('now').textContent = saved.length ? `✓ 今、${saved.length}か所が登録されています` : '今は、何も登録されていません。各班には、県内すべての避難所が出ます。';
+    const now = JSON.stringify([okArea.text(draft.name, 60), teamsOf(draft.teams), key(draft.list)]);
+    const differs = now !== JSON.stringify([saved.name, saved.teams, key(saved.list)]);
+    const any = saved.list.length || saved.name || saved.teams.length;
+    $('now').textContent = any ? `✓ 登録されています　${saved.name || '災害の名前なし'}・${saved.teams.length ? `${saved.teams.length}つの班` : '1〜10班'}・${saved.list.length ? `避難所${saved.list.length}か所` : '県内すべての避難所'}` : '今は、何も登録されていません。各班には、県内すべての避難所と、1〜10班が出ます。';
+    $('sum').textContent = `災害の名前：${okArea.text(draft.name, 60) || 'なし'}　／　班：${teamsOf(draft.teams).join('、') || '1〜10班'}　／　避難所：${n ? `${n}か所` : '県内すべて'}`;
     $('save').disabled = !differs || !!draft.ask.length;
-    $('save').textContent = n || !saved.length ? `この${n}か所を登録する` : '登録をなくして、県内すべてに戻す';
     if (draft.ask.length) $('save-msg').textContent = `上の「確かめる名前」が、あと${draft.ask.length}か所あります。決めると登録できます。`;
     else if (differs) $('save-msg').textContent = '⚠️ まだ登録していません。下のボタンを押してください。';
     else if (!$('save-msg').textContent.startsWith('✓')) $('save-msg').textContent = '';
   }
   $('save').onclick = async () => {
-    const list = draft.list;
     $('save').disabled = true;
     $('save-msg').textContent = '登録しています…';
     let error = '';
     try {
-      const r = await okCloud.saveArea(list);
-      saved = r.area;
+      const r = await okCloud.saveSetup({ list: draft.list, name: okArea.text(draft.name, 60), teams: teamsOf(draft.teams) });
+      saved = { list: r.area, name: r.name, teams: r.teams };
       draft.touched = false;
     } catch (e) { error = e.message; }
     if (/担当者用/.test(error)) { okCloud.bossOut(); gate(); return; } // 担当者用の番号が変わったので、入れ直してもらう
     changed(true);
-    $('save-msg').textContent = error ? `⚠️ 登録できませんでした（${error}）。もう一度押してください。` : saved.length ? `✓ ${saved.length}か所を登録しました。つないだ端末に、自動で入ります。` : '✓ 登録をなくしました。県内すべての避難所が出ます。';
+    $('save-msg').textContent = error ? `⚠️ 登録できませんでした（${error}）。もう一度押してください。` : '✓ 登録しました。つないだ端末に、自動で入ります。';
   };
 
-  /* ===== 各班に配る：アプリのQRコード。中身は、いつも同じリンク（開くと、パスワードの欄が出る） ===== */
-  const link = `${new URL('../', location.href).href.replace(/[?#].*$/, '')}#join`;
-  const code = qrcode(0, 'M');
-  code.addData(link, 'Byte');
-  code.make();
-  $('qr-pic').innerHTML = code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
-  $('qr-pic').firstElementChild.setAttribute('role', 'img');
-  $('qr-pic').firstElementChild.setAttribute('aria-label', 'アプリのQRコード');
+  /* ===== 各班に配る：アプリのQRコード。開くと、パスワードの欄が出る。つなぎ先を変えたときは、その番号も入れる ===== */
+  let link = '';
+  let code = null;
+  function renderQr() {
+    link = `${new URL('../', location.href).href.replace(/[?#].*$/, '')}#${okCloud.isHome() ? 'join' : `u=${okCloud.hq()}`}`;
+    code = qrcode(0, 'M');
+    code.addData(link, 'Byte');
+    code.make();
+    $('qr-pic').innerHTML = code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+    $('qr-pic').firstElementChild.setAttribute('role', 'img');
+    $('qr-pic').firstElementChild.setAttribute('aria-label', 'アプリのQRコード');
+  }
   $('qr-print').onclick = () => print();
   $('qr-copy').onclick = async () => {
     try { await navigator.clipboard.writeText(link); $('qr-msg').textContent = '✓ コピーしました。LINEやメールに貼って送れます。'; } catch (e) { $('qr-msg').textContent = 'コピーできませんでした。'; }
@@ -246,6 +289,8 @@
   function changed(same) {
     if (same !== true) { draft.touched = true; $('save-msg').textContent = ''; }
     keep();
+    $('qr-title').textContent = `JDATアプリ${saved.name ? `　${saved.name}` : ''}`;
+    renderNames();
     renderAsk();
     renderPick();
     renderList();

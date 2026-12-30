@@ -3,9 +3,10 @@
    記入者の氏名・連絡先と、避難所の連絡先も送る（本部が問い合わせるため）。聞き取った相手の氏名は送らない。
    評価の付け方・数え方・用紙は、元のツールの機能をそのまま使う */
 (function () {
-  const HQ = 'AKfycbwri7aQzz39EOTx76ceIT4qq0mgZ3a_KdIhtX1kBjwkpHiUFdNVTcTfWqPutSmpvwXJdw'; // 試験用のつなぎ先。パスワードと受付の停止は、つなぎ先の表で変える
+  const HOME_HQ = 'AKfycbwri7aQzz39EOTx76ceIT4qq0mgZ3a_KdIhtX1kBjwkpHiUFdNVTcTfWqPutSmpvwXJdw'; // 試験用のつなぎ先。パスワードと受付の停止は、つなぎ先の表で変える
   const TRIAL = '8020'; // 試験中だけ、パスワードの欄に入れておく番号。本番の前に '' にする（使い方のページの番号も消す）
   const CONN = 'toyama_plus_conn_v1';
+  const PLACE = 'toyama_plus_hq_v1'; // 本部が決めたつなぎ先。なければ、試験用のつなぎ先
   const BOSS = 'toyama_plus_boss_v1'; // 報告の担当者の画面を開いた端末
   const OUT = 'toyama_plus_saishi_2_1_outbox_v1'; // まだ届いていない記録。「すべて消す」で一緒に消える名前にしている
   const SENT = 'toyama_plus_saishi_2_1_sent_v1';
@@ -16,28 +17,36 @@
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const clock = t => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const conn = () => read(CONN, {});
+  /* つなぎ先は、Googleのウェブアプリだけ。URLか番号から、番号を取り出す */
+  const hqId = v => (String(v || '').trim().match(/^(?:https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/)?(AKfy[\w-]{30,120})(?:\/exec)?(?:[?#].*)?$/) || [])[1] || '';
+  const place = () => hqId(read(PLACE, {}).id) || HOME_HQ;
+  const isHome = () => place() === HOME_HQ;
   const on = () => !!conn().code; // パスワードを入れた端末か。圏外で入れたときは wait、番号が違ったときは bad の印が付く
   const boss = () => !!read(BOSS, {}).code; // 報告の担当者の画面を開いた端末か
   const bossOut = () => { try { localStorage.removeItem(BOSS); } catch (e) { /* 消せないときはそのまま */ } };
   const SHEETS = 'toyama_plus_saishi_2_1_saved_sheets_v1';
   const HOME = 'toyama_plus_saishi_2_1_home_v1';
   const WRONG = 'パスワードが違います';
+  const NOSAVE = 'この端末に保存できませんでした';
   const el = (tag, text, className) => { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n; };
   const button = (text, go, className) => { const b = el('button', text, className); b.type = 'button'; b.onclick = go; return b; };
 
   /* Google側の入口ページから来たとき（#u=…）は、パスワードの欄を開いておく */
   const invited = /^#(u=|join)/.test(location.hash);
+  const guest = hqId((location.hash.match(/^#u=([\w-]+)/) || [])[1]); // 配られたQRコードに入っている、つなぎ先
   if (invited) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 残っても動作に影響しない */ }
 
   async function call(body, code) {
     const c = conn();
+    const at = place();
     const stop = new AbortController();
     const t = setTimeout(() => stop.abort(), 30000);
     let r;
     try {
-      const res = await fetch(`https://script.google.com/macros/s/${HQ}/exec`, { method: 'POST', body: JSON.stringify({ ...body, code: code || c.code }), signal: stop.signal, credentials: 'omit' });
+      const res = await fetch(`https://script.google.com/macros/s/${at}/exec`, { method: 'POST', body: JSON.stringify({ ...body, code: code || c.code }), signal: stop.signal, credentials: 'omit' });
       r = await res.json();
     } catch (e) { throw new Error('つながりません'); } finally { clearTimeout(t); }
+    if (place() !== at) throw new Error('つながりません'); // 待っている間に、つなぎ先を変えた
     const error = r && r.error ? r.error.replace('合\u8a00葉', 'パスワード') : r ? '' : '返事を読めません';
     if (!code && body.do !== 'voice' && conn().code === c.code) { // 覚えておいた番号が合っていたかを残す
       const now = conn();
@@ -46,13 +55,14 @@
     }
     if (error) throw new Error(error);
     if (window.okArea && Array.isArray(r.area)) okArea.set(r.area); // 本部が決めた避難所
+    if (window.okArea && Array.isArray(r.teams)) { okArea.setInfo(r.name, r.teams); if (window.okOrg) okOrg.sync(); }
     return r;
   }
 
   /* ===== 入力の側：送る ===== */
   let busy = false;
   let trouble = '';
-  const paint = () => { if (document.getElementById('cloud-top')) { if (!document.getElementById('cloud-code')) top(); } else document.querySelectorAll('.ok-cloud').forEach(n => n.replaceWith(box())); };
+  const paint = () => { if (document.getElementById('cloud-top')) { if (!document.getElementById('cloud-code') && !document.getElementById('cloud-other')) top(); } else document.querySelectorAll('.ok-cloud').forEach(n => n.replaceWith(box())); };
   const after = () => { paint(); if (window.okHome && okHome.changed) okHome.changed(); };
   const waiting = () => Object.keys(read(OUT, {})).length;
   const sentOf = id => read(SENT, {})[id]; // [中身の目印, 届いた時刻]
@@ -207,6 +217,7 @@
     const b = el('div', '', 'ok-cloud ok-hq');
     const n = importedCsvRecords.filter(r => String(r.id).startsWith('cloud_')).length;
     if (lookError) b.classList.add('wait');
+    if (title()) b.append(el('div', `🏷️ ${title()}`));
     b.append(el('b', lookError ? `⚠️ 新しくできませんでした（${lookError}）` : lastLook ? '✓ 自動で集計しています' : '📡 確かめています…'),
       el('div', `${lastLook ? `最後に確かめた時刻 ${clock(lastLook)}　` : ''}届いた記録 ${n}件　20秒ごとに自動で新しくなります。`));
     const other = okSum.isPractice() ? 0 : importedCsvRecords.length - n;
@@ -269,10 +280,35 @@
 
   const paintHq = () => document.querySelectorAll('.ok-hq').forEach(n => n.replaceWith(hqBox()));
 
-  const saveArea = list => call({ do: 'area', boss: read(BOSS, {}).code, list }); // 使う避難所を登録する（本部の準備のページ）
+  const saveSetup = s => call({ do: 'setup', boss: read(BOSS, {}).code, ...s }); // 災害・班の名前と、使う避難所を登録する（本部の準備のページ）
+
+  /* つなぎ先を変える。まだ届いていない記録があるときは、別の本部へ送ってしまわないように変えない */
+  function moveTo(v) {
+    const id = hqId(v);
+    if (!id) return 'つなぎ先のURLではありません';
+    if (id === place()) return '';
+    if (busy || waiting()) return `まだ今の本部に届いていない記録が${waiting()}件あります。先に、電波のある所で送ってください`;
+    if (id === HOME_HQ) { try { localStorage.removeItem(PLACE); } catch (e) { return NOSAVE; } } else if (!write(PLACE, { id })) return NOSAVE;
+    [CONN, BOSS, WHO].forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* 消せないときはそのまま */ } });
+    if (window.okArea) okArea.clear();
+    trouble = '';
+    return '';
+  }
+
+  /* つなぎ先に、このアプリ用のプログラムが入っているか。パスワードはまだ送らない */
+  async function probe(v) {
+    const id = hqId(v);
+    if (!id) return 'つなぎ先のURLではありません。「https://script.google.com/macros/s/」で始まり、「/exec」で終わるURLを貼ってください';
+    const stop = new AbortController();
+    const t = setTimeout(() => stop.abort(), 30000);
+    try {
+      const r = await (await fetch(`https://script.google.com/macros/s/${id}/exec`, { method: 'POST', body: JSON.stringify({ do: 'voice', test: 1 }), signal: stop.signal, credentials: 'omit' })).json();
+      return r.ready ? '' : r.error || 'このアプリ用のつなぎ先ではありません';
+    } catch (e) { return '返事がありません。URLが正しいか、「アクセスできるユーザー」が「全員」になっているか、電波があるかを確かめてください'; } finally { clearTimeout(t); }
+  }
 
   window.okCloud = {
-    saveArea, boss, bossJoin, bossOut, on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
+    HOME: HOME_HQ, saveSetup, moveTo, probe, hq: place, isHome, boss, bossJoin, bossOut, on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
     hide(id) { if (String(id).startsWith('cloud_')) write(HIDE, [...new Set([...read(HIDE, []), id.slice(6)])]); },
     hidden: () => read(HIDE, []).length,
     unhide() { write(HIDE, []); return pull(); }
@@ -312,12 +348,11 @@
     const head = trial ? [el('p', `今は ${TRIAL} で${verb}`, 'ok-trial'), el('p', '（本番は異なるパスワードとなります）'), el('p', `もう入れてあるので、「${go}」を押すだけです。`)] : [];
     return { head, f, msg };
   }
-  const NOSAVE = 'この端末に保存できませんでした';
 
   /* パスワードを入れてつなぐ欄。トップページ、入力の「本部に報告する」、総括表で使う。done はつないだ後にすること */
   function join(done) {
     const d = el('div', '', 'ok-join');
-    const { head, f, msg } = codeForm('cloud', 'パスワード（番号）', 'つながります', 'つなぐ', TRIAL && !conn().bad, async code => {
+    const { head, f, msg } = codeForm('cloud', 'パスワード（番号）', 'つながります', 'つなぐ', isHome() && TRIAL && !conn().bad, async code => {
       try {
         await call({ do: 'check' }, code);
         if (!write(CONN, { code })) return NOSAVE;
@@ -330,6 +365,7 @@
     });
     if (conn().bad) msg.textContent = 'パスワードが違います。入れ直してください';
     const left = unsent();
+    if (!isHome()) d.append(el('p', '配られたQRコードの本部につなぎます。知らない人からもらったQRコードでは、つながないでください。'));
     d.append(...head,
       ...(left ? [el('p', `⚠️ この端末にある、書き終わった記録${left}件も、つなぐと自動で本部に届きます。本物の氏名や電話番号が入っていないか、先に「書いた記録」で確かめてください。`, 'ok-left')] : []), f,
       el('p', 'つなぐと、本部が決めた避難所が自動で入ります。書いた記録も自動で本部に届き、総括表に入ります。つなぐのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'));
@@ -340,13 +376,13 @@
      本番は、つなぎ先の表で担当者用の番号を分ける。つなぎ先が boss:false を返したら、担当者の番号ではない（ここは直さなくてよい） */
   function bossJoin(done) {
     const d = el('div', '', 'ok-join');
-    const { head, f } = codeForm('boss', '報告の担当者用のパスワード（番号）', '開きます', '開く', TRIAL, async code => {
+    const { head, f } = codeForm('boss', '報告の担当者用のパスワード（番号）', '開きます', '開く', isHome() && TRIAL, async code => {
       try {
         const r = await call({ do: 'check', boss: code }, code);
         if (r.boss === false) return '報告の担当者用の番号ではありません';
       } catch (x) {
         if (x.message !== 'つながりません') return x.message;
-        if (!TRIAL || code !== TRIAL) return '電波のある所で、もう一度入れてください';
+        if (!isHome() || !TRIAL || code !== TRIAL) return '電波のある所で、もう一度入れてください';
       }
       if (!write(BOSS, { code })) return NOSAVE;
       done();
@@ -356,6 +392,7 @@
     return d;
   }
 
+  const title = () => (window.okArea ? okArea.info().name : '');
   const places = () => { const a = window.okArea && okArea.get(); return a ? a.list.length : 0; };
 
   /* トップページ：つなぐ前は小さな1行、つないだ後は印を出す */
@@ -363,7 +400,7 @@
     const at = document.getElementById('cloud-top');
     if (!at) return;
     const tab = document.getElementById('cloud-tab');
-    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : on() && (waiting() || unsent()) ? `まだ送っていない記録 ${waiting() || unsent()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : TRIAL ? `今は ${TRIAL} でつながります` : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
+    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : on() && (waiting() || unsent()) ? `まだ送っていない記録 ${waiting() || unsent()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : isHome() && TRIAL ? `今は ${TRIAL} でつながります` : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
     if (open !== undefined) at.hidden = !open;
     if (on() && (conn().bad || waiting() || unsent())) at.hidden = false; // 送れていないものがあるときは、開いて見せる
     tab.onclick = () => { at.hidden = !at.hidden; face(); };
@@ -373,7 +410,7 @@
       const state = conn().wait || waiting() || busy;
       const left = !state && unsent(); // つなぐ前に書いた記録など。送る形にできるのは入力の画面だけなので、そちらを開く
       if (state || left) b.classList.add('wait');
-      b.append(...(state ? box().childNodes : left ? [el('b', `📡 まだ本部に届いていない記録が${left}件あります`), button('今すぐ送る', () => { location.href = 'nyuryoku/?open=send'; })] : [el('b', '✓ 本部とつながっています')]), ...(places() ? [el('div', `🏠 本部が決めた避難所${places()}か所が入っています。`)] : []), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
+      b.append(...(state ? box().childNodes : left ? [el('b', `📡 まだ本部に届いていない記録が${left}件あります`), button('今すぐ送る', () => { location.href = 'nyuryoku/?open=send'; })] : [el('b', '✓ 本部とつながっています')]), ...(title() ? [el('div', `🏷️ ${title()}`)] : []), ...(places() ? [el('div', `🏠 本部が決めた避難所${places()}か所が入っています。`)] : []), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
         button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } if (window.okArea) okArea.clear(); top(); }));
       at.replaceChildren(b);
       return;
@@ -407,14 +444,32 @@
 
   const hq = /\/soukatsu\//.test(location.pathname);
   const input = /\/nyuryoku\//.test(location.pathname);
-  top(invited);
+  /* 別の本部のQRコードを読んだとき。つなぐ前ならそのまま替え、つないだ後なら確かめてから替える */
+  function invite() {
+    const at = document.getElementById('cloud-top');
+    if (!at || !guest || guest === place()) return false;
+    const error = on() ? '' : moveTo(guest);
+    if (!on() && !error) return false;
+    const b = el('div', '', 'ok-cloud wait');
+    b.id = 'cloud-other';
+    const msg = el('div', error && `⚠️ ${error}。`, 'ok-bad');
+    msg.setAttribute('role', 'alert');
+    b.append(el('b', '⚠️ 別の本部のQRコードです'), el('div', `今は${title() ? `「${title()}」の本部` : isHome() ? '試験用の本部' : '別の本部'}とつながっています。切り替えると、これから書く記録は、新しい本部に届きます。書いた記録は、この端末に残ります。`), msg,
+      button('新しい本部に切り替える', () => { const e = moveTo(guest); if (e) msg.textContent = `⚠️ ${e}。`; else top(true); }), button('今のままにする', () => top(true)));
+    top(true); // 上のボタンの文字も出しておく
+    at.replaceChildren(b);
+    return true;
+  }
+  if (!invite()) top(invited);
+  window.addEventListener('hashchange', () => { if (/^#(u=|join)/.test(location.hash) && document.getElementById('cloud-top')) location.reload(); }); // 開いたままQRコードを読んだとき
   /* 開いたときと、その後5分ごとに、本部が決めた避難所が変わっていないか確かめる */
   let areaLook = 0;
   function lookArea() {
     if (!window.okArea || conn().bad || Date.now() - areaLook < 300000) return;
     areaLook = Date.now();
-    const old = places();
-    call({ do: 'check' }).then(() => { if (places() !== old) paint(); }, () => { areaLook = conn().bad ? areaLook : Date.now() - 240000; });
+    const state = () => JSON.stringify([places(), title()]);
+    const old = state();
+    call({ do: 'check' }).then(() => { if (state() !== old) paint(); }, () => { areaLook = conn().bad ? areaLook : Date.now() - 240000; });
   }
   const tick = () => {
     if (document.hidden || !on()) return;

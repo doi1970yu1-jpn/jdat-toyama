@@ -77,13 +77,21 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 </head>
 <body><main><a class="back" href="../">← トップページへ</a>
 <h1>⚙️ 本部の準備</h1>
-<p>本部の方が、活動の前に使う画面です。<strong>各班の方は、使いません。</strong></p>
-<ol><li>使う避難所を登録する</li><li>QRコードとパスワードを、各班に配る</li></ol>
-<p>各班の方がパスワードでつなぐと、登録した避難所が自動で入ります。</p>
-<section id="gate"><h2>1. 使う避難所を登録する</h2><div id="gate-in"></div></section>
+<p>本部の方が使う画面です。<strong>各班の方は、使いません。</strong></p>
+<p>実際に災害が起きた後、活動を始める前に行います。今は試験中なので、何も決めなくても、県内すべての避難所で試せます。</p>
+<section><h2>1. クラウドのつなぎ先</h2><p id="hq-now" class="ok"></p>
+<details id="hq-edit"><summary>つなぎ先を変える</summary><p>本部で用意したGoogleの表の「ウェブアプリのURL」を貼ってください。変えると、この端末のつなぎは切れ、新しい方のパスワードを入れ直します。</p>
+<input type="text" id="hq-url" aria-label="つなぎ先のURL" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button type="button" id="hq-go">このつなぎ先に変える</button><button type="button" class="sub" id="hq-home">試験用のつなぎ先に戻す</button></details>
+<p class="msg" id="hq-msg" role="status"></p></section>
+<section id="gate"><h2>2. 本部とつなぐ</h2><div id="gate-in"></div></section>
 <div id="edit" hidden>
-<section><h2>1. 使う避難所を登録する</h2>
 <p id="now" class="ok" role="status"></p>
+<section><h2>2. 災害と班の名前</h2>
+<label>災害の名前<input type="text" id="name" maxlength="60" placeholder="例：○月○日 ○○地震" autocomplete="off"></label>
+<label>班の名前（1行に1つ）<textarea id="teams" rows="4" placeholder="例&#10;A班&#10;B班&#10;高岡班"></textarea></label>
+<p class="sm">記入者の登録で、所属として選べるようになります。空けておくと、1班から10班が出ます。</p></section>
+<section><h2>3. 使う避難所</h2>
 <h3>避難所の表があるとき：名前をまとめて貼る</h3>
 <p>1行に1つずつ書くか、表から写して貼ってください。名簿（県内の避難所の一覧）にあるかを、全部まとめて確かめます。</p>
 <textarea id="bulk" rows="5" aria-label="避難所の名前" placeholder="例&#10;興南中学校&#10;奥田小学校"></textarea>
@@ -99,18 +107,19 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <div id="pick-list"></div>
 <h3>決めた避難所　<span id="list-n"></span></h3>
 <div id="list"></div>
+<button type="button" class="sub" id="list-clear">全部外す</button></section>
+<section><h2>4. 登録する</h2><p id="sum"></p>
 <p class="msg" id="save-msg" role="status"></p>
-<button type="button" class="main" id="save">この避難所を登録する</button>
-<button type="button" class="sub" id="list-clear">全部外す</button>
+<button type="button" class="main" id="save">この内容で登録する</button>
 <p class="sm">登録すると、つないである端末には、次に電波のある所で開いたときに入ります。開いたままの端末にも、5分ほどで入ります。</p></section>
 </div>
-<section id="s3"><h2>2. 各班に配る</h2>
+<section id="s3"><h2>5. 各班に配る</h2>
 <div id="qr"><p class="big" id="qr-title">JDATアプリ</p><div id="qr-pic"></div>
 <div class="onlyprint"><ol><li>スマホのカメラでQRコードを写し、出てきたリンクを開く（LINEの中では開かない）</li><li>接続パスワードを入れて「つなぐ」を押す（最初の1回だけ）。使う避難所が、自動で入ります</li><li>次からも、同じQRコードから開く。毎朝、電波のある所で一度開いておく</li><li>書き終えたら「✓ 本部に届きました」を確かめる</li></ol><p class="pw">接続パスワード：</p><p>前にホーム画面のアイコンを作った方は、アイコンから開いて、パスワードを入れてください。</p></div>
-<p>QRコードはいつも同じです。避難所を変えても、配り直しは要りません。</p>
+<p>避難所や班の名前を変えても、配り直しは要りません。<strong>クラウドのつなぎ先を変えたときだけ、新しいQRコードを配り直してください。</strong></p>
 <button type="button" id="qr-print">印刷する</button><button type="button" id="qr-save">QRコードを画像で保存</button><button type="button" id="qr-share">LINEなどで送る</button><button type="button" id="qr-copy">リンクをコピー</button>
 <p class="msg" id="qr-msg" role="status"></p>
 <p class="sm">パスワードは、QRコードに入っていません。印刷した紙に書くか、別に伝えてください。</p></div></section>
-<section><h2>知っておいてください</h2><ul><li>登録しなければ、県内すべての避難所が出ます</li><li>各班の方は、「ほかの避難所も探す」を押せば、登録していない避難所も選べます</li><li>避難所を変えても、各班が書いた記録や、選んである「行く避難所」は消えません</li><li>名簿は、市町村が指定した避難所の一覧です。今開いているかは分かりません。舟橋村の避難所は載っていないので、「名簿にない避難所」として入れてください</li></ul></section>
+<section><h2>知っておいてください</h2><ul><li>避難所を登録しなければ、県内すべての避難所が出ます</li><li>選べる避難所は、今は富山県だけです。ほかの県の避難所は、まだ入っていません</li><li>各班の方は、「ほかの避難所も探す」を押せば、登録していない避難所も選べます</li><li>避難所を変えても、各班が書いた記録や、選んである「行く避難所」は消えません</li><li>名簿は、市町村が指定した避難所の一覧です。今開いているかは分かりません。舟橋村の避難所は載っていないので、「名簿にない避難所」として入れてください</li></ul></section>
 <p><a href="../">トップページへ戻る</a></p></main>
 <script src="../nyuryoku/hinanjo.js"></script><script src="../area.js"></script><script src="../kensa.js" data-key="toyama_plus_saishi_2_1_num_ok_v1"></script><script src="../cloud.js"></script><script src="qr.js"></script><script src="settei.js"></script></body></html>
