@@ -13,6 +13,9 @@
     #ok-home .ok-size { margin-top: 20px; }
     #stats-drawer[data-view="stats"] section:nth-of-type(4), #stats-drawer[data-view="report"] section:not(:nth-of-type(4)) { display: none; }
     #stats-drawer:not([data-view]) .hm-foot { display: none; }
+    body.ok-look .btn-print, body.ok-look [onclick*="Page("] { display: none !important; }
+    body.ok-look #workspace * { pointer-events: none; }
+    #ok-home #hm-boss { margin-top: 18px; }
     #ok-edit-tip { display: none; color: #ffffff; font-size: 14px; line-height: 1.5; }
     body.ok-edit #ok-edit-tip { display: block; }
     body.ok-edit .toolbar-left .step-badge, body.ok-edit .toolbar-right .tb-sep, body.ok-edit [aria-label="データ連携と集計"], body.ok-edit .ink-color-group,
@@ -80,7 +83,7 @@
     clearTimeout(timer);
     screen = name;
     setBehind(true);
-    document.body.classList.remove('ok-edit', 'ok-table');
+    document.body.classList.remove('ok-edit', 'ok-table', 'ok-look');
     home.hidden = false;
     render();
     home.scrollTop = 0;
@@ -93,7 +96,7 @@
     okSum.leave();
     closeEvalPicker();
     setCsvImportMode('append');
-    document.body.classList.remove('ok-table');
+    document.body.classList.remove('ok-table', 'ok-look');
     document.body.classList.toggle('ok-edit', !!edit);
     home.hidden = true;
     setBehind(false);
@@ -131,7 +134,7 @@
     const drawer = document.getElementById('stats-drawer');
     drawer.dataset.view = view;
     document.getElementById('stats-drawer-title').textContent = `📍 今ここ：${view === 'report' ? '調整本部に伝える報告文' : '集計を見る'}`;
-    footMain.textContent = view === 'report' ? '' : '調整本部に伝える報告文を見る';
+    footMain.textContent = view === 'report' || !okCloud.boss() ? '' : '調整本部に伝える報告文を見る';
     document.getElementById('stats-drawer-body').scrollTop = 0;
     drawer.querySelector('.csv-drawer-close').focus({ preventScroll: true });
   }
@@ -190,12 +193,13 @@
     if (has && isCsvFilterActive()) state.append(filterBox());
     if (st.unsureRows.length) state.append(el('div', `どちらが新しいか決めにくい評価が${st.unsureRows.length}か所あります。集計の黄色い注意を見てください。`, 'hm-warn'));
 
-    const easy = isEasy();
+    const boss = okCloud.boss(); // 報告の担当者の画面。開いていない端末では、見ることと練習だけ
+    const easy = boss && isEasy();
     const cloud = okCloud.on();
     const go = key => (easy ? openEasy(key) : openStats(key === 'report' ? 'report' : 'stats'));
     const parts = [el('p', '富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です', 'hm-by'), cloud ? okCloud.hqBox() : offBox(has), ...(has || cloud ? [okCloud.hqSummary(go)] : []), state];
     const odd = has ? okSum.oddPlaces() : [];
-    if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい避難所が${odd.length}か所あります（${odd.slice(0, 5).join('、')}${odd.length > 5 ? 'ほか' : ''}）。`, 'hm-warn'), button('人数を確かめる', () => openEasy('check'), 'hm-plain'));
+    if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい避難所が${odd.length}か所あります（${odd.slice(0, 5).join('、')}${odd.length > 5 ? 'ほか' : ''}）。${boss ? '' : '間違いに気づいたら、書いた班の方が記録を直して、もう一度報告してください。'}`, 'hm-warn'), ...(boss ? [button('人数を確かめる', () => openEasy('check'), 'hm-plain')] : []));
     const mode = el('div', '', 'ez-mode');
     mode.setAttribute('role', 'group');
     mode.setAttribute('aria-label', '見かた');
@@ -213,17 +217,30 @@
       c.disabled = !!needsData && !has;
       grid.append(c);
     };
-    card('ファイルから取り込む', 'クラウドで届かなかった分だけ', () => (easy ? openEasy('import') : show('import')));
+    if (boss) card('ファイルから取り込む', 'クラウドで届かなかった分だけ', () => (easy ? openEasy('import') : show('import')));
     if (easy) card('中身を確かめる', '避難所の数と書きもれ', () => openEasy('list'), true);
     card('集計を見る', '人数と、困っている避難所', () => (easy ? openEasy('people') : openStats('stats')), true);
-    card('印刷・PDF・Excel', '総括表2-2、2-3', () => show('print'), true);
-    if (importedCsvRecords.length) card('D24Hに写す', '見ながら入力する', () => openD24h());
-    card('保存する・開く', '名前を付けて残す', () => show('save'));
-    card('表を直す', '手で書き足す・直す', () => hide(true));
+    if (boss) card('印刷・PDF・Excel', '総括表2-2、2-3', () => show('print'), true);
+    if (boss && importedCsvRecords.length) card('D24Hに写す', '見ながら入力する', () => openD24h());
+    if (boss) card('保存する・開く', '名前を付けて残す', () => show('save'));
+    if (boss) card('表を直す', '手で書き足す・直す', () => hide(true));
     card('練習する', '架空の記録で試す', () => okSum.startPractice());
 
-    body.replaceChildren(...parts, heading('最初の画面'), el('h2', '見かたを選ぶ'), mode, el('h2', 'ほかにしたいこと'), grid,
-      button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'), sizeBox);
+    if (!boss) {
+      const gate = el('div', '', 'hm-box');
+      const text = el('div', '取り込み、印刷、表の直し、調整本部に伝える報告文は、ここから開きます。各班の方は、開かなくて大丈夫です。');
+      const open = button('🔑 報告の担当者の画面を開く', () => {
+        text.replaceWith(okCloud.bossJoin(() => { show('menu'); okCloud.pull(); }));
+        open.remove();
+        gate.scrollIntoView({ block: 'center' });
+      }, 'hm-plain');
+      gate.id = 'hm-boss';
+      gate.append(el('b', '報告の担当者の方はこちら'), text, open);
+      body.replaceChildren(...parts, heading('最初の画面'), el('h2', 'ほかにしたいこと'), grid, gate, sizeBox);
+      return;
+    }
+    body.replaceChildren(...parts, heading('最初の画面（担当者）'), el('h2', '見かたを選ぶ'), mode, el('h2', 'ほかにしたいこと'), grid,
+      button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'), button('報告の担当者の画面を閉じる', () => { okCloud.bossOut(); show('menu'); }, 'hm-link'), sizeBox);
   }
 
   function renderImport() {
@@ -342,7 +359,7 @@
   /* index.html の元の処理から呼ばれる */
   window.okHome = {
     show, hide, dropSamples, keepOnly,
-    table() { switchSummarySheet('2-3'); hide(false); document.body.classList.add('ok-table'); }, // 集計表（概観版）をそのまま見る
+    table() { switchSummarySheet('2-3'); hide(false); document.body.classList.add('ok-table'); document.body.classList.toggle('ok-look', !okCloud.boss()); }, // 集計表（概観版）をそのまま見る
     statsOpened() { // くわしい操作から開いたときは、元の見出しで全部を出す
       delete document.getElementById('stats-drawer').dataset.view;
       document.getElementById('stats-drawer-title').textContent = '📊 全体集計サマリー ＆ 本部報告文';
@@ -362,7 +379,7 @@
       if (!home.hidden) show('menu');
     },
     changed() { // 表か取り込んだ記録が変わった。名前を書いている途中の「保存」画面は描き直さない
-      if (home.hidden || screen === 'save' || screen === 'easy') return;
+      if (home.hidden || screen === 'save' || screen === 'easy' || /^(boss|cloud)-code$/.test((document.activeElement || {}).id)) return;
       clearTimeout(timer);
       timer = setTimeout(render, 60);
     }
@@ -393,6 +410,7 @@
     editTable: () => hide(true)
   });
   okPractice.watch(okSum.isPractice, () => okSum.endPractice());
+  document.getElementById('workspace').addEventListener('focusin', e => { if (document.body.classList.contains('ok-look')) e.target.blur(); }); // 見るだけの集計表には書き込めない
   document.head.append(el('style', CSS));
   document.body.append(home);
   document.getElementById('stats-drawer').append(foot);

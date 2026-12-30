@@ -6,6 +6,7 @@
   const HQ = 'AKfycbwri7aQzz39EOTx76ceIT4qq0mgZ3a_KdIhtX1kBjwkpHiUFdNVTcTfWqPutSmpvwXJdw'; // 試験用のつなぎ先。パスワードと受付の停止は、つなぎ先の表で変える
   const TRIAL = '8020'; // 試験中だけ、パスワードの欄に入れておく番号。本番の前に '' にする（使い方のページの番号も消す）
   const CONN = 'toyama_plus_conn_v1';
+  const BOSS = 'toyama_plus_boss_v1'; // 報告の担当者の画面を開いた端末
   const OUT = 'toyama_plus_saishi_2_1_outbox_v1'; // まだ届いていない記録。「すべて消す」で一緒に消える名前にしている
   const SENT = 'toyama_plus_saishi_2_1_sent_v1';
   const HIDE = 'toyama_plus_saishi_2_2_2_3_hidden_v1';
@@ -16,6 +17,8 @@
   const clock = t => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const conn = () => read(CONN, {});
   const on = () => !!conn().code; // パスワードを入れた端末か。圏外で入れたときは wait、番号が違ったときは bad の印が付く
+  const boss = () => !!read(BOSS, {}).code; // 報告の担当者の画面を開いた端末か
+  const bossOut = () => { try { localStorage.removeItem(BOSS); } catch (e) { /* 消せないときはそのまま */ } };
   const SHEETS = 'toyama_plus_saishi_2_1_saved_sheets_v1';
   const HOME = 'toyama_plus_saishi_2_1_home_v1';
   const WRONG = 'パスワードが違います';
@@ -175,7 +178,8 @@
     pulling = true;
     try {
       tidyAuthor();
-      const r = await call({ do: 'list' });
+      const r = await call(boss() ? { do: 'list', boss: read(BOSS, {}).code } : { do: 'list' });
+      if (r.boss === false && boss()) { bossOut(); okHome.changed(); } // 担当者用の番号が変わった
       const hide = read(HIDE, []);
       const fresh = r.rows.filter(x => !hide.includes(x.id)).map(x => { const rec = mapCsvRowToRecord(r.head, x.row, FROM); return rec && { ...rec, id: `cloud_${x.id}` }; }).filter(Boolean);
       const col = Object.fromEntries(r.head.map((h, i) => [h, i]));
@@ -221,7 +225,7 @@
 
   /* だれが書いたか、どこへ聞けばよいか */
   function who(id) {
-    const v = read(WHO, {})[id];
+    const v = boss() && read(WHO, {})[id]; // 氏名と連絡先は、報告の担当者の画面だけに出す
     if (!v) return null;
     const [name, org, tel, place] = v;
     const line = (label, t) => {
@@ -255,17 +259,17 @@
     people.append(el('summary', '📞 記入者と連絡先を見る'));
     importedCsvRecords.forEach(rec => { const x = who(rec.id); if (x) { x.prepend(el('b', `${rec.shelter_name}　${rec.eval_month}/${rec.eval_day}`)); people.append(x); } });
     if (people.children.length > 1) w.append(people);
-    w.append(button('📋 集計表を見る', () => okHome.table(), 'hm-main'), button('集計をくわしく見る', () => open('people'), 'hm-plain'), button('できあがった総括表を印刷・PDF', () => okHome.show('print'), 'hm-plain'));
-    const only = el('div', '報告の担当者が、全部の班の分をまとめて出します。', 'ok-only');
-    only.append(el('b', '各班の方は、出さなくて大丈夫です。'));
-    w.append(only, button('県などの調整本部に伝える報告文を見る', () => open('report'), 'hm-plain'));
+    w.append(button('📋 集計表を見る', () => okHome.table(), 'hm-main'), button('集計をくわしく見る', () => open('people'), 'hm-plain'));
+    if (!boss()) return w;
+    w.append(button('できあがった総括表を印刷・PDF', () => okHome.show('print'), 'hm-plain'));
+    w.append(el('div', '報告の担当者が、全部の班の分をまとめて出します。', 'ok-only'), button('県などの調整本部に伝える報告文を見る', () => open('report'), 'hm-plain'));
     return w;
   }
 
   const paintHq = () => document.querySelectorAll('.ok-hq').forEach(n => n.replaceWith(hqBox()));
 
   window.okCloud = {
-    on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
+    boss, bossJoin, bossOut, on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
     hide(id) { if (String(id).startsWith('cloud_')) write(HIDE, [...new Set([...read(HIDE, []), id.slice(6)])]); },
     hidden: () => read(HIDE, []).length,
     unhide() { write(HIDE, []); return pull(); }
@@ -278,45 +282,74 @@
     return read(SHEETS, []).filter(s => done.includes(s.id) && !sent[s.id]).length;
   }
 
-  /* パスワードを入れてつなぐ欄。トップページと、入力の「本部に報告する」で使う。done はつないだ後にすること */
-  function join(done) {
-    const d = el('div', '', 'ok-join');
+  /* 番号を入れる欄。試験中は番号を出して、入れておく。run は番号を確かめ、だめなときの文を返す（よければ空） */
+  function codeForm(id, label, verb, go, trial, run) {
     const f = el('form');
-    const l = el('label', 'パスワード（番号）');
+    const l = el('label', label);
     const i = el('input');
-    i.id = 'cloud-code';
+    i.id = `${id}-code`;
     i.autocomplete = 'off';
     i.inputMode = 'numeric';
-    const go = el('button', 'つなぐ');
+    const b = el('button', go);
     const msg = el('div');
-    msg.id = 'cloud-msg';
+    msg.id = `${id}-msg`;
     msg.setAttribute('role', 'alert');
-    if (conn().bad) msg.textContent = 'パスワードが違います。入れ直してください';
-    const left = unsent();
+    if (trial) i.value = TRIAL;
     l.append(i);
-    f.append(l, go, msg);
+    f.append(l, b, msg);
     f.onsubmit = async e => {
       e.preventDefault();
       const code = i.value.normalize('NFKC').trim();
       if (!code) { msg.textContent = 'パスワードを入れてください'; return; }
-      go.disabled = true;
+      b.disabled = true;
       msg.textContent = '確かめています…（電波が弱いと、30秒ほどかかります）';
+      msg.textContent = await run(code);
+      b.disabled = false;
+    };
+    const head = trial ? [el('p', `今は ${TRIAL} で${verb}`, 'ok-trial'), el('p', '（本番は異なるパスワードとなります）'), el('p', `もう入れてあるので、「${go}」を押すだけです。`)] : [];
+    return { head, f, msg };
+  }
+  const NOSAVE = 'この端末に保存できませんでした';
+
+  /* パスワードを入れてつなぐ欄。トップページ、入力の「本部に報告する」、総括表で使う。done はつないだ後にすること */
+  function join(done) {
+    const d = el('div', '', 'ok-join');
+    const { head, f, msg } = codeForm('cloud', 'パスワード（番号）', 'つながります', 'つなぐ', TRIAL && !conn().bad, async code => {
       try {
         await call({ do: 'check' }, code);
-        if (write(CONN, { code })) { done(); return; }
-        msg.textContent = 'この端末に保存できませんでした';
+        if (!write(CONN, { code })) return NOSAVE;
       } catch (x) {
-        if (x.message !== 'つながりません') msg.textContent = x.message;
-        else if (write(CONN, { code, wait: 1 })) { done(); return; } // 圏外でも番号を覚えておき、つながったときに確かめる
-        else msg.textContent = 'この端末に保存できませんでした';
+        if (x.message !== 'つながりません') return x.message;
+        if (!write(CONN, { code, wait: 1 })) return NOSAVE; // 圏外でも番号を覚えておき、つながったときに確かめる
       }
-      go.disabled = false;
-    };
-    const trial = TRIAL && !conn().bad;
-    if (trial) i.value = TRIAL;
-    d.append(...(trial ? [el('p', `今は ${TRIAL} でつながります`, 'ok-trial'), el('p', '試験中の番号です。もう入れてあるので、「つなぐ」を押すだけです。')] : []),
+      done();
+      return '';
+    });
+    if (conn().bad) msg.textContent = 'パスワードが違います。入れ直してください';
+    const left = unsent();
+    d.append(...head,
       ...(left ? [el('p', `⚠️ この端末にある、書き終わった記録${left}件も、つなぐと自動で本部に届きます。本物の氏名や電話番号が入っていないか、先に「書いた記録」で確かめてください。`, 'ok-left')] : []), f,
       el('p', 'つなぐと、書いた記録が自動で本部に届き、総括表に入ります。つなぐのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'));
+    return d;
+  }
+
+  /* 報告の担当者の画面を開く欄。今は、つなぐ番号と同じ番号で開く。
+     本番は、つなぎ先の表で担当者用の番号を分ける。つなぎ先が boss:false を返したら、担当者の番号ではない（ここは直さなくてよい） */
+  function bossJoin(done) {
+    const d = el('div', '', 'ok-join');
+    const { head, f } = codeForm('boss', '報告の担当者用のパスワード（番号）', '開きます', '開く', TRIAL, async code => {
+      try {
+        const r = await call({ do: 'check', boss: code }, code);
+        if (r.boss === false) return '報告の担当者用の番号ではありません';
+      } catch (x) {
+        if (x.message !== 'つながりません') return x.message;
+        if (!TRIAL || code !== TRIAL) return '電波のある所で、もう一度入れてください';
+      }
+      if (!write(BOSS, { code })) return NOSAVE;
+      done();
+      return '';
+    });
+    d.append(...head, f, el('p', '入れるのは、この端末では最初の1回だけです。'));
     return d;
   }
 
@@ -363,7 +396,6 @@
     .ok-live summary { min-height: 32px; font-weight: 700; cursor: pointer; }
     .ok-who { margin: 6px 0; padding: 8px 10px; border-left: 4px solid #0369a1; background: #f1f5f9; overflow-wrap: anywhere; }
     .ok-only { margin-top: 18px; padding-top: 12px; border-top: 1px solid #94a3b8; }
-    .ok-only b { display: block; }
     .ok-bad { font-weight: 700; color: #b91c1c; }
     .ok-live ul { margin: 4px 0 10px; padding-left: 1.2em; }`);
   document.head.append(css);
