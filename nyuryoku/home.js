@@ -149,7 +149,7 @@
     const filed = filedOf(sheet);
     if (filed && filed[0] !== (okCloud.on() ? contentMark(sheet) : hashOf(sheetContentKey(sheet.state)))) return ['✏️ 変更あり', 'half'];
     if (!isDone(sheet)) return ['✏️ 途中', 'half'];
-    return filed ? [okCloud.on() ? '✓ 本部に届いた' : '📤 作成済み', 'sent'] : ['✓ 終わり', 'done'];
+    return filed ? [okCloud.on() ? '✓ 本部に届いた' : '📤 作成済み', 'sent'] : okCloud.on() ? ['📡 まだ届いていない', 'half'] : ['✓ 終わり', 'done'];
   };
 
   /* 書き方：かんたん（1問ずつ。kantan.js）か、元と同じ画面か。初めは「かんたん」 */
@@ -738,6 +738,7 @@
     if (restoredText) parts.push(el('p', restoredText, 'hm-box hm-restored'));
     if (savedSheets.length) {
       parts.push(el('p', '行を押すと、見る・直す・消すが出ます。'), table,
+        ...(okCloud.on() && notSent().length ? [...(okCloud.waiting() ? [okCloud.box()] : []), button(`まだの${notSent().length}件を本部に送る`, sendAll, 'hm-main')] : []),
         el('p', okCloud.on() ? '「本部に届いた」は自動で届いた印、「変更あり」はその後に書き直した印です。書き直したら、もう一度「この避難所は終わり」を押してください。' : '「作成済み」は本部に渡すファイルに入れた印、「変更あり」はその後に書き直した印です。本部に届いたかどうかは、ここでは分かりません。', 'hm-sub'),
         el('p', '同じ避難所に後日また行ったときは「もう一度評価」を押してください。前の記録は残ります。', 'hm-sub'),
         el('h2', '全部をファイルに書き出す'),
@@ -974,7 +975,8 @@
 
   window.addEventListener('load', () => {
     show('menu');
-    if (okCloud.on() && okCloud.takeAll()) okCloud.put(savedSheets.filter(s => (readState().checked || []).includes(s.id) && !okCloud.sentOf(s.id)).map(forCloud));
+    // 「この避難所は終わり」を押した記録で、まだ一度も届いていない分は、つないだ端末なら自動で送る。控えや引き継ぎで取り込んだ記録は送らない
+    if (okCloud.on()) okCloud.put(savedSheets.filter(s => (readState().checked || []).includes(s.id) && !okCloud.sentOf(s.id)).map(forCloud));
     // 「使い方・練習」のページから、練習を直接始める（?open=practice）。トップページからは、保存した記録（?open=records）と、本部へ送る画面（?open=send）を開く
     const url = new URL(location.href);
     const open = url.searchParams.get('open');

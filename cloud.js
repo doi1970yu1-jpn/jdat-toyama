@@ -261,12 +261,6 @@
   const paintHq = () => document.querySelectorAll('.ok-hq').forEach(n => n.replaceWith(hqBox()));
 
   window.okCloud = {
-    takeAll() { // つなぐ前に書き終えた記録も送ると伝えて、つないだとき。1回だけ true
-      const c = conn();
-      if (!c.all) return false;
-      delete c.all;
-      return write(CONN, c);
-    },
     on, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
     hide(id) { if (String(id).startsWith('cloud_')) write(HIDE, [...new Set([...read(HIDE, []), id.slice(6)])]); },
     hidden: () => read(HIDE, []).length,
@@ -285,16 +279,17 @@
     const at = document.getElementById('cloud-top');
     if (!at) return;
     const tab = document.getElementById('cloud-tab');
-    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : waiting() && on() ? `まだ送っていない記録 ${waiting()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
+    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : on() && (waiting() || unsent()) ? `まだ送っていない記録 ${waiting() || unsent()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
     if (open !== undefined) at.hidden = !open;
-    if (on() && (conn().bad || waiting())) at.hidden = false; // 送れていないものがあるときは、開いて見せる
+    if (on() && (conn().bad || waiting() || unsent())) at.hidden = false; // 送れていないものがあるときは、開いて見せる
     tab.onclick = () => { at.hidden = !at.hidden; face(); };
     face();
     if (on() && !conn().bad) {
       const b = el('div', '', 'ok-cloud');
       const state = conn().wait || waiting() || busy;
-      if (state) b.classList.add('wait');
-      b.append(...(state ? box().childNodes : [el('b', '✓ 本部とつながっています')]), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
+      const left = !state && unsent(); // つなぐ前に書いた記録など。送る形にできるのは入力の画面だけなので、そちらを開く
+      if (state || left) b.classList.add('wait');
+      b.append(...(state ? box().childNodes : left ? [el('b', `📡 まだ本部に届いていない記録が${left}件あります`), button('今すぐ送る', () => { location.href = 'nyuryoku/?open=send'; })] : [el('b', '✓ 本部とつながっています')]), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
         button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } top(); }));
       at.replaceChildren(b);
       return;
@@ -322,12 +317,12 @@
       msg.textContent = '確かめています…（電波が弱いと、30秒ほどかかります）';
       try {
         await call({ do: 'check' }, code);
-        if (!write(CONN, { code, all: 1 })) msg.textContent = 'この端末に保存できませんでした';
+        if (!write(CONN, { code })) msg.textContent = 'この端末に保存できませんでした';
         else if (left) { location.href = 'nyuryoku/?open=send'; return; } // 前に書き終えた記録を、送る画面で送る
         else { top(); flush(); }
       } catch (x) {
         if (x.message !== 'つながりません') msg.textContent = x.message;
-        else if (write(CONN, { code, all: 1, wait: 1 })) top(true); // 圏外でも番号を覚えておき、つながったときに確かめる
+        else if (write(CONN, { code, wait: 1 })) top(true); // 圏外でも番号を覚えておき、つながったときに確かめる
         else msg.textContent = 'この端末に保存できませんでした';
       }
       go.disabled = false;
@@ -343,6 +338,7 @@
     #cloud-top input { display: block; width: 100%; font-size: 22px; }
     #cloud-top .ok-join { margin: 14px 0; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #ffffff; }
     .ok-cloud a { display: inline-block; padding: 8px 0; font-weight: 700; color: #075985; }
+    #cloud-top .ok-cloud button { display: block; }
     #cloud-top .ok-left { padding: 8px 10px; border-left: 4px solid #b45309; background: #fffbeb; font-weight: 700; }
     #cloud-msg { color: #b91c1c; font-weight: 700; }
     .ok-live { margin: 10px 0; padding: 12px; border: 2px solid #475569; border-radius: 10px; background: #ffffff; }
