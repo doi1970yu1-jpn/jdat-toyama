@@ -132,8 +132,8 @@
     openStatsDrawer();
     const drawer = document.getElementById('stats-drawer');
     drawer.dataset.view = view;
-    document.getElementById('stats-drawer-title').textContent = `📍 今ここ：${view === 'report' ? '本部に報告する' : '集計を見る'}`;
-    footMain.textContent = view === 'report' ? '' : '次へ：本部に報告する';
+    document.getElementById('stats-drawer-title').textContent = `📍 今ここ：${view !== 'report' ? '集計を見る' : okCloud.on() ? '調整本部に伝える報告文' : '本部に報告する'}`;
+    footMain.textContent = view === 'report' ? '' : okCloud.on() ? '調整本部に伝える報告文を見る' : '次へ：本部に報告する';
     document.getElementById('stats-drawer-body').scrollTop = 0;
     drawer.querySelector('.csv-drawer-close').focus({ preventScroll: true });
   }
@@ -194,8 +194,9 @@
     else if (saved.seen === sig) step = [easy ? 3 : 2, '報告文を確かめて、本部に渡します', '報告文を見る', () => (easy ? openEasy('report') : openStats('report'))];
     else if (easy && saved.checked !== sig) step = [1, '避難所がそろっているか、書きもれがないかを見ます', '確かめる', () => openEasy('list'), '記録を追加する', () => openEasy('import')];
     else step = [easy ? 2 : 1, '人数と、困っている避難所を見ます', '集計を見る', () => (easy ? openEasy('people') : openStats('stats'))];
+    const cloud = okCloud.on(); // つないだ端末では自動で集計まで済むので、手順は出さない
     const at = step[0];
-    const finished = at === names.length;
+    const finished = !cloud && at === names.length;
     const fill = box => {
       box.append(button(step[2], step[3], 'hm-main'));
       if (step[4]) box.append(button(step[4], step[5], 'hm-plain'));
@@ -241,17 +242,18 @@
       c.disabled = !!needsData && !has;
       grid.append(c);
     };
-    if (has) card('記録を追加する', '各班のCSVを取り込む', () => (easy ? openEasy('import') : show('import')));
-    if (!okCloud.on()) card('集計表を見る', '総括表2-3・2-2', () => okHome.table(), true);
+    if (has || cloud) card(cloud ? 'ファイルから取り込む' : '記録を追加する', cloud ? 'クラウドで届かなかった分だけ' : '各班のCSVを取り込む', () => (easy ? openEasy('import') : show('import')));
+    if (cloud && easy) card('中身を確かめる', '避難所の数と書きもれ', () => openEasy('list'), true);
+    if (!cloud) card('集計表を見る', '総括表2-3・2-2', () => okHome.table(), true);
     card('集計を見る', '人数と、困っている避難所', () => (easy ? openEasy('people') : openStats('stats')), true);
-    card('本部に報告する', '報告文をコピー・保存', () => (easy ? openEasy('report') : openStats('report')), true);
+    if (!cloud) card('本部に報告する', '報告文をコピー・保存', () => (easy ? openEasy('report') : openStats('report')), true);
     card('印刷・PDF・Excel', '総括表2-2、2-3', () => show('print'), true);
     if (importedCsvRecords.length) card('D24Hに写す', '見ながら入力する', () => openD24h());
     card('保存する・開く', '名前を付けて残す', () => show('save'));
     card('表を直す', '手で書き足す・直す', () => hide(true));
     card('練習する', '架空の記録で試す', () => okSum.startPractice());
 
-    body.replaceChildren(...parts, heading(`最初の画面${finished ? '（報告まで終わり）' : ''}`), el('h2', finished ? '終わった手順' : '報告までの流れ'), flow, el('h2', '見かたを選ぶ'), mode, el('h2', 'ほかにしたいこと'), grid,
+    body.replaceChildren(...parts, heading(`最初の画面${finished ? '（報告まで終わり）' : ''}`), ...(cloud ? [] : [el('h2', finished ? '終わった手順' : '報告までの流れ'), flow]), el('h2', '見かたを選ぶ'), mode, el('h2', 'ほかにしたいこと'), grid,
       button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'), sizeBox);
   }
 

@@ -254,7 +254,7 @@
     people.append(el('summary', '📞 記入者と連絡先を見る'));
     importedCsvRecords.forEach(rec => { const x = who(rec.id); if (x) { x.prepend(el('b', `${rec.shelter_name}　${rec.eval_month}/${rec.eval_day}`)); people.append(x); } });
     if (people.children.length > 1) w.append(people);
-    w.append(button('📋 集計表を見る', () => okHome.table(), 'hm-main'), button('集計をくわしく見る', () => open('people'), 'hm-plain'), button('できあがった報告文を見る', () => open('report'), 'hm-plain'), button('できあがった総括表を印刷・PDF', () => okHome.show('print'), 'hm-plain'));
+    w.append(button('📋 集計表を見る', () => okHome.table(), 'hm-main'), button('集計をくわしく見る', () => open('people'), 'hm-plain'), button('県などの調整本部に伝える報告文を見る', () => open('report'), 'hm-plain'), button('できあがった総括表を印刷・PDF', () => okHome.show('print'), 'hm-plain'));
     return w;
   }
 

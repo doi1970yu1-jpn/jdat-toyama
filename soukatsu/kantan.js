@@ -26,6 +26,8 @@
   const filled = v => !!String(v || '').trim();
   const isPractice = () => { try { return !!localStorage.getItem(PRACTICE_KEY); } catch (e) { return false; } };
 
+  const cloud = () => okCloud.on() && !isPractice(); // 記録は自動で本部に届いている。「本部に報告する」と書くと、まだ送っていないように見える
+  const stepName = i => (i === 3 && cloud() ? '調整本部に伝える報告文' : STEPS[i]);
   let at = 0;
   let ctx = null; // home.js から受け取る { body, show, readState, writeState, signature, filterBox, chooseCsv, printSheet, editTable, sizeBox, renderHere }
   let report = { key: '', text: '' }; // 書き直した報告文。集計が変わったら作り直す
@@ -439,7 +441,7 @@
 
   function stepBar(now) {
     const bar = el('ol', '', 'hm-bar');
-    bar.setAttribute('aria-label', `手順${now + 1}／${STEPS.length}　${STEPS[now]}`);
+    bar.setAttribute('aria-label', `手順${now + 1}／${STEPS.length}　${stepName(now)}`);
     ['取込', '確認', '集計', '報告', '残す'].forEach((t, i) => {
       if (i) { const a = el('li', '→', 'hm-arrow'); a.setAttribute('aria-hidden', 'true'); bar.append(a); }
       const li = el('li', '', i === now ? 'now' : '');
@@ -466,7 +468,7 @@
     bar.value = at + 1;
     bar.setAttribute('aria-label', '進みぐあい');
     const count = el('div', `この手順 ${mine.indexOf(p) + 1}/${mine.length}　全体 ${at + 1}/${PAGES.length}　自動で保存`, 'hm-sub');
-    const title = el('h1', p.t, 'ez-q');
+    const title = el('h1', p.k === 'report' && cloud() ? '県などの調整本部に伝える報告文です' : p.t, 'ez-q');
     title.tabIndex = -1;
     const help = el('div', '', 'ez-help');
     p.help.forEach(([t, v]) => { const d = el('div'); d.append(el('b', t), v); help.append(d); });
@@ -475,13 +477,13 @@
 
     const last = at === PAGES.length - 1;
     const wait = p.k === 'report' && !practice && ctx.readState().reported !== ctx.signature();
-    const forward = button(!st.rowCount ? '取り込むと進めます' : last ? (practice ? '練習を終わる' : '終わり') : wait ? 'あとで渡す →' : p.k === 'report' && !practice ? '本部に渡した → 次へ' : '次へ →', next, wait ? 'hm-plain ez-later' : 'hm-main');
+    const forward = button(!st.rowCount ? '取り込むと進めます' : last ? (practice ? '練習を終わる' : '終わり') : wait ? (cloud() ? '次へ →' : 'あとで渡す →') : p.k === 'report' && !practice && !cloud() ? '本部に渡した → 次へ' : '次へ →', next, wait ? 'hm-plain ez-later' : 'hm-main');
     forward.disabled = !st.rowCount;
     const nav = el('div', '', 'ez-nav');
     nav.append(button('← 戻る', () => (at ? go(at - 1) : ctx.show('menu')), 'hm-plain'), forward);
     ctx.body.replaceChildren(...parts, nav);
     document.body.classList.add('ok-easy');
-    ctx.renderHere(STEPS[p.s], practice ? '練習中（架空の記録）' : '', stepBar(p.s));
+    ctx.renderHere(stepName(p.s), practice ? '練習中（架空の記録）' : '', stepBar(p.s));
     if (moved === true) {
       ctx.body.parentElement.scrollTop = 0;
       title.focus({ preventScroll: true });
