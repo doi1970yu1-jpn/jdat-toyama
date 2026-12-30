@@ -1,4 +1,4 @@
-/* 追加：総括表の最初の画面。「次にすること」を1つ大きく出し、ほかの用事も選べるようにする。
+/* 追加：総括表の最初の画面。集計と、することのボタンを出す。
    処理はすべて index.html にある元の機能を呼ぶだけで、数え方・用紙・CSVは変えない。
    元のボタンは「くわしい操作」からそのまま使える */
 (function () {
@@ -86,8 +86,6 @@
     home.scrollTop = 0;
     const title = body.querySelector('h1') || here.querySelector('h1');
     if (title) title.focus({ preventScroll: true });
-    const now = body.querySelector('.hm-flow .hm-next');
-    if (now) now.scrollIntoView({ block: 'nearest' });
   }
 
   /* 最初の画面を閉じて、元の画面（表とボタン）を出す */
@@ -132,8 +130,8 @@
     openStatsDrawer();
     const drawer = document.getElementById('stats-drawer');
     drawer.dataset.view = view;
-    document.getElementById('stats-drawer-title').textContent = `📍 今ここ：${view !== 'report' ? '集計を見る' : okCloud.on() ? '調整本部に伝える報告文' : '本部に報告する'}`;
-    footMain.textContent = view === 'report' ? '' : okCloud.on() ? '調整本部に伝える報告文を見る' : '次へ：本部に報告する';
+    document.getElementById('stats-drawer-title').textContent = `📍 今ここ：${view === 'report' ? '調整本部に伝える報告文' : '集計を見る'}`;
+    footMain.textContent = view === 'report' ? '' : '調整本部に伝える報告文を見る';
     document.getElementById('stats-drawer-body').scrollTop = 0;
     drawer.querySelector('.csv-drawer-close').focus({ preventScroll: true });
   }
@@ -171,12 +169,20 @@
     body.replaceChildren(heading('総括表の練習'), el('p', '練習の記録は架空です。終わると、練習を始める前の内容に戻ります。'), box, sizeBox);
   }
 
+  /* 本部とつながっていない端末：つながっていないことと、することを1つだけ出す */
+  function offBox(has) {
+    const b = el('div', '', 'ok-cloud wait');
+    b.append(el('b', '⚠️ この端末は、本部とつながっていません'),
+      el('div', has ? '下の集計は、この端末に残っている分だけです。新しく届いた記録は入っていません。' : 'つなぐと、各班の記録が自動で入り、集計まで終わります。'),
+      button('📡 本部とつなぐ', () => { b.replaceChildren(okCloud.join(() => { show('menu'); okCloud.pull(); })); b.scrollIntoView({ block: 'nearest' }); }, 'hm-main'));
+    return b;
+  }
+
   function renderMenu() {
     if (okSum.isPractice()) { renderPractice(); return; }
     const st = computeSummaryStats();
     const has = st.rowCount > 0;
     const saved = readState();
-    const sig = has ? signature() : 0;
 
     const state = el('div', '', 'hm-box');
     state.append(el('b', '今の状態　'), has ? `記録${st.totalRowCount}件・避難所${st.rowCount}か所` : '記録はまだありません');
@@ -184,47 +190,12 @@
     if (has && isCsvFilterActive()) state.append(filterBox());
     if (st.unsureRows.length) state.append(el('div', `どちらが新しいか決めにくい評価が${st.unsureRows.length}か所あります。集計の黄色い注意を見てください。`, 'hm-warn'));
 
-    /* [手順の番号, すること, ボタン, 押したとき, 小さいボタン, 押したとき]。元と同じ画面では「確かめる」がない */
     const easy = isEasy();
-    const names = easy ? ['記録を取り込む', '中身を確かめる', '集計を見る', '本部に報告する', '用紙を出す・名前を付けて残す'] : ['記録を取り込む', '集計を見る', '本部に報告する'];
-    let step;
-    if (!has && okCloud.on()) step = [0, '各班の記録は、届くと自動で入ります', '今すぐ確かめる', () => okCloud.pull(), 'ファイルから取り込む', () => (easy ? openEasy('import') : show('import'))];
-    else if (!has) step = [0, 'パスワードを入れて本部とつなぐと、各班の記録が自動で入ります', '本部とつなぐ', () => { location.href = '../#join'; }, 'ファイルから取り込む', () => (easy ? openEasy('import') : show('import'))];
-    else if (saved.reported === sig) step = [names.length, '報告は済んでいます。新しい記録が届いたら、追加してください', '記録を追加する', () => (easy ? openEasy('import') : show('import')), easy && '用紙を出す・名前を付けて残す', () => openEasy('paper')];
-    else if (saved.seen === sig) step = [easy ? 3 : 2, '報告文を確かめて、本部に渡します', '報告文を見る', () => (easy ? openEasy('report') : openStats('report'))];
-    else if (easy && saved.checked !== sig) step = [1, '避難所がそろっているか、書きもれがないかを見ます', '確かめる', () => openEasy('list'), '記録を追加する', () => openEasy('import')];
-    else step = [easy ? 2 : 1, '人数と、困っている避難所を見ます', '集計を見る', () => (easy ? openEasy('people') : openStats('stats'))];
-    const cloud = okCloud.on(); // つないだ端末では自動で集計まで済むので、手順は出さない
-    const at = step[0];
-    const finished = !cloud && at === names.length;
-    const fill = box => {
-      box.append(button(step[2], step[3], 'hm-main'));
-      if (step[4]) box.append(button(step[4], step[5], 'hm-plain'));
-    };
-    const parts = [el('p', '富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です', 'hm-by'), ...(okCloud.on() ? [okCloud.hqBox(), okCloud.hqSummary(key => (easy ? openEasy(key) : openStats(key === 'report' ? 'report' : 'stats')))] : []), state];
+    const cloud = okCloud.on();
+    const go = key => (easy ? openEasy(key) : openStats(key === 'report' ? 'report' : 'stats'));
+    const parts = [el('p', '富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です', 'hm-by'), cloud ? okCloud.hqBox() : offBox(has), ...(has || cloud ? [okCloud.hqSummary(go)] : []), state];
     const odd = has ? okSum.oddPlaces() : [];
     if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい避難所が${odd.length}か所あります（${odd.slice(0, 5).join('、')}${odd.length > 5 ? 'ほか' : ''}）。`, 'hm-warn'), button('人数を確かめる', () => openEasy('check'), 'hm-plain'));
-    if (finished) {
-      const next = el('div', '', 'hm-next hm-finish');
-      next.append(el('b', '✓ 報告まで終わりました'), el('p', step[1]));
-      fill(next);
-      parts.push(next);
-    }
-    const flow = el('ol', '', 'hm-flow');
-    names.forEach((name, i) => {
-      const optional = i === 4; // 用紙や保存は、いるときだけ
-      const done = i < at && !optional;
-      const li = el('li', '', i === at ? 'hm-next' : done ? 'done' : '');
-      const no = el('span', done ? '✓' : String(i + 1), `hm-no${done ? ' done' : i === at ? ' now' : ''}`);
-      no.setAttribute('aria-hidden', 'true');
-      li.append(no);
-      if (i === at) { li.setAttribute('aria-current', 'step'); li.append(el('span', '次にすること')); }
-      li.append(el('b', name));
-      if (optional) li.append(el('small', '必要なときだけ'));
-      if (i === at) { li.append(el('div', step[1], 'hm-todo')); fill(li); }
-      flow.append(li);
-    });
-
     const mode = el('div', '', 'ez-mode');
     mode.setAttribute('role', 'group');
     mode.setAttribute('aria-label', '見かた');
@@ -242,18 +213,16 @@
       c.disabled = !!needsData && !has;
       grid.append(c);
     };
-    if (has || cloud) card(cloud ? 'ファイルから取り込む' : '記録を追加する', cloud ? 'クラウドで届かなかった分だけ' : '各班のCSVを取り込む', () => (easy ? openEasy('import') : show('import')));
-    if (cloud && easy) card('中身を確かめる', '避難所の数と書きもれ', () => openEasy('list'), true);
-    if (!cloud) card('集計表を見る', '総括表2-3・2-2', () => okHome.table(), true);
+    card('ファイルから取り込む', 'クラウドで届かなかった分だけ', () => (easy ? openEasy('import') : show('import')));
+    if (easy) card('中身を確かめる', '避難所の数と書きもれ', () => openEasy('list'), true);
     card('集計を見る', '人数と、困っている避難所', () => (easy ? openEasy('people') : openStats('stats')), true);
-    if (!cloud) card('本部に報告する', '報告文をコピー・保存', () => (easy ? openEasy('report') : openStats('report')), true);
     card('印刷・PDF・Excel', '総括表2-2、2-3', () => show('print'), true);
     if (importedCsvRecords.length) card('D24Hに写す', '見ながら入力する', () => openD24h());
     card('保存する・開く', '名前を付けて残す', () => show('save'));
     card('表を直す', '手で書き足す・直す', () => hide(true));
     card('練習する', '架空の記録で試す', () => okSum.startPractice());
 
-    body.replaceChildren(...parts, heading(`最初の画面${finished ? '（報告まで終わり）' : ''}`), ...(cloud ? [] : [el('h2', finished ? '終わった手順' : '報告までの流れ'), flow]), el('h2', '見かたを選ぶ'), mode, el('h2', 'ほかにしたいこと'), grid,
+    body.replaceChildren(...parts, heading('最初の画面'), el('h2', '見かたを選ぶ'), mode, el('h2', 'ほかにしたいこと'), grid,
       button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link'), sizeBox);
   }
 

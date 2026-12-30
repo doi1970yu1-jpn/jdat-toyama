@@ -3,7 +3,7 @@
    練習は架空の記録を使う。始めるときに今の内容を控え、終わったら元に戻す */
 (function () {
   const PRACTICE_KEY = 'toyama_plus_saishi_2_2_2_3_practice_v1'; // 「データをすべて消去」で一緒に消える名前にしている
-  const STEPS = ['記録を取り込む', '中身を確かめる', '集計を見る', '本部に報告する', '用紙を出す・残す'];
+  const STEPS = ['記録を取り込む', '中身を確かめる', '集計を見る', '調整本部に伝える報告文', '用紙を出す・残す'];
   const EVALS = { eval_1: '歯科にかかれるか', eval_2: '水と場所', eval_3: '歯みがきの用具', eval_4: '歯みがき・介助', eval_5: '痛み・入れ歯・食事' };
   const PAGES = [
     { s: 0, k: 'import', t: '各班から届いた記録を選びます', help: [['何を選ぶ', '各班が送ってきたCSVファイルです。名前は「JDAT富山_…_災歯2-1まとめ….csv」のようになっています。'], ['迷ったら', '同じファイルを2回選んでも、二重には入りません。いくつでも一度に選べます。']] },
@@ -14,7 +14,7 @@
     { s: 2, k: 'people', t: '人数を見ます', help: [['見かた', '同じ避難所を何度も調べたときは、いちばん新しい記録だけを足しています。']] },
     { s: 2, k: 'items', t: 'どんな困りごとが多いですか？', help: [['見かた', '×は大いに問題がある所、△はやや問題がある所です。数字は避難所の数です。'], ['考えること', '×の多い項目は、県全体で物や人の手配が必要かもしれません。']] },
     { s: 2, k: 'priority', t: '困りごとの多い避難所はどこですか？', help: [['並び方', '×の多い順、次に△の多い順、同じなら人数の多い順です。'], ['気をつけて', '並び順は目安です。どこへ先に行くかは、本部で相談して決めてください。']] },
-    { s: 3, k: 'report', t: '本部への報告文を確かめます', help: [['すること', '集計から自動で作った文です。下の欄で書き直せます。よければコピーか保存をして、本部が決めた方法で渡します。'], ['気をつけて', '個人のLINEでは送らないでください。']] },
+    { s: 3, k: 'report', t: '県などの調整本部に伝える報告文です', help: [['すること', '集計から自動で作った文です。下の欄で書き直せます。報告の担当者が、コピーか保存をして、県や市町村の調整本部などに伝えます。'], ['気をつけて', '個人のLINEでは送らないでください。']] },
     { s: 4, k: 'paper', t: '用紙やD24Hへの転記は必要ですか？', help: [['迷ったら', '本部から頼まれていなければ、このまま「次へ」でかまいません。']] },
     { s: 4, k: 'save', t: '名前を付けて残しますか？', help: [['迷ったら', '今の内容は、この端末に自動で残っています。「第1回」「第2回」と分けて残したいときに使います。']] }
   ];
@@ -26,8 +26,6 @@
   const filled = v => !!String(v || '').trim();
   const isPractice = () => { try { return !!localStorage.getItem(PRACTICE_KEY); } catch (e) { return false; } };
 
-  const cloud = () => okCloud.on() && !isPractice(); // 記録は自動で本部に届いている。「本部に報告する」と書くと、まだ送っていないように見える
-  const stepName = i => (i === 3 && cloud() ? '調整本部に伝える報告文' : STEPS[i]);
   let at = 0;
   let ctx = null; // home.js から受け取る { body, show, readState, writeState, signature, filterBox, chooseCsv, printSheet, editTable, sizeBox, renderHere }
   let report = { key: '', text: '' }; // 書き直した報告文。集計が変わったら作り直す
@@ -334,7 +332,7 @@
       if (report.key !== key) report = { key, text: key };
       const text = el('textarea', '', 'ez-report');
       text.value = report.text;
-      text.setAttribute('aria-label', '本部への報告文');
+      text.setAttribute('aria-label', '調整本部に伝える報告文');
       text.addEventListener('input', () => { report.text = text.value; });
       const look = el('div', '', 'hm-box');
       const ul = el('ul');
@@ -354,7 +352,7 @@
       };
       const done = ctx.readState().reported === ctx.signature();
       parts.push(button('報告文をコピーする', send(copyHqReportText), done ? 'hm-plain' : 'hm-main'), button('ファイルに保存する', send(downloadHqReportTxt), 'hm-plain'));
-      if (done) parts.push(el('div', 'コピーか保存ができました。本部が決めた方法で渡してから、次へ進んでください。', 'ez-ok'));
+      if (done) parts.push(el('div', 'コピーか保存ができました。決まった方法で、調整本部などに伝えてください。', 'ez-ok'));
       return parts;
     },
     paper(st, practice) {
@@ -441,7 +439,7 @@
 
   function stepBar(now) {
     const bar = el('ol', '', 'hm-bar');
-    bar.setAttribute('aria-label', `手順${now + 1}／${STEPS.length}　${stepName(now)}`);
+    bar.setAttribute('aria-label', `手順${now + 1}／${STEPS.length}　${STEPS[now]}`);
     ['取込', '確認', '集計', '報告', '残す'].forEach((t, i) => {
       if (i) { const a = el('li', '→', 'hm-arrow'); a.setAttribute('aria-hidden', 'true'); bar.append(a); }
       const li = el('li', '', i === now ? 'now' : '');
@@ -468,7 +466,7 @@
     bar.value = at + 1;
     bar.setAttribute('aria-label', '進みぐあい');
     const count = el('div', `この手順 ${mine.indexOf(p) + 1}/${mine.length}　全体 ${at + 1}/${PAGES.length}　自動で保存`, 'hm-sub');
-    const title = el('h1', p.k === 'report' && cloud() ? '県などの調整本部に伝える報告文です' : p.t, 'ez-q');
+    const title = el('h1', p.t, 'ez-q');
     title.tabIndex = -1;
     const help = el('div', '', 'ez-help');
     p.help.forEach(([t, v]) => { const d = el('div'); d.append(el('b', t), v); help.append(d); });
@@ -477,13 +475,13 @@
 
     const last = at === PAGES.length - 1;
     const wait = p.k === 'report' && !practice && ctx.readState().reported !== ctx.signature();
-    const forward = button(!st.rowCount ? '取り込むと進めます' : last ? (practice ? '練習を終わる' : '終わり') : wait ? (cloud() ? '次へ →' : 'あとで渡す →') : p.k === 'report' && !practice && !cloud() ? '本部に渡した → 次へ' : '次へ →', next, wait ? 'hm-plain ez-later' : 'hm-main');
+    const forward = button(!st.rowCount ? '取り込むと進めます' : last ? (practice ? '練習を終わる' : '終わり') : '次へ →', next, wait ? 'hm-plain ez-later' : 'hm-main');
     forward.disabled = !st.rowCount;
     const nav = el('div', '', 'ez-nav');
     nav.append(button('← 戻る', () => (at ? go(at - 1) : ctx.show('menu')), 'hm-plain'), forward);
     ctx.body.replaceChildren(...parts, nav);
     document.body.classList.add('ok-easy');
-    ctx.renderHere(stepName(p.s), practice ? '練習中（架空の記録）' : '', stepBar(p.s));
+    ctx.renderHere(STEPS[p.s], practice ? '練習中（架空の記録）' : '', stepBar(p.s));
     if (moved === true) {
       ctx.body.parentElement.scrollTop = 0;
       title.focus({ preventScroll: true });

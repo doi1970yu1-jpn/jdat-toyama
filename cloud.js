@@ -4,6 +4,7 @@
    評価の付け方・数え方・用紙は、元のツールの機能をそのまま使う */
 (function () {
   const HQ = 'AKfycbwri7aQzz39EOTx76ceIT4qq0mgZ3a_KdIhtX1kBjwkpHiUFdNVTcTfWqPutSmpvwXJdw'; // 試験用のつなぎ先。パスワードと受付の停止は、つなぎ先の表で変える
+  const TRIAL = '8020'; // 試験中だけ、パスワードの欄に入れておく番号。本番の前に '' にする（使い方のページの番号も消す）
   const CONN = 'toyama_plus_conn_v1';
   const OUT = 'toyama_plus_saishi_2_1_outbox_v1'; // まだ届いていない記録。「すべて消す」で一緒に消える名前にしている
   const SENT = 'toyama_plus_saishi_2_1_sent_v1';
@@ -311,7 +312,11 @@
       }
       go.disabled = false;
     };
-    d.append(el('p', 'パスワードを入れると、書いた記録が自動で本部に届き、総括表に入ります。パスワードを入れるのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'), ...(left ? [el('p', `⚠️ この端末にある、書き終わった記録${left}件も、つなぐと自動で本部に届きます。本物の氏名や電話番号が入っていないか、先に「書いた記録」で確かめてください。`, 'ok-left')] : []), f);
+    const trial = TRIAL && !conn().bad;
+    if (trial) i.value = TRIAL;
+    d.append(...(trial ? [el('p', `今は ${TRIAL} でつながります`, 'ok-trial'), el('p', '試験中の番号です。もう入れてあるので、「つなぐ」を押すだけです。')] : []),
+      ...(left ? [el('p', `⚠️ この端末にある、書き終わった記録${left}件も、つなぐと自動で本部に届きます。本物の氏名や電話番号が入っていないか、先に「書いた記録」で確かめてください。`, 'ok-left')] : []), f,
+      el('p', 'つなぐと、書いた記録が自動で本部に届き、総括表に入ります。つなぐのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'));
     return d;
   }
 
@@ -320,7 +325,7 @@
     const at = document.getElementById('cloud-top');
     if (!at) return;
     const tab = document.getElementById('cloud-tab');
-    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : on() && (waiting() || unsent()) ? `まだ送っていない記録 ${waiting() || unsent()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
+    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : on() && (waiting() || unsent()) ? `まだ送っていない記録 ${waiting() || unsent()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : TRIAL ? `今は ${TRIAL} でつながります` : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
     if (open !== undefined) at.hidden = !open;
     if (on() && (conn().bad || waiting() || unsent())) at.hidden = false; // 送れていないものがあるときは、開いて見せる
     tab.onclick = () => { at.hidden = !at.hidden; face(); };
@@ -343,6 +348,8 @@
     .ok-cloud.wait { border-color: #b45309; background: #fffbeb; }
     #cloud-top button, .ok-join button, .ok-join input { font: inherit; box-sizing: border-box; min-height: 48px; margin-top: 6px; padding: 6px 12px; border: 2px solid #334155; border-radius: 10px; background: #ffffff; color: #0f172a; }
     .ok-join input { display: block; width: 100%; font-size: 22px; }
+    #cloud-top .ok-join form button, .ok-join form button { display: block; width: 100%; min-height: 56px; border-color: #0369a1; background: #0369a1; color: #ffffff; font-size: 20px; font-weight: 700; }
+    .ok-join .ok-trial { font-size: 20px; font-weight: 700; }
     .ok-join { margin: 14px 0; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #ffffff; }
     .ok-cloud a { display: inline-block; padding: 8px 0; font-weight: 700; color: #075985; }
     #cloud-top .ok-cloud button { display: block; }
