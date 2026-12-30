@@ -1,7 +1,7 @@
-/* 最初の設定：使う避難所を決め、QRコードで配る。配られた方は、QRコードを読んで「この設定を使う」を押す。
-   決めた内容はこの端末の中とQRコードの中だけに入り、どこにも送らない */
+/* 本部の準備：使う避難所を決めて本部の表（クラウド）に登録し、アプリのQRコードを各班に配る。
+   各班の端末には、パスワードでつないだときに、登録した避難所が自動で入る（cloud.js）。登録できるのは、報告の担当者だけ */
 (function () {
-  const DRAFT = 'toyama_plus_area_draft_v1';
+  const DRAFT = 'toyama_plus_area_draft_v2';
   const D = window.JDAT_SHELTERS || { munis: [], rows: [] };
   const MUNIS = [...D.munis, '舟橋村']; // 舟橋村は、国土地理院の一覧にまだない
   okArea.editing = true; // 前の設定で手で加えた名前を「一覧にある」と数えない
@@ -11,123 +11,48 @@
   const norm = v => String(v || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
   const ua = navigator.userAgent;
   const iPhone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const asApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  const inLine = /\bLine\//.test(ua);
-
-  /* 作りかけの設定。閉じても残る。ask は、名簿と合わず、どうするか決めていない名前 */
-  let draft = { name: '', list: [], ask: [] };
+  /* 作りかけ。登録するまで、この端末に残る。ask は、名簿と合わず、どうするか決めていない名前。saved は、今登録されている避難所 */
+  let draft = { list: [], ask: [], touched: false };
+  let saved = [];
   try { const d = JSON.parse(localStorage.getItem(DRAFT)); if (d && Array.isArray(d.list) && Array.isArray(d.ask)) draft = d; } catch (e) { /* 初めから作る */ }
   const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch (e) { /* 残せなくても、開いている間は使える */ } };
   const rows = D.rows.map(r => ({ name: r[1], muni: D.munis[r[0]], at: r[2], key: norm(r[1]), search: norm(D.munis[r[0]] + r[1] + r[2]) }));
   const inList = x => draft.list.some(y => okArea.same(x, y));
   const add = (...xs) => { draft.list = okArea.unique([...draft.list, ...xs]); };
-  const title = a => a.name || '名前なし';
   const muniSelect = (label, blank) => {
     const s = el('select');
     s.setAttribute('aria-label', label);
     s.append(new Option(blank, ''), ...MUNIS.map(m => new Option(m, m)));
     return s;
   };
-  const places = list => {
-    const ul = el('ul', '', 'pl');
-    list.forEach(([n, m]) => { const li = el('li', n); li.append(el('small', `　${m}`)); ul.append(li); });
-    return ul;
-  };
 
-  /* ===== 今の設定 ===== */
-  function renderNow() {
-    const a = okArea.get();
-    const box = $('now');
-    box.replaceChildren(el('h2', 'この端末の、今の設定'));
-    if (!a) { box.append(el('p', 'まだ設定していません。避難所を選ぶ画面には、県内すべての避難所が出ます。')); return; }
-    box.append(el('p', `✓ ${title(a)}（${a.list.length}か所）`, 'ok'), el('p', '避難所を選ぶ画面には、この避難所だけが出ます。'));
-    const d = el('details');
-    d.append(el('summary', '入っている避難所を見る'), places(a.list));
-    box.append(d, button('設定をやめて、県内すべてに戻す', () => { if (confirm('この端末の設定をやめて、県内すべての避難所を出しますか？\n書いた記録は消えません。')) { okArea.clear(); renderNow(); } }, 'sub'));
+  /* ===== 入口：本部とつなぎ、報告の担当者のパスワードを入れた端末だけで使う ===== */
+  function gate() {
+    const ready = okCloud.on() && okCloud.boss();
+    $('gate').hidden = ready;
+    $('edit').hidden = !ready;
+    if (!ready) { $('gate-in').replaceChildren(okCloud.on() ? okCloud.bossJoin(gate) : okCloud.join(gate)); return; }
+    load();
   }
+  const key = list => list.map(x => `${norm(x[1])}|${norm(x[0])}`).sort().join('\n');
 
-  /* ===== 受け取る ===== */
-  function receive(s) {
-    let a;
-    const box = $('got');
-    box.hidden = false;
-    try { a = okArea.decode(s); } catch (e) { box.replaceChildren(el('h2', '⚠️ 設定を読めませんでした'), el('p', e.message)); box.scrollIntoView({ block: 'start' }); return; }
-    document.body.classList.add('getting');
-    const old = okArea.get();
-    const d = el('details');
-    d.open = a.list.length <= 12;
-    d.append(el('summary', '入っている避難所を見る'), places(a.list));
-    box.replaceChildren(el('h2', '📩 設定が届きました'), el('p', `${title(a)}（${a.list.length}か所）`, 'big'), d);
-    if (a.missing) box.append(el('p', '⚠️ この端末の避難所の一覧が古いため、見つからない避難所があります。電波のある所で、このページを開き直してください。', 'warn'));
-    if (old) box.append(el('p', `今の設定「${title(old)}」（${old.list.length}か所）は、入れ替わります。書いた記録は消えません。`));
-    if (inLine) box.append(el('p', '⚠️ LINEの中で開いています。いつも使っているSafariやChromeで開き直してから、押してください。ここで押しても、いつもの画面には入りません。', 'warn'));
-    box.append(button('この設定を使う', () => {
-      if (!okArea.set(a)) { box.append(el('p', 'この端末に保存できませんでした。', 'warn')); return; }
-      box.replaceChildren(el('h2', '✓ 設定しました'), el('p', `${title(a)}（${a.list.length}か所）`, 'big'), el('p', '避難所を選ぶ画面に、この避難所だけが出ます。'));
-      if (iPhone && !asApp) box.append(el('p', '⚠️ iPhoneで、ホーム画面のアイコンから使う方へ：アイコンで開いた方には、まだ入っていません。アイコンから開き、「最初の設定」の「設定のQRコードを読む」で、もう一度QRコードを読んでください。', 'warn'));
-      const go = el('a', 'アセスメント入力を開く', 'go');
-      go.href = '../nyuryoku/';
-      box.append(go, el('p', '本部とまだつないでいない方は、トップページの「📡 本部とつなぐ」でパスワードを入れてください。パスワードは、この設定には入っていません。'), button('設定のページを見る', done, 'sub'));
-      box.scrollIntoView({ block: 'start' });
-    }, 'main'), button('やめる', done, 'sub'));
-    box.scrollIntoView({ block: 'start' });
-  }
-  function done() {
-    $('got').hidden = true;
-    document.body.classList.remove('getting');
-    renderNow();
-    scrollTo(0, 0);
-  }
-  const partOf = v => (String(v).match(/#s=([\w.-]+)/) || [])[1];
-  function fromHash() {
-    const s = partOf(location.hash);
-    if (!s) return;
-    try { history.replaceState(null, '', location.pathname); } catch (e) { /* 残っても動作に影響しない */ }
-    receive(s);
-  }
-
-  /* 写真からQRコードを読む。大きさを変えて何度か試す */
-  async function readPhoto(file) {
-    const url = URL.createObjectURL(file);
+  /* 今登録されている避難所を読む。作りかけがなければ、それを直すところから始める */
+  let usable = false;
+  async function load() {
+    usable = false;
+    changed(true);
+    $('now').textContent = '確かめています…';
     try {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      for (const size of [1000, 1600, 600, 2400]) {
-        const k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.naturalWidth * k);
-        c.height = Math.round(img.naturalHeight * k);
-        const g = c.getContext('2d', { willReadFrequently: true });
-        g.fillStyle = '#fff';
-        g.fillRect(0, 0, c.width, c.height);
-        g.drawImage(img, 0, 0, c.width, c.height);
-        const hit = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
-        if (hit && hit.data) return hit.data;
-        if (k === 1) break;
-      }
-    } finally { URL.revokeObjectURL(url); }
-    return '';
+      const r = await okCloud.call({ do: 'check' });
+      if (!Array.isArray(r.area)) { $('now').textContent = '⚠️ まだ登録できません。本部の表（Google）のプログラムを、新しいものに替えてください。'; return; }
+      usable = true;
+      saved = r.area;
+      if (!draft.touched) draft = { list: [...saved], ask: [], touched: false };
+    } catch (e) { $('now').textContent = `⚠️ ${e.message}。電波のある所で、開き直してください。`; }
+    changed(true);
   }
-  $('photo').onchange = async e => {
-    const file = e.target.files[0];
-    const msg = $('photo-msg');
-    e.target.value = '';
-    if (!file) return;
-    msg.textContent = '読んでいます…';
-    let s = '';
-    try { s = await readPhoto(file); } catch (x) { /* 下で知らせる */ }
-    const part = partOf(s);
-    msg.textContent = part ? '' : s ? 'このツールの設定のQRコードではありません。' : 'QRコードを読めませんでした。明るい所で、QRコードが画面いっぱいに入るように、まっすぐ撮ってください。';
-    if (part) receive(part);
-  };
-  $('paste-go').onclick = () => {
-    const part = partOf($('paste').value);
-    $('photo-msg').textContent = part ? '' : '設定のリンクではありません。リンクの最後まで、全部貼ってください。';
-    if (part) { $('paste').value = ''; receive(part); }
-  };
 
-  /* ===== 作る：1. 名前を貼って、名簿と照らし合わせる ===== */
+  /* ===== 名前を貼って、名簿と照らし合わせる ===== */
   const bulkMuni = muniSelect('貼った避難所の市町村', '市町村も一緒に書いてある・分からない');
   $('bulk-muni').append(bulkMuni);
 
@@ -202,7 +127,7 @@
     });
   }
 
-  /* ===== 作る：1. 一覧から選ぶ ===== */
+  /* ===== 一覧から選ぶ ===== */
   const pickMuni = muniSelect('市町村', '市町村を選ぶ');
   $('pick-muni').append(pickMuni);
   let shown = [];
@@ -228,13 +153,14 @@
   $('pick-word').oninput = renderPick;
   $('pick-all').onclick = () => { add(...shown.map(r => [r.name, r.muni])); changed(); };
 
-  /* ===== 作る：2. 決めた避難所 ===== */
+  /* ===== 決めた避難所 ===== */
   let listOpen = null;
   function renderList() {
     const box = $('list');
     const n = draft.list.length;
     $('list-n').textContent = n ? `${n}か所` : 'まだ入っていません';
     $('list-clear').hidden = !n && !draft.ask.length;
+    renderSave();
     box.replaceChildren();
     if (!n) return;
     const d = el('details');
@@ -252,39 +178,49 @@
     });
     box.append(d);
   }
-  $('list-clear').onclick = () => { if (confirm('作りかけの設定を、最初からやり直しますか？')) { draft = { name: '', list: [], ask: [] }; $('name').value = ''; $('bulk-msg').textContent = ''; changed(); } };
-  $('name').value = draft.name;
-  $('name').oninput = () => { draft.name = okArea.text($('name').value, 30); keep(); renderQr(); };
+  $('list-clear').onclick = () => { if (confirm('決めた避難所を、全部外しますか？\n登録を押すまでは、各班には伝わりません。')) { draft.list = []; draft.ask = []; $('bulk-msg').textContent = ''; changed(); } };
 
-  /* ===== 作る：3. QRコード ===== */
-  let link = '';
-  let code = null;
-  function renderQr() {
-    const ready = draft.list.length && !draft.ask.length;
-    $('qr-wait').hidden = !!ready;
-    $('qr-wait').textContent = draft.ask.length ? `上の「確かめる名前」が、あと${draft.ask.length}か所あります。決めると、ここにQRコードが出ます。` : '避難所を入れると、ここにQRコードが出ます。';
-    $('qr').hidden = !ready;
-    if (!ready) { link = ''; return; }
-    link = `${location.origin}${location.pathname.replace(/index\.html$/, '')}#s=${okArea.encode(draft)}`;
-    code = null;
-    if (link.length <= 1500) { code = qrcode(0, 'L'); code.addData(link, 'Byte'); code.make(); }
-    $('qr-pic').innerHTML = code ? code.createSvgTag({ cellSize: 4, margin: 16, scalable: true }) : '';
-    if (code) { const s = $('qr-pic').firstElementChild; s.setAttribute('role', 'img'); s.setAttribute('aria-label', '設定のQRコード'); }
-    $('qr-title').textContent = `${title(draft)}（${draft.list.length}か所）`;
-    $('qr-save').hidden = !code;
-    $('qr-print').hidden = !code;
-    $('qr-note').textContent = !code ? '避難所が多すぎて、QRコードに入りません。避難所を減らすか、下の「リンクをコピー」で送ってください。' : link.length > 700 ? 'QRコードが細かくなっています。大きく印刷するか、読めないときは「リンクをコピー」で送ってください。' : '';
-    $('qr-note').hidden = !$('qr-note').textContent;
-    $('qr-print-list').replaceChildren(places(draft.list));
-    $('qr-msg').textContent = '';
+  /* ===== 登録する ===== */
+  function renderSave() {
+    if (!usable) { $('save').disabled = true; return; }
+    const n = draft.list.length;
+    const differs = key(draft.list) !== key(saved);
+    $('now').textContent = saved.length ? `✓ 今、${saved.length}か所が登録されています` : '今は、何も登録されていません。各班には、県内すべての避難所が出ます。';
+    $('save').disabled = !differs || !!draft.ask.length;
+    $('save').textContent = n || !saved.length ? `この${n}か所を登録する` : '登録をなくして、県内すべてに戻す';
+    if (draft.ask.length) $('save-msg').textContent = `上の「確かめる名前」が、あと${draft.ask.length}か所あります。決めると登録できます。`;
+    else if (differs) $('save-msg').textContent = '⚠️ まだ登録していません。下のボタンを押してください。';
+    else if (!$('save-msg').textContent.startsWith('✓')) $('save-msg').textContent = '';
   }
-  $('qr-use').onclick = () => { $('qr-msg').textContent = okArea.set({ name: draft.name, list: draft.list }) ? '✓ この端末にも入れました。' : '保存できませんでした。'; renderNow(); };
+  $('save').onclick = async () => {
+    const list = draft.list;
+    $('save').disabled = true;
+    $('save-msg').textContent = '登録しています…';
+    let error = '';
+    try {
+      const r = await okCloud.saveArea(list);
+      saved = r.area;
+      draft.touched = false;
+    } catch (e) { error = e.message; }
+    if (/担当者用/.test(error)) { okCloud.bossOut(); gate(); return; } // 担当者用の番号が変わったので、入れ直してもらう
+    changed(true);
+    $('save-msg').textContent = error ? `⚠️ 登録できませんでした（${error}）。もう一度押してください。` : saved.length ? `✓ ${saved.length}か所を登録しました。つないだ端末に、自動で入ります。` : '✓ 登録をなくしました。県内すべての避難所が出ます。';
+  };
+
+  /* ===== 各班に配る：アプリのQRコード。中身は、いつも同じリンク（開くと、パスワードの欄が出る） ===== */
+  const link = `${new URL('../', location.href).href.replace(/[?#].*$/, '')}#join`;
+  const code = qrcode(0, 'M');
+  code.addData(link, 'Byte');
+  code.make();
+  $('qr-pic').innerHTML = code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+  $('qr-pic').firstElementChild.setAttribute('role', 'img');
+  $('qr-pic').firstElementChild.setAttribute('aria-label', 'アプリのQRコード');
   $('qr-print').onclick = () => print();
   $('qr-copy').onclick = async () => {
     try { await navigator.clipboard.writeText(link); $('qr-msg').textContent = '✓ コピーしました。LINEやメールに貼って送れます。'; } catch (e) { $('qr-msg').textContent = 'コピーできませんでした。'; }
   };
   $('qr-share').hidden = !navigator.share;
-  $('qr-share').onclick = () => navigator.share({ title: 'JDAT 最初の設定', text: `JDATの最初の設定です。${title(draft)}（${draft.list.length}か所）`, url: link }).catch(() => {});
+  $('qr-share').onclick = () => navigator.share({ title: 'JDATアプリ', text: 'JDATアプリです。SafariかChromeで開き、接続パスワードを入れてください。', url: link }).catch(() => {});
   $('qr-save').onclick = () => {
     const n = code.getModuleCount();
     const u = Math.max(6, Math.floor(1000 / n));
@@ -296,7 +232,7 @@
     g.fillStyle = '#000';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) g.fillRect((x + 4) * u, (y + 4) * u, u, u);
     c.toBlob(async b => {
-      const file = new File([b], 'JDAT富山_最初の設定QR.png', { type: 'image/png' });
+      const file = new File([b], 'JDAT富山_アプリのQRコード.png', { type: 'image/png' });
       if (iPhone && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return; }
       const a = el('a');
       a.href = URL.createObjectURL(b);
@@ -307,11 +243,13 @@
     });
   };
 
-  function changed() { keep(); renderAsk(); renderPick(); renderList(); renderQr(); }
+  function changed(same) {
+    if (same !== true) { draft.touched = true; $('save-msg').textContent = ''; }
+    keep();
+    renderAsk();
+    renderPick();
+    renderList();
+  }
 
-  renderNow();
-  changed();
-  if (draft.list.length || draft.ask.length) $('make').open = true;
-  addEventListener('hashchange', fromHash);
-  fromHash();
+  gate();
 })();

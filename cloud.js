@@ -45,6 +45,7 @@
       else if (error === WRONG && !now.bad) write(CONN, { ...now, bad: 1 });
     }
     if (error) throw new Error(error);
+    if (window.okArea && Array.isArray(r.area)) okArea.set(r.area); // 本部が決めた避難所
     return r;
   }
 
@@ -268,8 +269,10 @@
 
   const paintHq = () => document.querySelectorAll('.ok-hq').forEach(n => n.replaceWith(hqBox()));
 
+  const saveArea = list => call({ do: 'area', boss: read(BOSS, {}).code, list }); // 使う避難所を登録する（本部の準備のページ）
+
   window.okCloud = {
-    boss, bossJoin, bossOut, on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
+    saveArea, boss, bossJoin, bossOut, on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
     hide(id) { if (String(id).startsWith('cloud_')) write(HIDE, [...new Set([...read(HIDE, []), id.slice(6)])]); },
     hidden: () => read(HIDE, []).length,
     unhide() { write(HIDE, []); return pull(); }
@@ -329,7 +332,7 @@
     const left = unsent();
     d.append(...head,
       ...(left ? [el('p', `⚠️ この端末にある、書き終わった記録${left}件も、つなぐと自動で本部に届きます。本物の氏名や電話番号が入っていないか、先に「書いた記録」で確かめてください。`, 'ok-left')] : []), f,
-      el('p', 'つなぐと、書いた記録が自動で本部に届き、総括表に入ります。つなぐのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'));
+      el('p', 'つなぐと、本部が決めた避難所が自動で入ります。書いた記録も自動で本部に届き、総括表に入ります。つなぐのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'));
     return d;
   }
 
@@ -353,6 +356,8 @@
     return d;
   }
 
+  const places = () => { const a = window.okArea && okArea.get(); return a ? a.list.length : 0; };
+
   /* トップページ：つなぐ前は小さな1行、つないだ後は印を出す */
   function top(open) {
     const at = document.getElementById('cloud-top');
@@ -368,8 +373,8 @@
       const state = conn().wait || waiting() || busy;
       const left = !state && unsent(); // つなぐ前に書いた記録など。送る形にできるのは入力の画面だけなので、そちらを開く
       if (state || left) b.classList.add('wait');
-      b.append(...(state ? box().childNodes : left ? [el('b', `📡 まだ本部に届いていない記録が${left}件あります`), button('今すぐ送る', () => { location.href = 'nyuryoku/?open=send'; })] : [el('b', '✓ 本部とつながっています')]), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
-        button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } top(); }));
+      b.append(...(state ? box().childNodes : left ? [el('b', `📡 まだ本部に届いていない記録が${left}件あります`), button('今すぐ送る', () => { location.href = 'nyuryoku/?open=send'; })] : [el('b', '✓ 本部とつながっています')]), ...(places() ? [el('div', `🏠 本部が決めた避難所${places()}か所が入っています。`)] : []), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
+        button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } if (window.okArea) okArea.clear(); top(); }));
       at.replaceChildren(b);
       return;
     }
@@ -403,8 +408,17 @@
   const hq = /\/soukatsu\//.test(location.pathname);
   const input = /\/nyuryoku\//.test(location.pathname);
   top(invited);
+  /* 開いたときと、その後5分ごとに、本部が決めた避難所が変わっていないか確かめる */
+  let areaLook = 0;
+  function lookArea() {
+    if (!window.okArea || conn().bad || Date.now() - areaLook < 300000) return;
+    areaLook = Date.now();
+    const old = places();
+    call({ do: 'check' }).then(() => { if (places() !== old) paint(); }, () => { areaLook = conn().bad ? areaLook : Date.now() - 240000; });
+  }
   const tick = () => {
     if (document.hidden || !on()) return;
+    if (!conn().wait) lookArea();
     if (hq) { pull(); return; }
     if (conn().bad || !(input || document.getElementById('cloud-top'))) return;
     if (waiting()) flush();
