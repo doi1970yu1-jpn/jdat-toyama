@@ -31,8 +31,8 @@
 
   /* ファイルの中身ごとの注意書き。backup は控えなので渡し先を出さない */
   const TYPES = {
-    full: { red: true, text: 'このファイルには氏名・連絡先が入っています。渡し先を確かめてから渡してください。' },
-    safe: { text: '氏名・連絡先の欄は空にしてあります。特記事項などの文章はそのまま入っているので、確かめてから渡してください。' },
+    full: { last: true, red: true, text: 'このファイルには氏名・連絡先が入っています。渡し先を確かめてから渡してください。' },
+    safe: { last: true, text: '氏名・連絡先の欄は空にしてあります。特記事項などの文章はそのまま入っているので、確かめてから渡してください。' },
     handover: { red: true, password: true, text: 'このファイルには氏名・連絡先が入っています（暗号化しています）。' },
     summary: { text: '作成者の氏名（記入した場合）と、特記事項などの文章が入っています。確かめてから渡してください。' },
     backup: { red: true, backup: true, text: '控え用のファイルです。氏名・連絡先が入っていて、暗号化していません。ほかの人に渡すときは「シート管理」の申し送りファイルを使ってください。' },
@@ -95,7 +95,7 @@
       if (kept && kept.name === fileName) file = new File([kept.blob], fileName, { type: kept.blob.type.split(';')[0] });
       if (!file || !navigator.canShare || !navigator.canShare({ files: [file] })) file = null;
     } catch (e) { file = null; }
-    li.append(el('strong', file ? '渡す（メールなどを選べます）' : '渡す'));
+    li.append(el('strong', file ? '渡す（メールなどを選べます）' : '渡す'), el('div', '電波があるとき：メールなど。電波がないとき：AirDropやUSBメモリなどで直接。', 'h-hint'));
     if (!file) {
       li.append(el('div', `${where}メールなどに付けて渡してください。`));
       return li;
@@ -204,7 +204,8 @@
       close.addEventListener('click', () => dlg.close());
       row.append(close);
 
-      dlg.replaceChildren(title, el('p', info.text, info.red ? 'h-warn red' : 'h-warn'), list, row);
+      const cloud = info.last && window.okCloud && okCloud.on() ? [el('p', 'つながるのを待てるなら、渡さなくても自動で本部に届きます。', 'h-hint')] : [];
+      dlg.replaceChildren(title, ...cloud, el('p', info.text, info.red ? 'h-warn red' : 'h-warn'), list, row);
       if (!dlg.open) dlg.showModal();
       dlg.scrollTop = 0;
     } catch (e) {

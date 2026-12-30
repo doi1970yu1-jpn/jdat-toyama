@@ -261,7 +261,7 @@
   const paintHq = () => document.querySelectorAll('.ok-hq').forEach(n => n.replaceWith(hqBox()));
 
   window.okCloud = {
-    on, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
+    on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
     hide(id) { if (String(id).startsWith('cloud_')) write(HIDE, [...new Set([...read(HIDE, []), id.slice(6)])]); },
     hidden: () => read(HIDE, []).length,
     unhide() { write(HIDE, []); return pull(); }
@@ -274,26 +274,8 @@
     return read(SHEETS, []).filter(s => done.includes(s.id) && !sent[s.id]).length;
   }
 
-  /* トップページ：つなぐ前は小さな1行、つないだ後は印を出す */
-  function top(open) {
-    const at = document.getElementById('cloud-top');
-    if (!at) return;
-    const tab = document.getElementById('cloud-tab');
-    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : on() && (waiting() || unsent()) ? `まだ送っていない記録 ${waiting() || unsent()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
-    if (open !== undefined) at.hidden = !open;
-    if (on() && (conn().bad || waiting() || unsent())) at.hidden = false; // 送れていないものがあるときは、開いて見せる
-    tab.onclick = () => { at.hidden = !at.hidden; face(); };
-    face();
-    if (on() && !conn().bad) {
-      const b = el('div', '', 'ok-cloud');
-      const state = conn().wait || waiting() || busy;
-      const left = !state && unsent(); // つなぐ前に書いた記録など。送る形にできるのは入力の画面だけなので、そちらを開く
-      if (state || left) b.classList.add('wait');
-      b.append(...(state ? box().childNodes : left ? [el('b', `📡 まだ本部に届いていない記録が${left}件あります`), button('今すぐ送る', () => { location.href = 'nyuryoku/?open=send'; })] : [el('b', '✓ 本部とつながっています')]), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
-        button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } top(); }));
-      at.replaceChildren(b);
-      return;
-    }
+  /* パスワードを入れてつなぐ欄。トップページと、入力の「本部に報告する」で使う。done はつないだ後にすること */
+  function join(done) {
     const d = el('div', '', 'ok-join');
     const f = el('form');
     const l = el('label', 'パスワード（番号）');
@@ -317,29 +299,51 @@
       msg.textContent = '確かめています…（電波が弱いと、30秒ほどかかります）';
       try {
         await call({ do: 'check' }, code);
-        if (!write(CONN, { code })) msg.textContent = 'この端末に保存できませんでした';
-        else if (left) { location.href = 'nyuryoku/?open=send'; return; } // 前に書き終えた記録を、送る画面で送る
-        else { top(); flush(); }
+        if (write(CONN, { code })) { done(); return; }
+        msg.textContent = 'この端末に保存できませんでした';
       } catch (x) {
         if (x.message !== 'つながりません') msg.textContent = x.message;
-        else if (write(CONN, { code, wait: 1 })) top(true); // 圏外でも番号を覚えておき、つながったときに確かめる
+        else if (write(CONN, { code, wait: 1 })) { done(); return; } // 圏外でも番号を覚えておき、つながったときに確かめる
         else msg.textContent = 'この端末に保存できませんでした';
       }
       go.disabled = false;
     };
     d.append(el('p', 'パスワードを入れると、書いた記録が自動で本部に届き、総括表に入ります。パスワードを入れるのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'), ...(left ? [el('p', `⚠️ この端末にある、書き終わった記録${left}件も、つなぐと自動で本部に届きます。本物の氏名や電話番号が入っていないか、先に「書いた記録」で確かめてください。`, 'ok-left')] : []), f);
-    at.replaceChildren(d);
+    return d;
+  }
+
+  /* トップページ：つなぐ前は小さな1行、つないだ後は印を出す */
+  function top(open) {
+    const at = document.getElementById('cloud-top');
+    if (!at) return;
+    const tab = document.getElementById('cloud-tab');
+    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : on() && (waiting() || unsent()) ? `まだ送っていない記録 ${waiting() || unsent()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
+    if (open !== undefined) at.hidden = !open;
+    if (on() && (conn().bad || waiting() || unsent())) at.hidden = false; // 送れていないものがあるときは、開いて見せる
+    tab.onclick = () => { at.hidden = !at.hidden; face(); };
+    face();
+    if (on() && !conn().bad) {
+      const b = el('div', '', 'ok-cloud');
+      const state = conn().wait || waiting() || busy;
+      const left = !state && unsent(); // つなぐ前に書いた記録など。送る形にできるのは入力の画面だけなので、そちらを開く
+      if (state || left) b.classList.add('wait');
+      b.append(...(state ? box().childNodes : left ? [el('b', `📡 まだ本部に届いていない記録が${left}件あります`), button('今すぐ送る', () => { location.href = 'nyuryoku/?open=send'; })] : [el('b', '✓ 本部とつながっています')]), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
+        button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } top(); }));
+      at.replaceChildren(b);
+      return;
+    }
+    at.replaceChildren(join(() => { if (unsent() && !conn().wait) location.href = 'nyuryoku/?open=send'; else { top(true); flush(); } })); // 前に書き終えた記録は、送る画面で送る
   }
 
   const css = el('style', `
     .ok-cloud { margin: 10px 0; padding: 10px 12px; border: 2px solid #15803d; border-radius: 10px; background: #f0fdf4; color: #0f172a; line-height: 1.6; }
     .ok-cloud.wait { border-color: #b45309; background: #fffbeb; }
-    #cloud-top button, #cloud-top input { font: inherit; box-sizing: border-box; min-height: 48px; margin-top: 6px; padding: 6px 12px; border: 2px solid #334155; border-radius: 10px; background: #ffffff; color: #0f172a; }
-    #cloud-top input { display: block; width: 100%; font-size: 22px; }
-    #cloud-top .ok-join { margin: 14px 0; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #ffffff; }
+    #cloud-top button, .ok-join button, .ok-join input { font: inherit; box-sizing: border-box; min-height: 48px; margin-top: 6px; padding: 6px 12px; border: 2px solid #334155; border-radius: 10px; background: #ffffff; color: #0f172a; }
+    .ok-join input { display: block; width: 100%; font-size: 22px; }
+    .ok-join { margin: 14px 0; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #ffffff; }
     .ok-cloud a { display: inline-block; padding: 8px 0; font-weight: 700; color: #075985; }
     #cloud-top .ok-cloud button { display: block; }
-    #cloud-top .ok-left { padding: 8px 10px; border-left: 4px solid #b45309; background: #fffbeb; font-weight: 700; }
+    .ok-join .ok-left { padding: 8px 10px; border-left: 4px solid #b45309; background: #fffbeb; font-weight: 700; }
     #cloud-msg { color: #b91c1c; font-weight: 700; }
     .ok-live { margin: 10px 0; padding: 12px; border: 2px solid #475569; border-radius: 10px; background: #ffffff; }
     .ok-nums { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }

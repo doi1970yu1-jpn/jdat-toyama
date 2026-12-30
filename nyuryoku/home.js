@@ -132,6 +132,9 @@
   const forCloud = s => ({ id: s.id, name: fieldsOf(s.state).shelter_name, hash: contentMark(s), cols: buildCsvColumnsFromState(noInformant(s.state)).map(c => [c[0], String(c[1] || '')]) });
   const notSent = () => savedSheets.filter(isDone).filter(s => { const r = okCloud.sentOf(s.id); return !r || r[0] !== contentMark(s); });
   const sendAll = () => { if (!isPractice(collectSheetState())) keepCurrentSheet(); okCloud.put(notSent().map(forCloud)); render(); };
+  /* 「この避難所は終わり」を押した記録で、まだ一度も届いていない分を送る。控えや引き継ぎで取り込んだ記録は送らない */
+  const sendFinished = () => okCloud.put(savedSheets.filter(s => (readState().checked || []).includes(s.id) && !okCloud.sentOf(s.id)).map(forCloud));
+  const byFile = () => { moreOpen.file = true; show('send'); };
   const signature = () => hashOf(savedSheets.map(s => sheetContentKey(s.state)).sort().join('\n'));
 
   const fieldsOf = state => (state && state.fields) || {};
@@ -359,8 +362,8 @@
       return rest ? [4, `まだ本部に届いていない記録が${rest}件あります`, '本部に報告する', sendAll, 'ほかの避難所にも行く', pickPlaces] : [5, '', '次の避難所を選ぶ', pickPlaces];
     }
     const sig = signature();
-    if (saved.sent !== sig || (cur && !activeSheetId)) return [4, '書いた記録を、1つのファイルにまとめます', '報告のファイルを作る', () => show('send'), 'ほかの避難所にも行く', pickPlaces];
-    if (saved.handed !== sig) return [4, `ファイルはできました（${saved.sentAt}）。本部が決めた方法で渡してください`, '本部に渡した', () => { writeState({ handed: sig }); show('menu'); }, 'ファイルをもう一度作る', () => show('send')];
+    if (saved.sent !== sig || (cur && !activeSheetId)) return [4, 'パスワードを入れて本部とつなぐと、自動で届きます', '本部とつないで報告する', () => show('send'), 'ほかの避難所にも行く', pickPlaces];
+    if (saved.handed !== sig) return [4, `ファイルはできました（${saved.sentAt}）。本部が決めた方法で渡してください`, '本部に渡した', () => { writeState({ handed: sig }); show('menu'); }, '本部とつなぐ・ファイルをもう一度作る', () => show('send')];
     return [5, '', '次の避難所を選ぶ', pickPlaces];
   }
 
@@ -476,7 +479,7 @@
     const noCur = !cur && !practice;
     card('避難所を選ぶ', '行く所を決めて書き始める', () => show('places'));
     card('書きもれを確かめる', nameOf(now), () => show('check'), noCur);
-    card('本部に報告する', '集計用のファイルを作る', () => show('send'), none);
+    card('本部に報告する', okCloud.on() ? '届いたか確かめる' : '本部とつないで自動で送る', () => show('send'), none);
     card('印刷・PDF', nameOf(now), () => handlePdfExportClick(), noCur);
     card('D24Hに写す', '見ながら入力する', () => openD24h(), !count && !practice);
     card('次のチームに引き継ぐ', '全部の記録を渡す・受け取る', () => show('handover'));
@@ -542,7 +545,7 @@
     const icon = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     const from = icon ? 'ホーム画面のアイコン' : /\bLine\//i.test(navigator.userAgent) ? 'LINEの中の画面' : 'SafariやChromeなどの画面';
     const box = el('div', '', 'hm-box');
-    box.append(el('b', '保存している場所：この端末の中'), el('div', `「書いた記録」から、いつでも見られます。${okCloud.on() ? '「この避難所は終わり」を押すと、本部にも届きます。' : '本部へは、自動では送られません。'}写真やファイルのアプリには出ません。`));
+    box.append(el('b', '保存している場所：この端末の中'), el('div', `「書いた記録」から、いつでも見られます。${okCloud.on() ? '「この避難所は終わり」を押すと、本部にも届きます。' : '本部とつなぐと、自動で届きます。'}写真やファイルのアプリには出ません。`));
     const d = el('details');
     const list = el('ul');
     [`今は「${from}」から開いています。次も同じ開き方をしてください。開き方を変えると、保存場所が別になり、記録が見えません。`,
@@ -739,10 +742,11 @@
     if (savedSheets.length) {
       parts.push(el('p', '行を押すと、見る・直す・消すが出ます。'), table,
         ...(okCloud.on() && notSent().length ? [...(okCloud.waiting() ? [okCloud.box()] : []), button(`まだの${notSent().length}件を本部に送る`, sendAll, 'hm-main')] : []),
-        el('p', okCloud.on() ? '「本部に届いた」は自動で届いた印、「変更あり」はその後に書き直した印です。書き直したら、もう一度「この避難所は終わり」を押してください。' : '「作成済み」は本部に渡すファイルに入れた印、「変更あり」はその後に書き直した印です。本部に届いたかどうかは、ここでは分かりません。', 'hm-sub'),
+        el('p', okCloud.on() ? '「本部に届いた」は自動で届いた印、「変更あり」はその後に書き直した印です。書き直したら、もう一度「この避難所は終わり」を押してください。' : 'まだ本部とつないでいません。つなぐと、書き終わった記録が自動で届きます。「作成済み」はファイルに入れた印、「変更あり」はその後に書き直した印です。', 'hm-sub'),
         el('p', '同じ避難所に後日また行ったときは「もう一度評価」を押してください。前の記録は残ります。', 'hm-sub'),
-        el('h2', '全部をファイルに書き出す'),
-        button('本部に渡すファイルを作る（CSV）', () => show('send'), 'hm-main'),
+        ...(okCloud.on() ? [] : [button('本部とつないで報告する', () => show('send'), 'hm-main')]),
+        el('h2', 'どうしてもつながらないとき'),
+        button('ファイルで渡す（CSV）', byFile, 'hm-plain'),
         el('h2', '控え'), backupBox());
     } else {
       parts.push(el('p', 'まだありません。避難所のことを書くと、ここに並びます。', 'hm-box'),
@@ -787,7 +791,7 @@
     }
     const done = practice ? button('練習を終わる', endPractice, 'hm-main') : button('この避難所は終わり', () => {
       if (!keepCurrentSheet() || !activeSheetId || !isStored(savedSheets.find(s => s.id === activeSheetId))) {
-        okAsk('この端末に保存できませんでした。記録を消さずに、「本部に報告する」でファイルを作って残してください。', () => show('send'), { title: '⚠️ 保存できていません', yes: 'ファイルを作る', no: 'この画面に戻る' });
+        okAsk('この端末に保存できませんでした。記録を消さずに、「本部に報告する」でファイルを作って残してください。', byFile, { title: '⚠️ 保存できていません', yes: 'ファイルを作る', no: 'この画面に戻る' });
         return;
       }
       moreOpen.rest = false;
@@ -826,26 +830,39 @@
   function renderSend() {
     const now = collectSheetState();
     const half = savedSheets.filter(s => !isDone(s)).length;
-    const how = el('ol');
-    ['下のボタンで、書いた記録を全部まとめたファイル（CSV）を作る', '出てくる「本部への渡し方」のとおりに、本部へ渡す', '最初の画面に戻り、「本部に渡した」を押す'].forEach(t => how.append(el('li', t)));
     const parts = [heading('本部に報告する')];
     if (okCloud.on()) {
       const rest = notSent();
-      parts.push(el('p', '「この避難所は終わり」を押すと、自動で本部に届きます。ここでは、届いたか確かめたり、送り直したりできます。'), okCloud.box());
+      parts.push(el('p', '「この避難所は終わり」を押すと、自動で本部に届きます。電波がないときも、つながったときに自動で届きます。'), okCloud.box());
       if (rest.length) parts.push(el('p', `まだの記録：${rest.map(s => nameOf(s.state)).join('、')}`), button(`まだの${rest.length}件を本部に送る`, sendAll, 'hm-main'));
-      parts.push(el('h2', 'うまく送れないとき'), el('p', 'ファイルを作って、今までどおり渡せます。'));
-    } else parts.push(how);
+    } else {
+      parts.push(el('p', '本部とつなぐと、書いた記録が自動で本部に届きます。電波がない所でも、先にパスワードを入れておけば、つながったときに自動で届きます。'),
+        okCloud.join(() => { sendFinished(); render(); }));
+    }
     const odd = savedSheets.filter(s => okNumbers.ofSheet(s.state).length);
     if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい記録が${odd.length}件あります（${odd.map(s => nameOf(s.state)).join('、')}）。`, 'hm-warn'), button('記録を開いて確かめる', () => show('sheets'), 'hm-plain'));
     if (half) parts.push(el('p', `書きかけの記録が${half}件あります。そのままでも渡せます。`, 'hm-warn'));
-    parts.push(button('ファイルを作る（氏名・連絡先なし）', () => exportAll(true), 'hm-main'),
+    /* 最後の手段：クラウドにつなげないときだけ、ファイルで渡す */
+    const last = el('details', '', 'hm-more hm-last');
+    last.open = !!moreOpen.file;
+    last.addEventListener('toggle', () => { moreOpen.file = last.open; });
+    const how = el('ul');
+    [['電波がない', '本部の人に会って、AirDropやUSBメモリなどで直接渡す（メールは電波がないと送れません）'], ['電波はあるのに、つながらない', 'メールなどに付けて送る']].forEach(([when, what]) => { const li = el('li'); li.append(el('b', `${when}：`), what); how.append(li); });
+    last.append(el('summary', 'どうしてもつながらないとき（ファイルで渡す）'),
+      el('p', '待てるなら、使わなくて大丈夫です。つながったときに自動で届きます。本部が急いでいて、つながるのを待てないときだけ使います。', 'hm-warn'), how,
+      button('ファイルを作る（氏名・連絡先なし）', () => exportAll(true), 'hm-plain'),
       el('p', '特記事項などの文章はそのまま入ります。', 'hm-sub'),
-      button('氏名・連絡先も入れて作る', () => exportAll(false), 'hm-plain'));
+      button('氏名・連絡先も入れて作る', () => exportAll(false), 'hm-plain'),
+      el('p', 'ファイルで渡した記録も、後でつながると自動で届きます。避難所の名前が同じなら、二重には数えません。', 'hm-sub'));
     if (hasAnyInput() && !isPractice(now)) {
-      parts.push(el('h2', '文で送る'), el('p', `「${nameOf(now)}」の内容を文にします。メールなどに貼り付けられます。`),
+      last.append(el('h2', '文で送る'), el('p', `「${nameOf(now)}」の内容を文にします。メールなどに貼り付けられます。`),
         el('p', '記入者の氏名・連絡先と、避難所の連絡先が入ります。', 'hm-warn'),
         button('報告文をコピーする', () => { refreshSummary(false); copySummaryText(); }, 'hm-plain'));
     }
+    const why = el('a', '電波がないときの届け方を、くわしく見る');
+    why.href = '../tsukaikata/#junban';
+    why.className = 'hm-link';
+    parts.push(last, why);
     body.replaceChildren(...parts);
   }
 
@@ -975,8 +992,7 @@
 
   window.addEventListener('load', () => {
     show('menu');
-    // 「この避難所は終わり」を押した記録で、まだ一度も届いていない分は、つないだ端末なら自動で送る。控えや引き継ぎで取り込んだ記録は送らない
-    if (okCloud.on()) okCloud.put(savedSheets.filter(s => (readState().checked || []).includes(s.id) && !okCloud.sentOf(s.id)).map(forCloud));
+    if (okCloud.on()) sendFinished();
     // 「使い方・練習」のページから、練習を直接始める（?open=practice）。トップページからは、保存した記録（?open=records）と、本部へ送る画面（?open=send）を開く
     const url = new URL(location.href);
     const open = url.searchParams.get('open');
