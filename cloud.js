@@ -14,12 +14,15 @@
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const clock = t => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const conn = () => read(CONN, {});
-  const on = () => !!conn().code; // パスワードを入れてつないだ端末か
+  const on = () => !!conn().code; // パスワードを入れた端末か。圏外で入れたときは wait、番号が違ったときは bad の印が付く
+  const SHEETS = 'toyama_plus_saishi_2_1_saved_sheets_v1';
+  const HOME = 'toyama_plus_saishi_2_1_home_v1';
+  const WRONG = 'パスワードが違います';
   const el = (tag, text, className) => { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n; };
   const button = (text, go, className) => { const b = el('button', text, className); b.type = 'button'; b.onclick = go; return b; };
 
   /* Google側の入口ページから来たとき（#u=…）は、パスワードの欄を開いておく */
-  const invited = /^#u=/.test(location.hash);
+  const invited = /^#(u=|join)/.test(location.hash);
   if (invited) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 残っても動作に影響しない */ }
 
   async function call(body, code) {
@@ -31,14 +34,20 @@
       const res = await fetch(`https://script.google.com/macros/s/${HQ}/exec`, { method: 'POST', body: JSON.stringify({ ...body, code: code || c.code }), signal: stop.signal, credentials: 'omit' });
       r = await res.json();
     } catch (e) { throw new Error('つながりません'); } finally { clearTimeout(t); }
-    if (!r || r.error) throw new Error(r && r.error ? r.error.replace('合\u8a00葉', 'パスワード') : '返事を読めません');
+    const error = r && r.error ? r.error.replace('合\u8a00葉', 'パスワード') : r ? '' : '返事を読めません';
+    if (!code && body.do !== 'voice' && conn().code === c.code) { // 覚えておいた番号が合っていたかを残す
+      const now = conn();
+      if (!error && (now.wait || now.bad)) { delete now.wait; delete now.bad; write(CONN, now); }
+      else if (error === WRONG && !now.bad) write(CONN, { ...now, bad: 1 });
+    }
+    if (error) throw new Error(error);
     return r;
   }
 
   /* ===== 入力の側：送る ===== */
   let busy = false;
   let trouble = '';
-  const paint = () => document.querySelectorAll('.ok-cloud').forEach(n => n.replaceWith(box()));
+  const paint = () => { if (document.getElementById('cloud-top')) { if (!document.getElementById('cloud-code')) top(); } else document.querySelectorAll('.ok-cloud').forEach(n => n.replaceWith(box())); };
   const after = () => { paint(); if (window.okHome && okHome.changed) okHome.changed(); };
   const waiting = () => Object.keys(read(OUT, {})).length;
   const sentOf = id => read(SENT, {})[id]; // [中身の目印, 届いた時刻]
@@ -55,9 +64,20 @@
     return flush();
   }
 
-  async function flush() {
+  /* 送る前の見直し：消した記録は送らない。送る準備の後に直した記録は、直した後の内容で送る（作り直せるのは入力の画面だけ） */
+  function ready() {
     const out = read(OUT, {});
-    const ids = Object.keys(out).slice(0, 10);
+    const sheets = new Map(read(SHEETS, []).map(s => [s.id, s]));
+    let changed = false;
+    Object.keys(out).forEach(id => { if (!sheets.has(id)) { delete out[id]; changed = true; } });
+    if (window.okHome && okHome.forCloud) Object.keys(out).forEach(id => { const r = okHome.forCloud(id); if (r && r.name && r.hash !== out[id].hash) { out[id] = { hash: r.hash, at: Date.now(), cols: r.cols }; changed = true; } });
+    if (changed) write(OUT, out);
+    const old = id => !(window.okHome && okHome.forCloud) && Date.parse(sheets.get(id).updatedAt) > out[id].at;
+    return [out, Object.keys(out).filter(id => !old(id)).slice(0, 10)];
+  }
+
+  async function flush() {
+    const [out, ids] = ready();
     if (busy || !ids.length || !on()) { paint(); return; }
     busy = true;
     paint();
@@ -86,12 +106,22 @@
     const b = el('div', '', 'ok-cloud');
     b.setAttribute('role', 'status');
     const last = Object.values(read(SENT, {})).map(v => v[1]).pop();
-    if (busy) {
+    const { wait, bad } = conn();
+    if (bad && !busy) {
+      b.classList.add('wait');
+      b.append(el('b', `⚠️ パスワードが違うため、${n ? `${n}件をまだ送れていません` : 'つながっていません'}`), el('div', '記録は、この端末に残っています。'));
+      const a = el('a', 'パスワードを入れ直す');
+      a.href = '../#join';
+      b.append(a);
+    } else if (wait && !n && !busy) {
+      b.classList.add('wait');
+      b.append(el('b', '📡 電波を待っています'), el('div', 'パスワードは覚えました。このまま書けます。電波のある所でこのアプリを開くと、自動でつながり、書き終わった記録を送ります。'));
+    } else if (busy) {
       b.classList.add('wait');
       b.append(el('b', `📡 本部に送っています…（${n}件）`));
     } else if (n) {
       b.classList.add('wait');
-      b.append(el('b', `📡 まだ本部に届いていない記録が${n}件あります`), el('div', `${trouble ? trouble + '。' : ''}この画面を開いていれば、つながったときに自動で送ります。`), button('今すぐ送る', flush, 'hm-plain'));
+      b.append(el('b', `📡 まだ本部に届いていない記録が${n}件あります`), el('div', `${trouble ? trouble + '。' : ''}電波のある所でこのアプリを開くと、自動で送ります。`), button('今すぐ送る', flush, 'hm-plain'));
     } else if (trouble) {
       b.classList.add('wait');
       b.append(el('b', '⚠️ 送っていない記録があります'), el('div', trouble));
@@ -231,24 +261,40 @@
   const paintHq = () => document.querySelectorAll('.ok-hq').forEach(n => n.replaceWith(hqBox()));
 
   window.okCloud = {
+    takeAll() { // つなぐ前に書き終えた記録も送ると伝えて、つないだとき。1回だけ true
+      const c = conn();
+      if (!c.all) return false;
+      delete c.all;
+      return write(CONN, c);
+    },
     on, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
     hide(id) { if (String(id).startsWith('cloud_')) write(HIDE, [...new Set([...read(HIDE, []), id.slice(6)])]); },
     hidden: () => read(HIDE, []).length,
     unhide() { write(HIDE, []); return pull(); }
   };
 
+  /* 書き終わっていて、まだ一度も本部に届いていない記録の数 */
+  function unsent() {
+    const done = read(HOME, {}).checked || [];
+    const sent = read(SENT, {});
+    return read(SHEETS, []).filter(s => done.includes(s.id) && !sent[s.id]).length;
+  }
+
   /* トップページ：つなぐ前は小さな1行、つないだ後は印を出す */
   function top(open) {
     const at = document.getElementById('cloud-top');
     if (!at) return;
     const tab = document.getElementById('cloud-tab');
-    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on()); };
+    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : waiting() && on() ? `まだ送っていない記録 ${waiting()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
     if (open !== undefined) at.hidden = !open;
+    if (on() && (conn().bad || waiting())) at.hidden = false; // 送れていないものがあるときは、開いて見せる
     tab.onclick = () => { at.hidden = !at.hidden; face(); };
     face();
-    if (on()) {
+    if (on() && !conn().bad) {
       const b = el('div', '', 'ok-cloud');
-      b.append(el('b', '✓ 本部とつながっています'), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
+      const state = conn().wait || waiting() || busy;
+      if (state) b.classList.add('wait');
+      b.append(...(state ? box().childNodes : [el('b', '✓ 本部とつながっています')]), el('div', '「この避難所は終わり」を押すと、記録が本部に届き、総括表に自動で入ります。記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。患者さんの名前などは書かないでください。'),
         button('つなぐのをやめる', () => { try { localStorage.removeItem(CONN); } catch (e) { /* 消せないときはそのまま */ } top(); }));
       at.replaceChildren(b);
       return;
@@ -264,6 +310,8 @@
     const msg = el('div');
     msg.id = 'cloud-msg';
     msg.setAttribute('role', 'alert');
+    if (conn().bad) msg.textContent = 'パスワードが違います。入れ直してください';
+    const left = unsent();
     l.append(i);
     f.append(l, go, msg);
     f.onsubmit = async e => {
@@ -271,14 +319,20 @@
       const code = i.value.normalize('NFKC').trim();
       if (!code) { msg.textContent = 'パスワードを入れてください'; return; }
       go.disabled = true;
-      msg.textContent = '確かめています…';
+      msg.textContent = '確かめています…（電波が弱いと、30秒ほどかかります）';
       try {
         await call({ do: 'check' }, code);
-        if (write(CONN, { code })) top(); else msg.textContent = 'この端末に保存できませんでした';
-      } catch (x) { msg.textContent = x.message; }
+        if (!write(CONN, { code, all: 1 })) msg.textContent = 'この端末に保存できませんでした';
+        else if (left) { location.href = 'nyuryoku/?open=send'; return; } // 前に書き終えた記録を、送る画面で送る
+        else { top(); flush(); }
+      } catch (x) {
+        if (x.message !== 'つながりません') msg.textContent = x.message;
+        else if (write(CONN, { code, all: 1, wait: 1 })) top(true); // 圏外でも番号を覚えておき、つながったときに確かめる
+        else msg.textContent = 'この端末に保存できませんでした';
+      }
       go.disabled = false;
     };
-    d.append(el('p', 'パスワードを入れると、書いた記録が自動で本部に届き、総括表に入ります。パスワードを入れるのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'), f);
+    d.append(el('p', 'パスワードを入れると、書いた記録が自動で本部に届き、総括表に入ります。パスワードを入れるのは、最初の1回だけです。'), el('p', '記入者の氏名・連絡先と、避難所の連絡先も届き、パスワードを知っている人が見られます。試すときは、架空の電話番号でかまいません。'), ...(left ? [el('p', `⚠️ この端末にある、書き終わった記録${left}件も、つなぐと自動で本部に届きます。本物の氏名や電話番号が入っていないか、先に「書いた記録」で確かめてください。`, 'ok-left')] : []), f);
     at.replaceChildren(d);
   }
 
@@ -288,6 +342,8 @@
     #cloud-top button, #cloud-top input { font: inherit; box-sizing: border-box; min-height: 48px; margin-top: 6px; padding: 6px 12px; border: 2px solid #334155; border-radius: 10px; background: #ffffff; color: #0f172a; }
     #cloud-top input { display: block; width: 100%; font-size: 22px; }
     #cloud-top .ok-join { margin: 14px 0; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: #ffffff; }
+    .ok-cloud a { display: inline-block; padding: 8px 0; font-weight: 700; color: #075985; }
+    #cloud-top .ok-left { padding: 8px 10px; border-left: 4px solid #b45309; background: #fffbeb; font-weight: 700; }
     #cloud-msg { color: #b91c1c; font-weight: 700; }
     .ok-live { margin: 10px 0; padding: 12px; border: 2px solid #475569; border-radius: 10px; background: #ffffff; }
     .ok-nums { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -303,7 +359,13 @@
   const hq = /\/soukatsu\//.test(location.pathname);
   const input = /\/nyuryoku\//.test(location.pathname);
   top(invited);
-  const tick = () => { if (document.hidden || !on()) return; if (hq) pull(); else if (input && waiting()) flush(); };
+  const tick = () => {
+    if (document.hidden || !on()) return;
+    if (hq) { pull(); return; }
+    if (conn().bad || !(input || document.getElementById('cloud-top'))) return;
+    if (waiting()) flush();
+    else if (conn().wait) call({ do: 'check' }).then(after, () => { if (conn().bad) after(); });
+  };
   window.addEventListener('load', () => setTimeout(tick, 300));
   window.addEventListener('online', tick);
   document.addEventListener('visibilitychange', tick);

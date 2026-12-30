@@ -14,7 +14,7 @@
     #ok-home .hm-list .hm-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     #ok-home .hm-list li { flex-wrap: wrap; }
     #ok-home .bk { margin: 10px 0; border: 2px solid #475569; border-radius: 10px; background: #ffffff; overflow: hidden; }
-    #ok-home .bk-row { display: grid; grid-template-columns: minmax(0, 1fr) 40px 88px; align-items: center; gap: 6px; padding: 5px 8px; }
+    #ok-home .bk-row { display: grid; grid-template-columns: minmax(0, 1fr) 52px 88px; align-items: center; gap: 6px; padding: 5px 8px; }
     #ok-home .bk-head { background: #0b3a5e; color: #ffffff; font-size: 14px; font-weight: 700; }
     #ok-home .bk details { margin: 0; padding: 0; border: 0; border-top: 1px solid #94a3b8; border-radius: 0; }
     #ok-home .bk summary { min-height: 46px; list-style: none; cursor: pointer; font-size: 15px; }
@@ -906,6 +906,7 @@
 
   /* index.html の元の処理から呼ばれる */
   window.okHome = {
+    forCloud(id) { const s = savedSheets.find(x => x.id === id); return s && forCloud(s); },
     show, hide, changed, edited, restored, authorChanged,
     sent() { // 本部に渡すファイルを作った
       const d = new Date();
@@ -973,12 +974,13 @@
 
   window.addEventListener('load', () => {
     show('menu');
-    // 「使い方・練習」のページから、練習を直接始める（?open=practice）。トップページからは、保存した記録を開く（?open=records）
+    if (okCloud.on() && okCloud.takeAll()) okCloud.put(savedSheets.filter(s => (readState().checked || []).includes(s.id) && !okCloud.sentOf(s.id)).map(forCloud));
+    // 「使い方・練習」のページから、練習を直接始める（?open=practice）。トップページからは、保存した記録（?open=records）と、本部へ送る画面（?open=send）を開く
     const url = new URL(location.href);
     const open = url.searchParams.get('open');
-    if (!['practice', 'records'].includes(open)) return;
+    if (!['practice', 'records', 'send'].includes(open)) return;
     url.searchParams.delete('open'); // 再読み込みのたびに始まらないよう、印を消しておく
     try { history.replaceState(null, '', url); } catch (e) { /* 消せなくても動作に影響しない */ }
-    if (open === 'records') show('sheets'); else practiceStart();
+    if (open === 'records') show('sheets'); else if (open === 'send') show('send'); else practiceStart();
   });
 })();
