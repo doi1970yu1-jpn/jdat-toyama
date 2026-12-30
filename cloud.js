@@ -254,7 +254,10 @@
     people.append(el('summary', '📞 記入者と連絡先を見る'));
     importedCsvRecords.forEach(rec => { const x = who(rec.id); if (x) { x.prepend(el('b', `${rec.shelter_name}　${rec.eval_month}/${rec.eval_day}`)); people.append(x); } });
     if (people.children.length > 1) w.append(people);
-    w.append(button('📋 集計表を見る', () => okHome.table(), 'hm-main'), button('集計をくわしく見る', () => open('people'), 'hm-plain'), button('県などの調整本部に伝える報告文を見る', () => open('report'), 'hm-plain'), button('できあがった総括表を印刷・PDF', () => okHome.show('print'), 'hm-plain'));
+    w.append(button('📋 集計表を見る', () => okHome.table(), 'hm-main'), button('集計をくわしく見る', () => open('people'), 'hm-plain'), button('できあがった総括表を印刷・PDF', () => okHome.show('print'), 'hm-plain'));
+    const only = el('div', '集計の担当者が、全部の班の分をまとめて出します。', 'ok-only');
+    only.append(el('b', '各班の方は、出さなくて大丈夫です。'));
+    w.append(only, button('県などの調整本部に伝える報告文を見る', () => open('report'), 'hm-plain'));
     return w;
   }
 
@@ -352,6 +355,8 @@
     .ok-live details { margin: 8px 0; }
     .ok-live summary { min-height: 32px; font-weight: 700; cursor: pointer; }
     .ok-who { margin: 6px 0; padding: 8px 10px; border-left: 4px solid #0369a1; background: #f1f5f9; overflow-wrap: anywhere; }
+    .ok-only { margin-top: 18px; padding-top: 12px; border-top: 1px solid #94a3b8; }
+    .ok-only b { display: block; }
     .ok-bad { font-weight: 700; color: #b91c1c; }
     .ok-live ul { margin: 4px 0 10px; padding-left: 1.2em; }`);
   document.head.append(css);
