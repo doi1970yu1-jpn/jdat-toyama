@@ -75,18 +75,17 @@
   $('hq-go').onclick = () => move($('hq-url').value.trim());
   $('hq-home').onclick = () => move(okCloud.HOME);
 
-  /* ===== 災害の名前。「令和9年○○災害　富山県（試験）」の形に、県と（試験）を自動で付ける ===== */
+  /* ===== 災害の名前。「令和9年○○災害（試験）」の形に、（試験）を自動で付ける ===== */
   const ALL = Object.keys(window.JDAT_PREFS);
   const bare = v => okArea.text(v, 60).replace(/[（(]試験[）)]$/, '').trim();
   function evName() {
     const name = bare(draft.name);
-    const add = draft.prefs.filter(p => !name.includes(p));
-    return name && `${name}${add.length ? `　${add.join('・')}` : ''}${draft.trial ? '（試験）' : ''}`;
+    return name && `${name}${draft.trial ? '（試験）' : ''}`;
   }
-  /* 登録されている名前から、県と（試験）を外して、書き直せる形に戻す */
+  /* 登録されている名前から、（試験）を外して、書き直せる形に戻す */
   const evParts = r => {
     const prefs = ALL.filter(p => String(r.pref || '').split('、').includes(p));
-    return { name: bare(r.name).replace(new RegExp(`　(?:(?:${ALL.join('|')})・?)+$`), ''), prefs: prefs.length ? prefs : ['富山県'], trial: r.name ? /[（(]試験[）)]$/.test(r.name) : !!okCloud.TRIAL };
+    return { name: bare(r.name), prefs: prefs.length ? prefs : ['富山県'], trial: r.name ? /[（(]試験[）)]$/.test(r.name) : !!okCloud.TRIAL };
   };
   $('ev-pref').append(...ALL.map(p => { const l = el('label'); const i = el('input'); i.type = 'checkbox'; i.value = p; l.append(i, p); return l; }));
   $('ev-name').oninput = () => { draft.name = $('ev-name').value; changed(); };
