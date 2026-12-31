@@ -3222,8 +3222,9 @@
     .ok-cmp-tag.up { background: #dcfce7; color: #166534; }
     .ok-cmp-tag.down { background: #fee2e2; color: #991b1b; }
     .ok-cmp-memo { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f1f5f9; color: #0f172a; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-    #ask-dialog .ok-row { flex-direction: column; }
-    #ask-dialog .ok-row button { flex: none; min-height: 52px; }
+    #ask-dialog .ok-row, #again-dialog .ok-row { flex-direction: column; }
+    #ask-dialog .ok-row button, #again-dialog .ok-row button { flex: none; min-height: 52px; }
+    #again-dialog .ok-row small { display: block; font-size: 14px; font-weight: 400; }
     /* 追加：事前登録（記入者・行く避難所・避難所一覧） */
     .ok-btn { min-height: 44px; padding: 8px 14px; border: 1px solid #0369a1; border-radius: 9px; background: #ffffff; color: #075985; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .ok-btn.main { background: #0369a1; color: #ffffff; }
@@ -7118,7 +7119,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         const del = planDeleteId === it.id;
         return `<div class="ok-item"><div class="ok-item-main"><strong>${escapeHtml(it.name)}</strong><small>${escapeHtml(it.muni)}　${s ? `記入あり（評価 ${n}/5）` : 'まだ'}</small></div>
           <button type="button" class="ok-btn sub" aria-label="${escapeHtml(it.name)}を行く避難所から外す" onclick="removePlan('${id}')">${del ? '本当に外す' : '外す'}</button>
-          <button type="button" class="ok-btn ${s ? '' : 'main'}" onclick="startPlan('${id}')">${s ? '開く' : '開始'}</button></div>`;
+          <button type="button" class="ok-btn ${s ? '' : 'main'}" onclick="okHome.openPlan('${id}')">${s ? '開く' : '開始'}</button></div>`;
       }).join('') : '<div class="ef-hint">回る予定の避難所を先に選んでおくと、現地では「開始」を押すだけで、名前・市町村・日時・記入者が入ります。</div>';
     }
 
@@ -7307,7 +7308,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const top = box.scrollTop;
       renderPick();
       box.scrollTop = top;
-      document.getElementById('pick-msg').textContent = begun ? `「${name}」は書き始めているので、残しました` : `「${name}」を外しました`;
+      document.getElementById('pick-msg').textContent = begun ? `「${name}」は、もう行く避難所に入っています。「決定」を押し、一覧の「開く」から書けます` : `「${name}」を外しました`;
       return true;
     }
 

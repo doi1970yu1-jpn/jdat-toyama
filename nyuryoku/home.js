@@ -345,16 +345,63 @@
     return li;
   }
 
+  /* 前に書いた記録を、間違えて書き換えないための確認。書き終わった記録や、別の日の記録を開くときに聞く。
+     go は、選んだ後に書く画面を出す方法（元と同じ画面の一覧からは、その場で開く） */
+  const evalDay = s => { const f = fieldsOf(s.state); return f.eval_month && f.eval_day ? `${f.eval_month}/${f.eval_day}` : ''; };
+  const today = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const isToday = s => !evalDay(s) || evalDay(s) === today();
+  function writeAnew(s) {
+    const before = activeSheetId;
+    reevaluateSheet(s.id);
+    if (!activeSheetId || activeSheetId === before) return; // 今の記録を残せなかったときは、何も変えない
+    fillAuthor(true);
+    const plan = readPlan();
+    const it = plan.find(x => { const p = planSheet(x); return x.sheetId === s.id || (p && p.id === s.id); });
+    if (it) { it.sheetId = activeSheetId; okWrite(PLAN_KEY, plan); renderPlan(); }
+    showToast(`「${nameOf(s.state)}」を新しく書き始めました。前の記録は残っています`);
+  }
+  function askAgain(s, go = write) {
+    const done = isDone(s);
+    const day = isToday(s) ? '今日' : evalDay(s);
+    const d = el('dialog', '', 'ok-dialog');
+    d.id = 'again-dialog';
+    const title = el('h2', done ? `${day}に書いた記録があります` : `${day}に書きかけた記録があります`);
+    title.id = 'again-title';
+    d.setAttribute('aria-labelledby', 'again-title');
+    const choice = (text, sub, run, className) => {
+      const b = button(text, () => { d.close(); if (run) go(run); }, className);
+      if (sub) b.append(el('small', sub));
+      return b;
+    };
+    const row = el('div', '', 'ok-row');
+    row.append(
+      choice('新しく評価を書く', `${day}の記録は、そのまま残ります`, () => writeAnew(s), 'main'),
+      choice(done ? '前の記録を直す' : '続きを書く', done ? `${day}の内容が書き換わります。間違いを直すときだけ` : `${day}の評価として書きます`, () => switchToSheet(s.id)),
+      choice('やめる'));
+    d.append(title, el('p', `「${nameOf(s.state)}」をどうしますか？`), row);
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d);
+    d.showModal();
+  }
+  /* 「行く避難所」から開く。まだなら書き始め、今日の途中の記録なら続きを開く */
+  function openPlan(id, go = run => run()) {
+    const it = readPlan().find(x => x.id === id);
+    const s = it && planSheet(it);
+    if (s && (isDone(s) || !isToday(s))) askAgain(s, go); else go(() => startPlan(id));
+  }
+  /* 「直す」。別の日の記録のときだけ聞く */
+  const editSheet = s => (isToday(s) ? write(() => switchToSheet(s.id)) : askAgain(s));
+
   /* 今どの手順か。[手順の番号（0〜4、全部済んだら5）, すること, ボタン, 押したとき, 小さいボタン, 押したとき] */
   function nextStep(cur, saved, plan) {
     const active = savedSheets.find(s => s.id === activeSheetId);
     if (cur && !(active && isDone(active))) {
       return finished(cur) ? [3, `「${nameOf(cur)}」に書きもれがないか見る`, '確かめる', () => show('check'), 'まだ書く', () => write()]
-        : [2, `「${nameOf(cur)}」の続きを書く（評価 ${rated(cur)}/5まで済み）`, '続きを書く', () => write()];
+        : [2, `「${nameOf(cur)}」の続きを書く（評価 ${rated(cur)}/5まで済み）`, '続きを書く', () => (active && !isToday(active) ? askAgain(active) : write())];
     }
     if (!readAuthors().current && !saved.skipAuthor) return [0, '氏名・所属などを入れておくと、毎回書かずに済みます', '記入者を登録する', () => openAuthorDialog(), 'あとで登録する', () => { writeState({ skipAuthor: true }); render(); }];
     const half = plan.find(it => { const s = planSheet(it); return s && !isDone(s); });
-    if (half) return [2, `「${half.name}」の続きを書く`, '続きを書く', () => write(() => startPlan(half.id))];
+    if (half) return [2, `「${half.name}」の続きを書く`, '続きを書く', () => openPlan(half.id, write)];
     const todo = plan.find(it => !planSheet(it));
     if (todo) return [2, `「${todo.name}」に着いたら押す`, '書き始める', () => write(() => startPlan(todo.id))];
     if (!savedSheets.length && !cur) return [1, 'きょう行く所を、一覧から選びます', '避難所を選ぶ', pickPlaces];
@@ -507,7 +554,7 @@
     const first = plan.find(it => { const s = planSheet(it); return s && !isDone(s); }) || plan.find(it => !planSheet(it));
     plan.forEach(it => {
       const s = planSheet(it);
-      const go = button(s ? '開く' : '書き始める', () => write(() => startPlan(it.id)), it === first ? 'hm-look' : '');
+      const go = button(s ? '開く' : '書き始める', () => openPlan(it.id, write), it === first ? 'hm-look' : '');
       const del = button('外す', () => okAsk(`「${it.name}」を、行く避難所から外します。書いた記録は残ります。`, () => {
         if (okWrite(PLAN_KEY, readPlan().filter(x => x.id !== it.id))) renderPlan();
         render();
@@ -706,7 +753,7 @@
       if (mark) list.append(el('dt', '評価'), el('dd', `${mark}　${meaning || 'まだ付いていません'}`, meaning ? 'mark' : 'none'));
       parts.push(list);
     });
-    parts.push(button('直す', () => write(() => switchToSheet(s.id)), 'hm-main'),
+    parts.push(button('直す', () => editSheet(s), 'hm-main'),
       button('用紙の形で見る・印刷・PDF', () => { if (isPractice(collectSheetState())) clearAllFields(); switchToSheet(s.id); handlePdfExportClick(); }, 'hm-plain'),
       button('書いた記録の一覧へ', () => show('sheets'), 'hm-plain'));
     body.replaceChildren(...parts);
@@ -731,8 +778,7 @@
       const list = el('ul', '', 'hm-list');
       list.append(row('', `${f.municipality || '市町村が未記入'}　${progress(s)}　保存 ${savedTime(s)}　${okCloud.on() && okCloud.otherOf(s.id) ? `「${okCloud.otherOf(s.id)}」の記録です。今の本部には送りません` : okCloud.on() ? (filed ? `本部に届いた時刻 ${filed[1]}` : '本部には、まだ届いていません') : filed ? `渡すファイルを作成 ${filed[1]}` : '渡すファイルは、まだ作っていません'}`, [
         button('消す', () => okAsk(`「${nameOf(s.state)}」の記録を消します。元には戻せません。`, () => { confirmDeleteSheet(s.id); render(); }), 'hm-gray'),
-        button('もう一度評価', () => write(() => { reevaluateSheet(s.id); fillAuthor(true); }), 'hm-gray'),
-        button('直す', () => write(() => switchToSheet(s.id)), 'hm-gray'),
+        button('直す', () => editSheet(s), 'hm-gray'),
         ...(okCloud.on() && okCloud.otherOf(s.id) && !filed ? [button('今の災害の記録にする', () => okAsk(`「${nameOf(s.state)}」を、今つないでいる災害の記録にします。書き終わっていれば、本部に送ります。`, () => { okCloud.adopt(s.id); sendFinished(); render(); }, { title: '今の災害の記録にしますか？', yes: 'はい', no: 'やめる' }), 'hm-gray')] : []),
         button('この記録を見る', () => view(s.id), 'hm-look')
       ]));
@@ -745,7 +791,7 @@
       parts.push(el('p', '行を押すと、見る・直す・消すが出ます。'), table,
         ...(okCloud.on() && notSent().length ? [...(okCloud.waiting() ? [okCloud.box()] : []), button(`まだの${notSent().length}件を本部に送る`, sendAll, 'hm-main')] : []),
         el('p', okCloud.on() ? '「本部に届いた」は自動で届いた印、「変更あり」はその後に書き直した印です。書き直したら、もう一度「この避難所は終わり」を押してください。' : 'まだ本部とつないでいません。つなぐと、書き終わった記録が自動で届きます。「作成済み」はファイルに入れた印、「変更あり」はその後に書き直した印です。', 'hm-sub'),
-        el('p', '同じ避難所に後日また行ったときは「もう一度評価」を押してください。前の記録は残ります。前の記録を開いて書き直すと、1回目の内容が消えます。', 'hm-sub'),
+        el('p', '同じ避難所にまた行ったときは、「避難所を選ぶ」から始めてください。前の記録は残ります。', 'hm-sub'),
         ...(okCloud.on() ? [] : [button('本部とつないで報告する', () => show('send'), 'hm-main')]),
         el('h2', 'どうしてもつながらないとき'),
         button('ファイルで渡す（CSV）', byFile, 'hm-plain'),
@@ -928,7 +974,7 @@
   /* index.html の元の処理から呼ばれる */
   window.okHome = {
     forCloud(id) { const s = savedSheets.find(x => x.id === id); return s && forCloud(s); },
-    show, hide, changed, edited, restored, authorChanged,
+    show, hide, changed, edited, restored, authorChanged, openPlan,
     sent() { // 本部に渡すファイルを作った
       const d = new Date();
       const sentAt = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
