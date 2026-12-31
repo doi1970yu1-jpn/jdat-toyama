@@ -510,7 +510,7 @@
 
   const hq = /\/soukatsu\//.test(location.pathname);
   const input = /\/nyuryoku\//.test(location.pathname);
-  /* 別の災害のQRコードを読んだとき。試験用の表につないでいるだけなら、そのまま替える。もう災害に参加している端末でだけ、確かめる */
+  /* 別の災害のQRコードを読んだとき。試験用の表につないでいるだけなら、そのまま替える。もう災害の本部とつないでいる端末でだけ、確かめる */
   function change(id) {
     const at = document.getElementById('cloud-top');
     if (!at || !id || id === place()) return false;
@@ -530,13 +530,13 @@
   if (!change(guest)) top(invited);
   if (invited && !on() && document.getElementById('cloud-top')) window.addEventListener('load', () => document.getElementById('cloud-top').scrollIntoView({ block: 'start' })); // QRコードを読んだ人には、パスワードの欄を最初に見せる
 
-  /* 参加している災害の名前。トップページと、入力の画面・総括表のいちばん上に出す */
+  /* つないでいる災害の名前。トップページと、入力の画面・総括表のいちばん上に出す */
   function paintName() {
     strip();
     const at = document.getElementById('cloud-name');
     if (!at) return;
     at.hidden = !title();
-    at.replaceChildren(el('b', `🏷️ ${title()}`), el('div', 'この災害に参加しています。'));
+    at.replaceChildren(el('b', `🏷️ ${title()}`), el('div', 'この災害のJDATに参加しています。'));
   }
   function strip() {
     const s = document.getElementById('ok-event');
