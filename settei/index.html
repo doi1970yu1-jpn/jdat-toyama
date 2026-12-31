@@ -84,12 +84,14 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <label>一覧を直すためのパスワード<input type="text" id="ev-code" inputmode="numeric" autocomplete="off"></label>
 <p class="sm">災害を足すときと、一覧から外すときに使います。</p>
 <details id="hq-edit"><summary>＋ 災害を足す</summary>
-<label>災害の名前<input type="text" id="ev-name" maxlength="60" placeholder="例：○月○日 ○○地震" autocomplete="off"></label>
+<label>災害の名前<input type="text" id="ev-name" maxlength="40" placeholder="例：令和9年○○災害" autocomplete="off"></label>
 <fieldset id="ev-pref"><legend>避難所の県（いくつでも選べます）</legend></fieldset>
+<fieldset><label><input type="checkbox" id="ev-trial">試験・訓練（名前の後ろに「（試験）」と付けます）</label></fieldset>
+<p>各班には、こう出ます：<strong id="ev-show"></strong></p>
 <label>つなぎ先（この災害のために用意したGoogleの表の「ウェブアプリのURL」）<input type="text" id="hq-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
 <p class="sm">空けておくと、試験用の表を使います。試験用の表は、1つの災害にだけ使えます。</p>
 <button type="button" class="main" id="hq-go">一覧に足す</button><button type="button" class="sub" id="hq-only" hidden>一覧には出さず、QRコードだけで使う</button>
-<p class="sm">足すと、アプリを使っている全員のトップページに「今動いている災害」として出ます。</p></details>
+<p class="sm">足すと、アプリを使っている全員のトップページに「JDAT派遣予定の災害」として出ます。</p></details>
 <p class="msg" id="hq-msg" role="status"></p></section>
 <section id="gate"><h2>2. 本部とつなぐ</h2><div id="gate-in"></div></section>
 <div id="edit" hidden>
@@ -121,7 +123,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 </div>
 <section id="s3"><h2>5. 各班に配る</h2>
 <div id="qr"><p class="big" id="qr-title">JDATアプリ</p><div id="qr-pic"></div>
-<div class="onlyprint"><ol><li>スマホのカメラでQRコードを写し、出てきたリンクを開く（LINEの中では開かない）</li><li>接続パスワードを入れて「つなぐ」を押す（最初の1回だけ）。使う避難所が、自動で入ります</li><li>次からも、同じQRコードから開く。毎朝、電波のある所で一度開いておく</li><li>書き終えたら「✓ 本部に届きました」を確かめる</li></ol><p class="pw">接続パスワード：</p><p>前にホーム画面のアイコンを作った方は、アイコンから開き、「今動いている災害」でこの災害を選んで、パスワードを入れてください。</p></div>
+<div class="onlyprint"><ol><li>スマホのカメラでQRコードを写し、出てきたリンクを開く（LINEの中では開かない）</li><li>接続パスワードを入れて「つなぐ」を押す（最初の1回だけ）。使う避難所が、自動で入ります</li><li>次からも、同じQRコードから開く。毎朝、電波のある所で一度開いておく</li><li>書き終えたら「✓ 本部に届きました」を確かめる</li></ol><p class="pw">接続パスワード：</p><p>前にホーム画面のアイコンを作った方は、アイコンから開き、「JDAT派遣予定の災害」でこの災害を選んで、パスワードを入れてください。</p></div>
 <p><strong>QRコードは、災害ごとに違います。</strong>避難所や班の名前を変えても、配り直しは要りません。</p>
 <button type="button" id="qr-print">印刷する</button><button type="button" id="qr-save">QRコードを画像で保存</button><button type="button" id="qr-share">LINEなどで送る</button><button type="button" id="qr-copy">リンクをコピー</button>
 <p class="msg" id="qr-msg" role="status"></p>

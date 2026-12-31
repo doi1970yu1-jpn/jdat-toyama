@@ -1,6 +1,6 @@
 /* 追加（試験中）：書き終えた記録を本部（Googleスプレッドシート）へ送り、総括表へ自動で取り込む。
    トップページでパスワードを入れた端末だけで働く。つないでいない端末からは、書いた内容を何も送らない。
-   「今動いている災害」の一覧だけは、トップページを開いたときに、つないでいない端末でも読む。
+   「JDAT派遣予定の災害」の一覧だけは、トップページを開いたときに、つないでいない端末でも読む。
    災害ごとに、つなぎ先（表）が別。記録には、どの災害のものかの印を付け、ほかの災害の本部へは送らない。
    記入者の氏名・連絡先と、避難所の連絡先も送る（本部が問い合わせるため）。聞き取った相手の氏名は送らない。
    評価の付け方・数え方・用紙は、元のツールの機能をそのまま使う */
@@ -15,7 +15,7 @@
   const HIDE = 'toyama_plus_saishi_2_2_2_3_hidden_v1';
   const WHO = 'toyama_plus_saishi_2_2_2_3_people_v1'; // 記録ごとの連絡先。CSVや用紙には出さず、画面で見るだけ
   const MARK = 'toyama_plus_saishi_2_2_2_3_mark_v1';
-  const EVENTS = 'toyama_plus_events_v1'; // 今動いている災害 { list: [[名前, つなぎ先, 県]], names: { つなぎ先: 名前 }, prefs: { つなぎ先: 県 } }。names と prefs には、一覧から外れたものも残す
+  const EVENTS = 'toyama_plus_events_v1'; // JDAT派遣予定の災害 { list: [[名前, つなぎ先, 県]], names: { つなぎ先: 名前 }, prefs: { つなぎ先: 県 } }。names と prefs には、一覧から外れたものも残す
   const OF = 'toyama_plus_saishi_2_1_event_of_v1'; // 記録ごとの、どの災害のものか { 記録の番号: [つなぎ先, 災害の名前] }。印がなければ、今の災害のもの
   const FROM_AT = 'toyama_plus_saishi_2_2_2_3_place_v1'; // 総括表に入っている記録が、どのつなぎ先から届いたか
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -41,7 +41,7 @@
   const guest = hqId((location.hash.match(/^#u=([\w-]+)/) || [])[1]); // 配られたQRコードに入っている、つなぎ先
   if (invited) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 残っても動作に影響しない */ }
 
-  /* ===== 今動いている災害の一覧と、記録の印 ===== */
+  /* ===== JDAT派遣予定の災害の一覧と、記録の印 ===== */
   const events = () => read(EVENTS, {}).list || [];
   const nameOf = id => (read(EVENTS, {}).names || {})[id] || '';
   const title = () => nameOf(place()) || (window.okArea ? okArea.info().name : ''); // 今つないでいる災害の名前
@@ -547,15 +547,15 @@
     b.id = 'cloud-other';
     const msg = el('div', error && `⚠️ ${error}。`, 'ok-bad');
     msg.setAttribute('role', 'alert');
-    b.append(el('b', `⚠️ ${name}に切り替えますか？`), el('div', `今は${title() ? `「${title()}」の本部` : isHome() ? '試験用の本部' : '別の本部'}とつながっています。切り替えると、これから書く記録は、${name}に届きます。これまでの記録は、この端末に残り、${name}には送りません。`), msg,
-      button(`${name}に切り替える`, () => { const e = moveTo(id); if (e) msg.textContent = `⚠️ ${e}。`; else { top(true); paintEvents(); } }), button('今のままにする', () => top(true)));
+    b.append(el('b', `⚠️ ${name}に切り替えますか？`), el('div', `今は${title() ? `「${title()}」の本部` : isHome() ? '試験用の本部' : '別の本部'}とつながっています。切り替えると、これから書く記録は、新しい方に届きます。これまでの記録は、この端末に残り、新しい方には送りません。`), msg,
+      button('切り替える', () => { const e = moveTo(id); if (e) msg.textContent = `⚠️ ${e}。`; else { top(true); paintEvents(); } }), button('今のままにする', () => top(true)));
     top(true); // 上のボタンの文字も出しておく
     at.replaceChildren(b);
     return true;
   }
   if (!change(guest)) top(invited);
 
-  /* トップページ：今動いている災害。行く災害を、本人が選ぶ。自動では切り替えない */
+  /* トップページ：JDAT派遣予定の災害。行く災害を、本人が選ぶ。自動では切り替えない */
   let picked = false; // 試験用の表を使う災害を、本人が押したか
   function paintEvents() {
     strip();
@@ -573,12 +573,12 @@
         paintEvents();
         document.getElementById('cloud-top').scrollIntoView({ block: 'start' });
       });
-      if (pref) b.append(el('small', pref));
+      if (pref && !name.includes(pref.split('、')[0])) b.append(el('small', pref));
       b.setAttribute('aria-pressed', String(chosen));
       return b;
     };
     if (!inside) {
-      at.replaceChildren(el('b', '📢 今動いている災害'), el('div', '行く災害を1つ押して、パスワードを入れてください。出動しない方は、押さなくてかまいません。'), ...list.map(go));
+      at.replaceChildren(el('b', '📢 JDAT派遣予定の災害'), el('div', '行く災害を1つ押して、パスワードを入れてください。出動しない方は、押さなくてかまいません。'), ...list.map(go));
       return;
     }
     const rest = list.filter(x => x[1] !== place());
@@ -592,7 +592,7 @@
     if (!s) return;
     s.hidden = !(on() ? title() : events().length);
     if (on()) { s.textContent = `🏷️ ${title()}${gone() ? '（一覧から外れた災害です）' : ''}`; return; }
-    const a = el('a', '📢 今動いている災害があります。行く災害を選ぶ');
+    const a = el('a', '📢 JDAT派遣予定の災害があります。行く災害を選ぶ');
     a.href = '../';
     s.replaceChildren(a);
   }

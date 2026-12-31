@@ -55,12 +55,23 @@
         try { await okCloud.saveEvent('remove', name, id, evCode()); say(`✓ 「${name}」を一覧から外しました。`); } catch (e) { say(`⚠️ 外せませんでした（${e.message}）。`); }
         renderHq();
       }, 'sub');
-      r.append(el('span', `${id === now ? '✓ ' : ''}${name}${p ? `（${p}）` : ''}`), ...(id === now ? [] : [button('準備する', () => move(id))]), out);
+      r.append(el('span', `${id === now ? '✓ ' : ''}${name}${p && !name.includes(p.split('、')[0]) ? `（${p}）` : ''}`), ...(id === now ? [] : [button('準備する', () => move(id))]), out);
       return r;
     }));
     renderQr();
   }
   $('ev-pref').append(...Object.keys(window.JDAT_PREFS).map(p => { const l = el('label'); const i = el('input'); i.type = 'checkbox'; i.value = p; l.append(i, p); return l; }));
+  $('ev-trial').checked = !!okCloud.TRIAL;
+  /* 一覧に出す名前。「令和9年○○災害　富山県（試験）」の形に、県と（試験）を自動で付ける */
+  const evPref = () => [...document.querySelectorAll('#ev-pref input:checked')].map(i => i.value);
+  const evFull = () => {
+    const name = okArea.text($('ev-name').value, 40).replace(/[（(]試験[）)]$/, '').trim();
+    const add = evPref().filter(p => !name.includes(p));
+    return name && `${name}${add.length ? `　${add.join('・')}` : ''}${$('ev-trial').checked ? '（試験）' : ''}`;
+  };
+  const evShow = () => { $('ev-show').textContent = evFull() || '（名前を書くと、ここに出ます）'; };
+  $('hq-edit').oninput = evShow;
+  evShow();
   $('pref-now').textContent = `（${okArea.prefs.join('・')}）`;
   const stale = () => okArea.wanted().join() !== okArea.prefs.join(); // 選んだ災害の県と、今読み込んでいる名簿が違うか
   function move(v) {
@@ -78,10 +89,10 @@
   }
   const target = () => $('hq-url').value.trim() || okCloud.HOME;
   $('hq-go').onclick = async () => {
-    const name = okArea.text($('ev-name').value, 60);
+    const name = evFull();
     if (!name) { say('⚠️ 災害の名前を書いてください。'); $('ev-name').focus(); return; }
     if (!evCode()) { say('⚠️ 一覧を直すためのパスワードを入れてください。'); $('ev-code').focus(); return; }
-    const pref = [...document.querySelectorAll('#ev-pref input:checked')].map(i => i.value).join('、');
+    const pref = evPref().join('、');
     if (!pref) { say('⚠️ 避難所の県を選んでください。'); return; }
     $('hq-go').disabled = true;
     say('確かめています…');
