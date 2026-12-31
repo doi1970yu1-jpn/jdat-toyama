@@ -244,9 +244,11 @@
   }
 
   let table = null;
+  let from = null; // どの名簿から作ったか（本部の準備のページでは、県を選ぶと名簿が替わる）
   function rows() {
     const d = window.JDAT_SHELTERS;
     if (!d) return [];
+    if (from !== d) { from = d; table = null; }
     if (!table) table = d.rows.map((r, i) => ({ name: r[1], muni: d.munis[r[0]], raw: raw(r[1]), c: canon(r[1]), y: (d.yomi || [])[i] || '' })).concat(own().map(([name, muni]) => ({ name, muni, raw: raw(name), c: canon(name), y: '' })));
     return table;
   }

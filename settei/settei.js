@@ -2,8 +2,8 @@
    各班の端末には、パスワードでつないだときに、登録した避難所が自動で入る（cloud.js）。登録できるのは、報告の担当者だけ */
 (function () {
   const DRAFT = 'toyama_plus_area_draft_v3';
-  const D = window.JDAT_SHELTERS || { munis: [], rows: [] };
-  const MUNIS = [...D.munis, ...(D.extra || [])];
+  let MUNIS = []; // 選んだ県の市町村
+  let rows = []; // 選んだ県の名簿
   okArea.editing = true; // 前の設定で手で加えた名前を「一覧にある」と数えない
   const $ = id => document.getElementById(id);
   const el = (tag, text, className) => { const n = document.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; return n; };
@@ -12,20 +12,32 @@
   const ua = navigator.userAgent;
   const iPhone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   /* 作りかけ。登録するまで、この端末に残る。ask は、名簿と合わず、どうするか決めていない名前。saved は、今登録されている避難所 */
-  const EMPTY = { list: [], ask: [], teams: '', touched: false };
+  const EMPTY = { list: [], ask: [], teams: '', name: '', prefs: ['富山県'], trial: !!okCloud.TRIAL, touched: false };
   let draft = { ...EMPTY };
-  let saved = { list: [], name: '', teams: [] };
+  let saved = { list: [], name: '', teams: [], pref: '' };
   try { const d = JSON.parse(localStorage.getItem(DRAFT)); if (d && Array.isArray(d.list) && Array.isArray(d.ask)) draft = { ...EMPTY, ...d }; } catch (e) { /* 初めから作る */ }
   const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch (e) { /* 残せなくても、開いている間は使える */ } };
-  const rows = D.rows.map(r => ({ name: r[1], muni: D.munis[r[0]], at: r[2], key: norm(r[1]), search: norm(D.munis[r[0]] + r[1] + r[2]) }));
   const inList = x => draft.list.some(y => okArea.same(x, y));
   const add = (...xs) => { draft.list = okArea.unique([...draft.list, ...xs]); };
+  const selects = [];
+  const fill = s => { const v = s.value; s.replaceChildren(new Option(s.dataset.blank, ''), ...MUNIS.map(m => new Option(m, m))); s.value = MUNIS.includes(v) ? v : ''; };
   const muniSelect = (label, blank) => {
     const s = el('select');
     s.setAttribute('aria-label', label);
-    s.append(new Option(blank, ''), ...MUNIS.map(m => new Option(m, m)));
+    s.dataset.blank = blank;
+    fill(s);
     return s;
   };
+  /* 選んだ県の名簿に入れ替える */
+  function useList() {
+    okArea.use(draft.prefs.length ? draft.prefs : ['富山県']);
+    const D = window.JDAT_SHELTERS;
+    MUNIS = [...D.munis, ...(D.extra || [])];
+    rows = D.rows.map(r => ({ name: r[1], muni: D.munis[r[0]], at: r[2], key: norm(r[1]), search: norm(D.munis[r[0]] + r[1] + r[2]) }));
+    selects.forEach(fill);
+    $('pref-now').textContent = `（${okArea.prefs.join('・')}）`;
+  }
+  useList();
 
   /* ===== 入口：本部とつなぎ、報告の担当者のパスワードを入れた端末だけで使う ===== */
   function gate() {
@@ -34,76 +46,52 @@
     $('gate').hidden = ready;
     $('edit').hidden = !ready;
     if (!ready) { $('gate-in').replaceChildren(okCloud.on() ? okCloud.bossJoin(gate) : okCloud.join(gate)); return; }
-    if ($('hq-msg').textContent.startsWith('✓')) $('hq-msg').textContent = '';
     load();
   }
-  /* ===== 災害を選ぶ・足す・外す ===== */
-  $('ev-code').value = okCloud.TRIAL;
-  const evCode = () => $('ev-code').value.normalize('NFKC').trim();
+  /* ===== 本部の表（つなぎ先） ===== */
   const say = t => { $('hq-msg').textContent = t; };
+  const qrTitle = () => { $('qr-title').textContent = `JDATアプリ${evName() ? `　${evName()}` : ''}`; };
   function renderHq() {
-    const list = okCloud.events();
-    const now = okCloud.hq();
-    const known = list.some(x => x[1] === now);
-    $('hq-now').textContent = known ? `✓ 「${okCloud.nameOf(now)}」を準備しています` : okCloud.isHome() ? (list.length ? '今は、どの災害も選んでいません（試験用の表です）' : '今は、災害が登録されていません（試験用の表です）') : '⚠️ 一覧にないつなぎ先を使っています。QRコードを読んだ方だけがつながります。';
-    $('ev-list').replaceChildren(...list.map(([name, id, p]) => {
-      const r = el('div', '', 'row');
-      const out = button('一覧から外す', async () => {
-        if (!evCode()) { say('⚠️ 一覧を直すためのパスワードを入れてください。'); $('ev-code').focus(); return; }
-        if (!confirm(`「${name}」を、一覧から外しますか？\n全員のトップページから消えます。表と記録は消えません。`)) return;
-        out.disabled = true;
-        try { await okCloud.saveEvent('remove', name, id, evCode()); say(`✓ 「${name}」を一覧から外しました。`); } catch (e) { say(`⚠️ 外せませんでした（${e.message}）。`); }
-        renderHq();
-      }, 'sub');
-      r.append(el('span', `${id === now ? '✓ ' : ''}${name}${p && !name.includes(p.split('、')[0]) ? `（${p}）` : ''}`), ...(id === now ? [] : [button('準備する', () => move(id))]), out);
-      return r;
-    }));
+    qrTitle();
+    $('hq-now').textContent = okCloud.isHome() ? '試験用の表を使っています' : '✓ この災害のために用意した表を使っています';
+    $('hq-home').hidden = okCloud.isHome();
     renderQr();
   }
-  $('ev-pref').append(...Object.keys(window.JDAT_PREFS).map(p => { const l = el('label'); const i = el('input'); i.type = 'checkbox'; i.value = p; l.append(i, p); return l; }));
-  $('ev-trial').checked = !!okCloud.TRIAL;
-  /* 一覧に出す名前。「令和9年○○災害　富山県（試験）」の形に、県と（試験）を自動で付ける */
-  const evPref = () => [...document.querySelectorAll('#ev-pref input:checked')].map(i => i.value);
-  const evFull = () => {
-    const name = okArea.text($('ev-name').value, 40).replace(/[（(]試験[）)]$/, '').trim();
-    const add = evPref().filter(p => !name.includes(p));
-    return name && `${name}${add.length ? `　${add.join('・')}` : ''}${$('ev-trial').checked ? '（試験）' : ''}`;
-  };
-  const evShow = () => { $('ev-show').textContent = evFull() || '（名前を書くと、ここに出ます）'; };
-  $('hq-edit').oninput = evShow;
-  evShow();
-  $('pref-now').textContent = `（${okArea.prefs.join('・')}）`;
-  const stale = () => okArea.wanted().join() !== okArea.prefs.join(); // 選んだ災害の県と、今読み込んでいる名簿が違うか
-  function move(v) {
-    const e = okCloud.moveTo(v);
+  async function move(v) {
+    $('hq-go').disabled = true;
+    say('確かめています…');
+    const e = (await okCloud.probe(v)) || okCloud.moveTo(v);
+    $('hq-go').disabled = false;
     if (e) { say(`⚠️ ${e}。`); return; }
     draft = { ...EMPTY };
     keep();
+    useList();
     $('hq-url').value = '';
-    $('ev-name').value = '';
     $('hq-edit').open = false;
-    $('hq-only').hidden = true;
-    say(okCloud.on() ? '' : '✓ 下で、この災害のパスワードを入れてください。');
-    if (stale()) { location.reload(); return; } // その県の名簿で開き直す
+    say(okCloud.on() ? '✓ 今と同じ表です。' : '✓ 替えました。上で、この表のパスワードを入れてください。');
     gate();
+    $('gate').scrollIntoView({ block: 'start' });
   }
-  const target = () => $('hq-url').value.trim() || okCloud.HOME;
-  $('hq-go').onclick = async () => {
-    const name = evFull();
-    if (!name) { say('⚠️ 災害の名前を書いてください。'); $('ev-name').focus(); return; }
-    if (!evCode()) { say('⚠️ 一覧を直すためのパスワードを入れてください。'); $('ev-code').focus(); return; }
-    const pref = evPref().join('、');
-    if (!pref) { say('⚠️ 避難所の県を選んでください。'); return; }
-    $('hq-go').disabled = true;
-    say('確かめています…');
-    let e = await okCloud.probe(target());
-    let listed = true;
-    if (!e) try { await okCloud.saveEvent('add', name, target(), evCode(), pref); } catch (x) { e = `一覧に足せませんでした（${x.message}）`; listed = false; }
-    $('hq-go').disabled = false;
-    $('hq-only').hidden = listed || target() === okCloud.HOME;
-    if (e) say(`⚠️ ${e}。`); else move(target());
+  $('hq-go').onclick = () => move($('hq-url').value.trim());
+  $('hq-home').onclick = () => move(okCloud.HOME);
+
+  /* ===== 災害の名前。「令和9年○○災害　富山県（試験）」の形に、県と（試験）を自動で付ける ===== */
+  const ALL = Object.keys(window.JDAT_PREFS);
+  const bare = v => okArea.text(v, 60).replace(/[（(]試験[）)]$/, '').trim();
+  function evName() {
+    const name = bare(draft.name);
+    const add = draft.prefs.filter(p => !name.includes(p));
+    return name && `${name}${add.length ? `　${add.join('・')}` : ''}${draft.trial ? '（試験）' : ''}`;
+  }
+  /* 登録されている名前から、県と（試験）を外して、書き直せる形に戻す */
+  const evParts = r => {
+    const prefs = ALL.filter(p => String(r.pref || '').split('、').includes(p));
+    return { name: bare(r.name).replace(new RegExp(`　(?:(?:${ALL.join('|')})・?)+$`), ''), prefs: prefs.length ? prefs : ['富山県'], trial: r.name ? /[（(]試験[）)]$/.test(r.name) : !!okCloud.TRIAL };
   };
-  $('hq-only').onclick = () => move(target()); // 一覧の表が止まっているときの予備
+  $('ev-pref').append(...ALL.map(p => { const l = el('label'); const i = el('input'); i.type = 'checkbox'; i.value = p; l.append(i, p); return l; }));
+  $('ev-name').oninput = () => { draft.name = $('ev-name').value; changed(); };
+  $('ev-trial').onchange = () => { draft.trial = $('ev-trial').checked; changed(); };
+  $('ev-pref').onchange = () => { draft.prefs = ALL.filter(p => $('ev-pref').querySelector(`[value="${p}"]`).checked); useList(); changed(); };
 
   const key = list => list.map(x => `${norm(x[1])}|${norm(x[0])}`).sort().join('\n');
 
@@ -117,8 +105,8 @@
       const r = await okCloud.call({ do: 'check' });
       if (!Array.isArray(r.area) || !Array.isArray(r.teams)) { $('now').textContent = '⚠️ まだ登録できません。本部の表（Google）のプログラムを、新しいものに替えてください。'; return; }
       usable = true;
-      saved = { list: r.area, name: r.name, teams: r.teams };
-      if (!draft.touched) draft = { list: [...r.area], ask: [], teams: r.teams.join('\n'), touched: false };
+      saved = { list: r.area, name: r.name, teams: r.teams, pref: r.pref };
+      if (!draft.touched) { draft = { ...evParts(r), list: [...r.area], ask: [], teams: r.teams.join('\n'), touched: false }; useList(); }
     } catch (e) { $('now').textContent = `⚠️ ${e.message}。電波のある所で、開き直してください。`; }
     changed(true);
   }
@@ -126,6 +114,7 @@
   /* ===== 名前を貼って、名簿と照らし合わせる ===== */
   const bulkMuni = muniSelect('貼った避難所の市町村', '市町村も一緒に書いてある・分からない');
   $('bulk-muni').append(bulkMuni);
+  selects.push(bulkMuni);
 
   /* 1行から、避難所の名前と市町村を取り出す。表計算から貼った「名前 市町村 住所」の並びにも合わせる */
   function parse(line, muni) {
@@ -201,6 +190,7 @@
   /* ===== 一覧から選ぶ ===== */
   const pickMuni = muniSelect('市町村', '市町村を選ぶ');
   $('pick-muni').append(pickMuni);
+  selects.push(pickMuni);
   let shown = [];
   function renderPick() {
     const words = $('pick-word').value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
@@ -251,25 +241,29 @@
   }
   $('list-clear').onclick = () => { if (confirm('決めた避難所を、全部外しますか？\n登録を押すまでは、各班には伝わりません。')) { draft.list = []; draft.ask = []; $('bulk-msg').textContent = ''; changed(); } };
 
-  /* ===== 災害と班の名前 ===== */
+  /* ===== 班の名前 ===== */
   const teamsOf = v => [...new Set(v.split(/[\n、,]/).map(x => okArea.text(x, 30)).filter(Boolean))];
-  const evName = () => okCloud.title(); // 災害の名前は、一覧のものを使う
   $('teams').oninput = () => { draft.teams = $('teams').value; changed(); };
   function renderNames() {
     if ($('teams').value !== draft.teams) $('teams').value = draft.teams;
+    if ($('ev-name').value !== draft.name) $('ev-name').value = draft.name;
+    $('ev-trial').checked = draft.trial;
+    $('ev-pref').querySelectorAll('input').forEach(i => { i.checked = draft.prefs.includes(i.value); });
+    $('ev-show').textContent = evName() || '（名前を書くと、ここに出ます）';
   }
 
   /* ===== 登録する ===== */
   function renderSave() {
     if (!usable) { $('save').disabled = true; return; }
     const n = draft.list.length;
-    const now = JSON.stringify([evName(), teamsOf(draft.teams), key(draft.list)]);
-    const differs = now !== JSON.stringify([saved.name, saved.teams, key(saved.list)]);
+    const now = JSON.stringify([evName(), draft.prefs.join('、'), teamsOf(draft.teams), key(draft.list)]);
+    const differs = now !== JSON.stringify([saved.name, saved.pref || '富山県', saved.teams, key(saved.list)]);
     const any = saved.list.length || saved.name || saved.teams.length;
     $('now').textContent = any ? `✓ 登録されています　${saved.name || '災害の名前なし'}・${saved.teams.length ? `${saved.teams.length}つの班` : '1〜10班'}・${saved.list.length ? `避難所${saved.list.length}か所` : '県内すべての避難所'}` : '今は、何も登録されていません。各班には、県内すべての避難所と、1〜10班が出ます。';
-    $('sum').textContent = `災害：${evName() || 'なし（試験用）'}　／　班：${teamsOf(draft.teams).join('、') || '1〜10班'}　／　避難所：${n ? `${n}か所` : '県内すべて'}`;
-    $('save').disabled = !differs || !!draft.ask.length;
-    if (draft.ask.length) $('save-msg').textContent = `上の「確かめる名前」が、あと${draft.ask.length}か所あります。決めると登録できます。`;
+    $('sum').textContent = `災害：${evName() || '名前なし'}　／　班：${teamsOf(draft.teams).join('、') || '1〜10班'}　／　避難所：${n ? `${n}か所` : '県内すべて'}`;
+    $('save').disabled = !differs || !!draft.ask.length || !draft.prefs.length;
+    if (!draft.prefs.length) $('save-msg').textContent = '上の「避難所の県」を選んでください。選ぶと登録できます。';
+    else if (draft.ask.length) $('save-msg').textContent = `上の「確かめる名前」が、あと${draft.ask.length}か所あります。決めると登録できます。`;
     else if (differs) $('save-msg').textContent = '⚠️ まだ登録していません。下のボタンを押してください。';
     else if (!$('save-msg').textContent.startsWith('✓')) $('save-msg').textContent = '';
   }
@@ -278,8 +272,8 @@
     $('save-msg').textContent = '登録しています…';
     let error = '';
     try {
-      const r = await okCloud.saveSetup({ list: draft.list, name: evName(), pref: okArea.prefs.join('、'), teams: teamsOf(draft.teams) });
-      saved = { list: r.area, name: r.name, teams: r.teams };
+      const r = await okCloud.saveSetup({ list: draft.list, name: evName(), pref: draft.prefs.join('、'), teams: teamsOf(draft.teams) });
+      saved = { list: r.area, name: r.name, teams: r.teams, pref: r.pref };
       draft.touched = false;
     } catch (e) { error = e.message; }
     if (/担当者用/.test(error)) { okCloud.bossOut(); gate(); return; } // 担当者用の番号が変わったので、入れ直してもらう
@@ -287,7 +281,7 @@
     $('save-msg').textContent = error ? `⚠️ 登録できませんでした（${error}）。もう一度押してください。` : '✓ 登録しました。つないだ端末に、自動で入ります。';
   };
 
-  /* ===== 各班に配る：アプリのQRコード。開くと、この災害が選ばれた状態で、パスワードの欄が出る ===== */
+  /* ===== 各班に配る：アプリのQRコード。開くと、この表につなぐパスワードの欄が出る ===== */
   let link = '';
   let code = null;
   function renderQr() {
@@ -330,7 +324,7 @@
   function changed(same) {
     if (same !== true) { draft.touched = true; $('save-msg').textContent = ''; }
     keep();
-    $('qr-title').textContent = `JDATアプリ${evName() ? `　${evName()}` : ''}`;
+    qrTitle();
     renderNames();
     renderAsk();
     renderPick();
@@ -338,5 +332,4 @@
   }
 
   gate();
-  okCloud.lookEvents(true).then(() => { if (stale()) { location.reload(); return; } renderHq(); if (usable) changed(true); });
 })();

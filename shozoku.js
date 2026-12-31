@@ -3,7 +3,7 @@
    data-home に県の名前を書くと、その県が最初から選ばれる。
    大学・病院・歯科衛生士会・歯科技工士会の方も、都道府県歯科医師会を通じて登録する（JDAT活動要領 第3版 33ページ） */
 (function () {
-  const HOME = (document.currentScript.dataset.home && window.okArea ? okArea.prefs[0] : '') || document.currentScript.dataset.home || ''; // 災害を選んだ端末では、その災害の県
+  const HOME = (document.currentScript.dataset.home && window.okArea ? okArea.prefs[0] : '') || document.currentScript.dataset.home || ''; // 災害につないだ端末では、その災害の県
   const PREFS = '北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県'.split(' ');
   const TEAMS = 10; // 選べる班の数
   const JDAT = '歯科医師会JDAT';
