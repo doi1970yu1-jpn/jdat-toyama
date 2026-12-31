@@ -536,12 +536,13 @@
 
   const hq = /\/soukatsu\//.test(location.pathname);
   const input = /\/nyuryoku\//.test(location.pathname);
-  /* 別の本部のQRコードを読んだとき。つなぐ前ならそのまま替え、つないだ後なら確かめてから替える */
+  /* 行く災害を選んだとき（一覧かQRコード）。もう別の災害に参加している端末でだけ、確かめてから替える */
   function change(id) {
     const at = document.getElementById('cloud-top');
     if (!at || !id || id === place()) return false;
-    const error = on() ? '' : moveTo(id);
-    if (!on() && !error) return false;
+    const joined = on() && !(isHome() && !events().some(x => x[1] === place())); // もう災害に参加しているか。試験用の表につないでいるだけなら、そのまま替える
+    const error = joined ? '' : moveTo(id);
+    if (!joined && !error) return false;
     const name = nameOf(id) ? `「${nameOf(id)}」` : '新しい本部';
     const b = el('div', '', 'ok-cloud wait');
     b.id = 'cloud-other';
@@ -581,10 +582,7 @@
       at.replaceChildren(el('b', '📢 JDAT派遣予定の災害'), el('div', '行く災害を1つ押して、パスワードを入れてください。出動しない方は、押さなくてかまいません。'), ...list.map(go));
       return;
     }
-    const rest = list.filter(x => x[1] !== place());
-    const more = el('details');
-    more.append(el('summary', `ほかの災害を見る（${rest.length}件）`), ...rest.map(go));
-    at.replaceChildren(el('b', `🏷️ ${title()}`), el('div', gone() ? '⚠️ この災害は、一覧から外れました。活動が終わっていれば、下の「つなぐのをやめる」を押してください。' : 'この災害に参加しています。'), ...(rest.length ? [more] : []));
+    at.replaceChildren(el('b', `🏷️ ${title()}`), el('div', gone() ? '⚠️ この災害は、一覧から外れました。活動が終わっていれば、下の「つなぐのをやめる」を押してください。' : 'この災害に参加しています。'));
   }
   /* 入力の画面と総括表：どの災害のものを書いて・見ているかを、いちばん上に出す */
   function strip() {
