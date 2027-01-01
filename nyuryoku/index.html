@@ -9145,7 +9145,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
        前の版で作った「控え暗号化」のファイルも、今までどおり開ける（この端末に鍵があれば聞かず、なければパスワードを聞く） */
     const BACKUP_KEY = 'toyama_plus_saishi_2_1_backup_key_v1';
 
-    const BACKUP_HIDE = ['author_name', 'author_org', 'author_contact', 'shelter_contact', 'info_manager'];
+    const BACKUP_HIDE = ['author_name', 'author_contact', 'shelter_contact', 'info_manager']; // 所属（班の名前）と日時は、だれの記録か分かるように残す
     /* 氏名・連絡先の欄を、src の中身に替える（src がなければ空にする）。同じ内容が fields と richFields の両方に入っている */
     function swapContacts(state, src) {
       const out = { ...state, fields: { ...((state && state.fields) || {}) }, richFields: { ...((state && state.richFields) || {}) } };
