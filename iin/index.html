@@ -92,16 +92,19 @@ textarea.msgbox{min-height:230px;line-height:1.6}#fm-qr svg{display:block;width:
 </style>
 </head>
 <body><main><a class="back" href="../">← トップページへ</a>
-<h1>📞 歯科医院の診療状況（本部用）</h1>
-<p>診療している歯科医院を本部で確かめて、各班の「🦷 診療中の歯科医院を探す」に出すための画面です。</p>
+<h1>📋 歯科医院の診療状況（本部用）</h1>
+<p>県歯科医師会が確かめた診療状況を入れて、各班の「🦷 診療中の歯科医院を探す」に出すための画面です。</p>
 <p class="tr">見本です。歯科医院は、すべて架空です。<small>入れた内容は、この端末の中だけに残ります。ほかの方の画面には出ません。</small></p>
 <section><h2 class="n"><i>1</i><span>名簿を用意する<small>平時に1回。変わったときだけ直す</small></span></h2>
-<p>歯科医院の名簿を、Googleスプレッドシートに1つ作ります。<b>1行が1つの医院</b>です。</p>
+<p>アプリに出す歯科医院の名簿を、Googleスプレッドシートに1つ作ります。<b>1行が1つの医院</b>です。</p>
 <ul><li><b>新しく載せる：</b>行を足す</li><li><b>住所や電話が変わった：</b>その行を直す</li><li><b>閉院した：</b>その行を消す</li><li>各班の画面に載せてよいか、先に会員の先生に確かめておく</li></ul>
 <details><summary>名簿に要る項目（見出しをコピーできます）</summary><p id="cols" class="url"></p><button type="button" id="cols-copy">📋 見出しをコピー</button><p class="msg" id="cols-msg" role="status"></p><p class="sm">新しい表の左上に貼ると、1行目の見出しになります。緯度・経度は、近い順に並べるために使います。患者さんや先生個人の情報は入れません。</p></details>
 <p class="sm"><b>本番では、</b>この表をアプリにつなぎ、直した内容がそのまま出るようにする予定です。</p></section>
 <div class="ar" aria-hidden="true"></div>
-<section><h2 class="n"><i>2</i><span>確認フォームを貼って、送る<small>災害が起きたら</small></span></h2>
+<section><h2 class="n"><i>2</i><span>診療状況を確かめる<small>災害が起きたら</small></span></h2>
+<p class="big">確かめ方は、県によって違います。それぞれの県歯科医師会の方法で行ってください。</p>
+<p class="sm">例：電話、ファクス、メール、LINE、フォーム、会員ポータル、郡市の歯科医師会を通して など</p>
+<details id="fm"><summary>Googleフォームを使う県は：URLを貼って、送る文を作る</summary>
 <label>診療状況を答えてもらうGoogleフォームのURL<input type="text" id="fm-url" placeholder="https://forms.gle/…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
 <button type="button" class="main" id="fm-go">このフォームを使う</button><p class="msg" id="fm-msg" role="status"></p>
 <details><summary>URLの出し方・フォームに入れる質問</summary><p>Googleフォームの「送信」（または「公開済み」）から、回答用のリンクをコピーします。</p><p><b>質問の例</b></p><ol><li>医院番号（または医院名）</li><li>今の診療：いつもどおり診療中／一部だけ診療中／休診</li><li>ひとこと：急患だけ、午前だけ、断水のため など</li></ol><p class="sm">会員ポータルなどで、すでに使っているフォームがあれば、そのURLで構いません。</p></details>
@@ -109,15 +112,15 @@ textarea.msgbox{min-height:230px;line-height:1.6}#fm-qr svg{display:block;width:
 <label>会員の先生に送る文（直せます）<textarea id="fm-text" class="msgbox"></textarea></label>
 <button type="button" class="main" id="fm-copy">送る文をコピー</button><button type="button" id="fm-share">LINEやメールで送る</button><p class="msg" id="fm-sent" role="status"></p>
 <details><summary>フォームのQRコード</summary><div id="fm-qr"></div><p class="sm">ファクスや紙で知らせるときに使います。</p></details>
-<button type="button" class="sub" id="fm-off">貼ったURLを消す</button></div></section>
+<button type="button" class="sub" id="fm-off">貼ったURLを消す</button></div></details></section>
 <div class="ar" aria-hidden="true"></div>
-<section><h2 class="n"><i>3</i><span>返事のない医院に電話して、直す<small>毎日。返事のあった医院も、変わったら直す</small></span></h2>
+<section><h2 class="n"><i>3</i><span>分かったことを入れる・直す<small>毎日。前に入れた医院も、変わったら直す</small></span></h2>
 <p id="sum" class="ok" role="status"></p><div class="tabs" id="tabs" role="group" aria-label="出す歯科医院"></div><div id="list"></div>
 <button type="button" class="sub" id="reset" hidden>直した内容を消して、初めの見本に戻す</button>
-<p class="sm"><b>本番では、</b>フォームの返事は自動でここに入り、電話が要る医院だけが残る予定です。</p></section>
+<p class="sm"><b>本番では、</b>県歯科医師会の表とつなぐと、表に入った内容がここにも出て、まだ確かめていない医院だけが残る予定です。</p></section>
 <div class="ar" aria-hidden="true"></div>
 <section><h2 class="n"><i>4</i><span>各班の画面で確かめる<small>3で直した内容が出ているか</small></span></h2>
 <a class="go" href="../shika/">🦷 診療中の歯科医院を探す</a>
-<ul><li>確かめてから<b>24時間</b>を過ぎた医院は、「⚠️ 情報が古い」と出ます。毎日、3をくり返してください</li><li>返事がない医院は「未確認」と出ます。休診とは出しません</li></ul></section>
+<ul><li>確かめてから<b>24時間</b>を過ぎた医院は、「⚠️ 情報が古い」と出ます。毎日、3をくり返してください</li><li>まだ分からない医院は「未確認」と出ます。休診とは出しません</li></ul></section>
 <p><a href="../settei/">⚙️ 本部の準備へ</a></p>
 <script src="../area.js"></script><script src="../settei/qr.js"></script><script src="../shika/mihon.js"></script><script src="iin.js"></script></main></body></html>

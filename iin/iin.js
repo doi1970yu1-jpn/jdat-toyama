@@ -69,15 +69,16 @@ ${url}
   $('fm-off').onclick = () => { write(FORM, ''); $('fm-url').value = ''; $('fm-msg').textContent = '消しました。'; showForm(''); };
   const kept = formUrl(read(FORM));
   showForm(kept.url || '');
+  $('fm').open = !!kept.url;
 
-  /* ===== 3. 返事のない医院に電話して、直す ===== */
+  /* ===== 3. 分かったことを入れる・直す ===== */
   const fixes = () => { try { return JSON.parse(read(FIX)) || {}; } catch (e) { return {}; } };
   const need = c => !c.now || Date.now() - c.at > OLD;
   const time = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
-  const TABS = [['need', '電話する', need], ['all', 'すべて', () => true]];
+  const TABS = [['need', '確かめる', need], ['all', 'すべて', () => true]];
   let tab = 'need';
   let open = '';
-  let just = ''; // 今直した医院。「電話する」から消えたことを伝える
+  let just = ''; // 今直した医院。「確かめる」から消えたことを伝える
 
   function edit(c) {
     const box = el('div');
@@ -95,7 +96,7 @@ ${url}
     memo.placeholder = '例：急患だけ、午前だけ、断水のため';
     memo.value = need(c) ? '' : c.memo;
     memoL.append(memo);
-    const [howL, how] = pick('確かめ方', [['電話で確認した', '県歯科医師会が電話で確認'], ['医院から連絡が来た', '医院から連絡'], ['郡市の会から聞いた', '郡市の歯科医師会から連絡']], '県歯科医師会が電話で確認');
+    const [howL, how] = pick('確かめ方（なくてもよい）', [['書かない', '県歯科医師会が確認'], ['電話', '県歯科医師会が電話で確認'], ['医院からの返事', '医院から返事（フォーム・LINE・メールなど）'], ['郡市の歯科医師会から', '郡市の歯科医師会から連絡']], '県歯科医師会が確認');
     const err = el('p', '', 'msg');
     err.setAttribute('role', 'alert');
     paint();
@@ -114,13 +115,13 @@ ${url}
   function draw() {
     const all = okShikaData(36.695, 137.21, '（架空）');
     const left = all.filter(need).length;
-    $('sum').textContent = `${just ? `${just}　` : ''}${left ? `電話で確かめる医院が、あと${left}か所あります（全部で${all.length}か所）` : `全部の医院（${all.length}か所）を、24時間以内に確かめました`}`;
+    $('sum').textContent = `${just ? `${just}　` : ''}${left ? `まだ確かめていない医院が、あと${left}か所あります（全部で${all.length}か所）` : `全部の医院（${all.length}か所）を、24時間以内に確かめました`}`;
     $('tabs').replaceChildren(...TABS.map(([k, t, f]) => { const b = button(`${t} ${all.filter(f).length}`, () => { tab = k; open = ''; just = ''; draw(); }); b.setAttribute('aria-pressed', String(k === tab)); return b; }));
     $('list').replaceChildren(...all.filter(TABS.find(x => x[0] === tab)[2]).map(c => {
       const d = el('div', '', `c ${need(c) ? '' : c.now}`);
-      d.append(el('b', c.name), el('p', !c.now ? '⚪ 未確認（返事なし）' : need(c) ? `⚠️ 情報が古い（${time(c.at)}は「${WORD[c.now].slice(3).trim()}」）` : `${WORD[c.now]}${c.memo ? `　${c.memo}` : ''}`), el('p', `電話 ${c.tel}　${c.now && !need(c) ? `${time(c.at)}　${c.how}` : ''}`, 'sm'));
+      d.append(el('b', c.name), el('p', !c.now ? WORD[''] : need(c) ? `⚠️ 情報が古い（${time(c.at)}は「${WORD[c.now].slice(3).trim()}」）` : `${WORD[c.now]}${c.memo ? `　${c.memo}` : ''}`), el('p', `電話 ${c.tel}　${c.now && !need(c) ? `${time(c.at)}　${c.how}` : ''}`, 'sm'));
       if (open === c.no) d.append(edit(c));
-      else { const b = button(need(c) ? '電話で聞いたことを入れる' : '直す', () => { open = c.no; just = ''; draw(); document.querySelector('.ch button').focus({ preventScroll: true }); }); b.setAttribute('aria-label', `${c.name}：${b.textContent}`); d.append(b); }
+      else { const b = button(need(c) ? '分かったことを入れる' : '直す', () => { open = c.no; just = ''; draw(); document.querySelector('.ch button').focus({ preventScroll: true }); }); b.setAttribute('aria-label', `${c.name}：${b.textContent}`); d.append(b); }
       return d;
     }));
     $('reset').hidden = !Object.keys(fixes()).length;
