@@ -86,6 +86,6 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <section id="voice" hidden></section>
 <div class="hs"><p><strong>いつも、配られたQRコードから開いてください</strong></p><p>スマホのカメラで読みます。次からも同じQRコードです。毎朝、電波のある所で一度開くと、避難所も画面も新しくなり、圏外でも使えます。</p><p>前にホーム画面のアイコンを作った方は、今までどおりアイコンから開いてください。iPhoneでは、QRコードで開くと、書いた記録が別になります。</p></div>
 <p>入力した内容は、お使いの端末の中だけに保存されます。ただし、本部とつないだ端末では、報告した記録が本部の表にも届きます。記入者の氏名・連絡先と、避難所の連絡先も届きます。「ご意見箱」で「送る」を押した文も、本部の表に届きます。電波のある場所で一度開いておくと、圏外でも起動できます。</p>
-<p>富山県歯科医師会様のプロトタイプに、使いやすくする改良を加えた案です。</p></main>
+<p>富山県歯科医師会様作成のプロトタイプに、カスタマイズを加えた案です（岡山県歯科医師会 調査・情報管理部の委員2名が、GitHub上で作成）。</p></main>
 <script>/* この端末に保存した記録があれば、件数と入口を出す（戻ってきたときも数え直す） */
 addEventListener('pageshow',()=>{let n=0;try{n=JSON.parse(localStorage.getItem('toyama_plus_saishi_2_1_saved_sheets_v1')).length||0}catch(e){}const a=document.getElementById('rec');a.innerHTML='<span>📁 <i>書いた記録</i><i>（'+Number(n)+'件）</i><small>'+(n?'見る・直す。この端末の中にあります':'書くと、ここに並びます')+'</small></span>'});</script><script src="area.js"></script><script src="cloud.js"></script><script src="voice.js"></script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
