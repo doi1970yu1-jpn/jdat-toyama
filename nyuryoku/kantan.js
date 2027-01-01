@@ -367,6 +367,17 @@
   /* 「近くに、かかれる歯科はありますか？」に、近くの歯科医院を見るボタンを付ける。答えは自動では入れない */
   const shikaButton = (p, s) => (p.k === 'q1' ? [button('🦷 近くの歯科医院を見る（見本）', () => okShika.open(s.fields.shelter_name, s.fields.municipality), 'hm-plain ez-shika')] : []);
 
+  /* 本人に聞く質問に、外国語の指さし画面を開くボタンを付ける。通訳が要るときは、特記事項（その他）に言葉を書ける */
+  function interpreter(jp, push) {
+    const text = `${jp}の通訳が必要`;
+    if (push) {
+      togglePhrase('other_issues', text);
+      if (flowing) { refill(PAGES.findIndex(p => p.k === 'other_issues'), state()); markFlow(); } // 並べて書く画面では、下の欄も出し直す
+    }
+    return String(state().fields.other_issues || '').includes(`${text}。`);
+  }
+  const gaikokuButton = p => (okGaikoku.asks(p.k) ? [button('🌐 外国語で聞く（見本）', () => okGaikoku.open(p.k, interpreter), 'hm-plain ez-gai')] : []);
+
   function modelText(p) {
     if (p.type !== 'pick') return p.model + (['num', 'bd'].includes(p.type) ? '人' : '');
     return options(p.k).find(([v]) => v === p.model)[1] + (p.modelNum ? `・約${p.modelNum}人` : '');
@@ -434,7 +445,7 @@
       say.append(el('b', '練習：こんな様子だったとします（架空）'), p.say);
       parts.push(say);
     }
-    parts.push(...help(p), ...shikaButton(p, s), ...BODY[p.type](p, s, practice));
+    parts.push(...help(p), ...shikaButton(p, s), ...gaikokuButton(p), ...BODY[p.type](p, s, practice));
     const alertBox = el('div', '', 'fl-alert');
     alertBox.setAttribute('aria-live', 'polite');
     parts.push(alertBox);
@@ -591,7 +602,7 @@
       say.append(el('b', '練習：こんな様子だったとします（架空）'), p.say);
       parts.push(say);
     }
-    parts.push(...help(p), ...shikaButton(p, s));
+    parts.push(...help(p), ...shikaButton(p, s), ...gaikokuButton(p));
     parts.push(...BODY[p.type](p, s, practice));
     const alertBox = el('div');
     alertBox.setAttribute('aria-live', 'polite');

@@ -319,4 +319,4 @@ body.ok-home-on:has(#ok-home:not([hidden]) .hm-endbar) #toast-notice { bottom: c
   #ok-area-print .pref, #ok-area-print .all { background: #eef2f7; font-weight: 700; }
   #ok-area-print td.x { font-weight: 700; }
 }
-#ok-home .ez-shika { margin: 4px 0 12px; border-color: #0f766e; background: #f0fdfa; }
+#ok-home .ez-shika, #ok-home .ez-gai { margin: 4px 0 12px; border-color: #0f766e; background: #f0fdfa; }
