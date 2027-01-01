@@ -430,7 +430,69 @@
     $('qr-pic').firstElementChild.setAttribute('aria-label', 'アプリのQRコード');
     $('qr-url').textContent = link;
   }
-  $('qr-print').onclick = () => print();
+  /* 配る紙（A4の1枚）を絵にかいて、PDFにする。iPhoneは、開き方によって印刷の画面が出ないので、共有の画面の「プリント」で印刷してもらう */
+  function paper() {
+    const W = 1654, H = 2339, L = 170; // A4（200dpi）と、左右の余白
+    const c = el('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#000';
+    /* 折り返して書き、次の行の位置を返す。行の初めに、句読点や閉じかっこを置かない */
+    const write = (text, x, y, size, bold, center) => {
+      g.font = `${bold ? 700 : 400} ${size}px "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", sans-serif`;
+      const lines = [''];
+      for (const ch of text) {
+        const last = lines.length - 1;
+        if (lines[last] && g.measureText(lines[last] + ch).width > W - L - x && !'、。）」'.includes(ch)) lines.push(ch);
+        else lines[last] += ch;
+      }
+      lines.forEach((t, i) => g.fillText(t, center ? (W - g.measureText(t).width) / 2 : x, y + size * 1.5 * i));
+      return y + size * 1.5 * lines.length;
+    };
+    let y = write($('qr-title').textContent, L, 210, 66, true, true) - 20;
+    const n = code.getModuleCount();
+    const u = Math.floor(1020 / n);
+    const x0 = Math.round((W - n * u) / 2);
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (code.isDark(r, k)) g.fillRect(x0 + k * u, y + r * u, u, u);
+    y += n * u + 110;
+    document.querySelectorAll('#qr .onlyprint li').forEach((li, i) => {
+      write(`${i + 1}.`, L, y, 38, true);
+      y = write(li.textContent, L + 60, y, 38) + 12;
+    });
+    y = write('接続パスワード：', L, y + 60, 46, true);
+    g.fillRect(L, y - 30, 900, 3);
+
+    const jpg = atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]);
+    const draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q';
+    const parts = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+      '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>',
+      `<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n${jpg}\nendstream`,
+      `<</Length ${draw.length}>>\nstream\n${draw}\nendstream`];
+    let pdf = '%PDF-1.4\n';
+    const at = parts.map((t, i) => { const p = pdf.length; pdf += `${i + 1} 0 obj\n${t}\nendobj\n`; return p; });
+    const xref = pdf.length;
+    pdf += `xref\n0 6\n0000000000 65535 f \n${at.map(p => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+    return new File([Uint8Array.from(pdf, ch => ch.charCodeAt(0))], 'JDAT富山_配る紙_QRコード.pdf', { type: 'application/pdf' });
+  }
+  const savePaper = file => {
+    const a = el('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+  $('qr-print').onclick = () => {
+    if (!iPhone) { print(); $('qr-msg').textContent = '印刷の画面が出ないときは、下の「印刷用のPDFを保存」を押してください。'; return; }
+    const file = paper(); // 押した流れのまま共有の画面を開く（間があくと、iPhoneが開かせてくれない）
+    if (!navigator.canShare || !navigator.canShare({ files: [file] })) { savePaper(file); $('qr-msg').textContent = '印刷用のPDFを作りました。開いて、共有の印（□に↑）から「プリント」を選んでください。'; return; }
+    $('qr-msg').textContent = '共有の画面で「プリント」を選んでください（下の方にあります）。プリンターがないときは、「“ファイル”に保存」を選ぶか、メールなどで印刷できる方に送ってください。';
+    navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') { savePaper(file); $('qr-msg').textContent = '共有の画面を開けなかったので、印刷用のPDFを保存しました。'; } });
+  };
+  $('qr-pdf').hidden = iPhone; // iPhoneは「印刷する」が同じ働きをする
+  $('qr-pdf').onclick = () => { savePaper(paper()); $('qr-msg').textContent = '✓ 印刷用のPDFを保存しました。'; };
   $('qr-copy').onclick = async () => {
     try { await navigator.clipboard.writeText(link); $('qr-msg').textContent = '✓ コピーしました。LINEやメールに貼って送れます。'; } catch (e) { $('qr-msg').textContent = 'コピーできませんでした。'; }
   };

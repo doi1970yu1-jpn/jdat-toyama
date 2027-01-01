@@ -1,5 +1,5 @@
 // 圏外でも起動できるように、ツール一式を端末に保存する。入力データは扱わない。
-const CACHE = 'jdat-toyama-plus-v78';
+const CACHE = 'jdat-toyama-plus-v79';
 const FILES = ['./', 'manifest.webmanifest', 'home.css', 'cloud.js', 'voice.js', 'renshu.js', 'nyuryoku/', 'nyuryoku/home.js', 'nyuryoku/kantan.js', 'nyuryoku/hinanjo.js', 'nyuryoku/hinanjo-okayama.js', 'shika/', 'shika/mihon.js', 'shika/shika.js', 'kensa.js', 'area.js', 'settei/', 'settei/settei.js', 'settei/hyou.txt', 'settei/qr.js', 'shozoku.js', 'handover.js', 'd24h.js', 'soukatsu/', 'soukatsu/home.js', 'soukatsu/kantan.js', 'soukatsu/chiiki.js', 'hayami/', 'tsukaikata/', 'kenshu/', 'hozon/', 'ugoki/', 'ugoki/ugoki.js', 'henko/', 'nyuryoku/manifest.webmanifest', 'soukatsu/manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
