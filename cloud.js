@@ -475,7 +475,7 @@
     const at = document.getElementById('cloud-top');
     if (!at) return;
     const tab = document.getElementById('cloud-tab');
-    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : on() && (waiting() || unsent()) ? `まだ送っていない記録 ${waiting() || unsent()}件` : conn().wait ? '電波を待っています' : on() ? '✓ つながっています' : isHome() && TRIAL ? `今は ${TRIAL} でつながります` : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
+    const face = () => { tab.setAttribute('aria-expanded', String(!at.hidden)); tab.replaceChildren('📡 ', el('i', '本部と'), el('i', 'つなぐ'), el('small', conn().bad ? '⚠️ パスワードが違います' : on() && (waiting() || unsent()) ? `まだ送っていない記録 ${waiting() || unsent()}件` : conn().wait ? '電波を待っています' : on() ? '✓ 接続中' : isHome() && TRIAL ? `今は ${TRIAL} でつながります` : 'パスワードを入れて使う')); tab.classList.toggle('on', on() && !conn().bad); };
     if (open !== undefined) at.hidden = !open;
     if (on() && (conn().bad || waiting() || unsent())) at.hidden = false; // 送れていないものがあるときは、開いて見せる
     tab.onclick = () => { at.hidden = !at.hidden; face(); };

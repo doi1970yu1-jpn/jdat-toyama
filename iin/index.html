@@ -84,37 +84,23 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 </script>
 <style>
 .tr{padding:8px 12px;border-left:4px solid #d97706;border-radius:4px;background:#fffbeb;color:#78350f;font-weight:700}.tr small{display:block;font-size:14px;font-weight:400}
-.n{display:flex;align-items:center;gap:12px;margin:0 0 6px}.n i{flex:none;width:38px;height:38px;border-radius:50%;background:#0f766e;color:#fff;font-style:normal;font-size:20px;line-height:38px;text-align:center}.n small{display:block;color:#334155;font-size:14px;font-weight:400}
+.qa details+details{border-top:1px solid #cbd5e1}.qa summary{min-height:44px;padding:10px 0;box-sizing:border-box}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{flex:1 1 auto;width:auto;min-height:46px;margin:0;border-radius:23px;font-size:15px}.tabs button[aria-pressed=true]{background:#0369a1;color:#fff}
 .c{margin:10px 0;padding:8px 12px;border:1px solid #94a3b8;border-left:8px solid #64748b;border-radius:10px;background:#fff}.c.full{border-left-color:#15803d;background:#f0fdf4}.c.part{border-left-color:#ca8a04;background:#fefce8}.c.closed{border-left-color:#b91c1c;background:#fef2f2}.c b{font-size:17px}.c p{margin:2px 0}.c .sm{color:#334155}
 .c.long{border-left-color:#1e293b;background:#f1f5f9}.ch{display:grid;gap:6px}.ch small{display:block;font-size:14px;font-weight:400}.ch button{margin:0;min-height:48px;padding:4px 6px;font-size:16px}.ch button[aria-pressed=true]{background:#0369a1;color:#fff}
 </style>
 </head>
-<body><main><a class="back" href="../">← トップページへ</a>
-<h1>📋 歯科医院の診療状況（本部用）</h1>
-<p>県歯科医師会が確かめた診療状況を入れて、各班の「🦷 診療中の歯科医院を探す」に出すための画面です。</p>
-<p class="big">毎日確かめるのは、断水・停電・一部の損害などで休んでいる医院と、まだ分からない医院だけです。</p>
-<p>再開した医院と、全壊・半壊の医院は、毎日確かめなくて大丈夫です。連絡があったときに直します。</p>
-<p class="tr">見本です。歯科医院は、すべて架空です。<small>入れた内容は、この端末の中だけに残ります。ほかの方の画面には出ません。</small></p>
-<section><h2 class="n"><i>1</i><span>名簿を用意する<small>平時に1回。変わったときだけ直す</small></span></h2>
-<p>アプリに出す歯科医院の名簿を、Googleスプレッドシートに1つ作ります。<b>1行が1つの医院</b>です。</p>
+<body><main><a class="back" href="../settei/">← 本部の準備へ</a>
+<h1>🦷 歯科医院の診療状況</h1>
+<p class="tr">見本です。医院はすべて架空で、入れた内容はこの端末にだけ残ります。</p>
+<section><p id="sum" class="ok" role="status"></p><div class="tabs" id="tabs" role="group" aria-label="出す歯科医院"></div><div id="list"></div>
+<button type="button" class="sub" id="reset" hidden>初めの見本に戻す</button></section>
+<section class="qa"><details><summary>毎日、どの医院を確かめる？</summary><p>断水・停電・一部の損害などで休んでいる医院と、まだ分からない医院だけです。</p><p>再開した医院と、全壊・半壊の医院は、連絡があったときに直します。</p></details>
+<details><summary>確かめ方は？</summary><p><b>県によって違います。それぞれの県歯科医師会の方法で行ってください。</b></p><p class="sm">例：電話、ファクス、メール、LINE、フォーム、会員ポータル、郡市の歯科医師会を通して など</p><p>だれが、何時までに更新するかを、先に決めておきます（例：毎朝9時、各班が出発する前）。</p></details>
+<details><summary>各班の画面には、どう出る？</summary><ul><li>「一部だけ」「休診」の医院は、<b>24時間</b>を過ぎると「⚠️ 情報が古い」と出ます</li><li>「診療中」と「当分休診」は、そのまま出ます。確かめた日も出ます</li><li>まだ分からない医院は「未確認」と出ます。休診とは出しません</li></ul><p><a href="../shika/">🦷 歯科医院を探す を開く</a></p></details>
+<details><summary>大きな余震などがあったとき</summary><p>診療していた医院も、止まっているかもしれません。全部の医院を、もう一度確かめます。</p><button type="button" id="again">全部の医院を確かめ直す</button></details>
+<details><summary>名簿を用意する（平時に1回）</summary><p>アプリに出す歯科医院の名簿を、Googleスプレッドシートに1つ作ります。<b>1行が1つの医院</b>です。</p>
 <ul><li><b>新しく載せる：</b>行を足す</li><li><b>住所や電話が変わった：</b>その行を直す</li><li><b>閉院した：</b>その行を消す</li><li>各班の画面に載せてよいか、先に会員の先生に確かめておく</li></ul>
-<details><summary>名簿に要る項目（見出しをコピーできます）</summary><p id="cols" class="url"></p><p class="sm">診療状況は、診療中・一部だけ診療中・休診・当分休診 の4つから選びます。分からなければ空けておきます。</p><button type="button" id="cols-copy">📋 見出しをコピー</button><p class="msg" id="cols-msg" role="status"></p><p class="sm">新しい表の左上に貼ると、1行目の見出しになります。緯度・経度は、近い順に並べるために使います。患者さんや先生個人の情報は入れません。</p></details>
-<p class="sm"><b>本番では、</b>この表をアプリにつなぎ、直した内容がそのまま出るようにする予定です。</p></section>
-<div class="ar" aria-hidden="true"></div>
-<section><h2 class="n"><i>2</i><span>診療状況を確かめる<small>毎日</small></span></h2>
-<p class="big">確かめ方は、県によって違います。それぞれの県歯科医師会の方法で行ってください。</p>
-<p class="sm">例：電話、ファクス、メール、LINE、フォーム、会員ポータル、郡市の歯科医師会を通して など</p>
-<p class="sm">だれが、何時までに更新するかを、先に決めておきます（例：毎朝9時、各班が出発する前）。</p></section>
-<div class="ar" aria-hidden="true"></div>
-<section><h2 class="n"><i>3</i><span>分かったことを入れる・直す<small>毎日。確かめる医院だけが並びます</small></span></h2>
-<p id="sum" class="ok" role="status"></p><div class="tabs" id="tabs" role="group" aria-label="出す歯科医院"></div><div id="list"></div>
-<button type="button" class="sub" id="reset" hidden>直した内容を消して、初めの見本に戻す</button>
-<p class="sm"><b>本番では、</b>県歯科医師会の表とつなぐと、表に入った内容がここにも出て、今日確かめる医院だけが残る予定です。</p>
-<details><summary>大きな余震などがあったとき</summary><p>診療していた医院も、止まっているかもしれません。全部の医院を、もう一度確かめます。</p><button type="button" id="again">全部の医院を確かめ直す</button></details></section>
-<div class="ar" aria-hidden="true"></div>
-<section><h2 class="n"><i>4</i><span>各班の画面で確かめる<small>毎日。3で直した内容が出ているか</small></span></h2>
-<a class="go" href="../shika/">🦷 診療中の歯科医院を探す</a>
-<ul><li>「一部だけ」「休診」の医院は、<b>24時間</b>を過ぎると「⚠️ 情報が古い」と出ます</li><li>「診療中」と「当分休診」は、そのまま出ます。確かめた日も出ます</li><li>まだ分からない医院は「未確認」と出ます。休診とは出しません</li></ul></section>
-<p><a href="../settei/">⚙️ 本部の準備へ</a></p>
+<h3>名簿に要る項目</h3><p id="cols" class="url"></p><p class="sm">診療状況は、診療中・一部だけ診療中・休診・当分休診 の4つから選びます。分からなければ空けておきます。</p><button type="button" id="cols-copy">📋 見出しをコピー</button><p class="msg" id="cols-msg" role="status"></p><p class="sm">新しい表の左上に貼ると、1行目の見出しになります。緯度・経度は、近い順に並べるために使います。患者さんや先生個人の情報は入れません。</p>
+<p class="sm"><b>本番では、</b>この表をアプリにつなぎ、直した内容がそのまま出るようにする予定です。</p></details></section>
 <script src="../shika/mihon.js"></script><script src="../shika/shika.js"></script><script src="iin.js"></script></main></body></html>
