@@ -9141,22 +9141,24 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       };
     }
 
-    /* 1か所書き終えるたびに作る控え（home.js）。パスワードそのものは残さず、そこから作った鍵だけをこの端末に置く。
-       「この端末の記録をすべて消す」で一緒に消える。控えのファイルは、申し送りファイルと同じ形なので、同じ所から読み込める */
+    /* 1か所書き終えるたびに作る控え（home.js）。氏名・連絡先を抜くので、パスワードは付けない。
+       前の版で作った「控え暗号化」のファイルも、今までどおり開ける（この端末に鍵があれば聞かず、なければパスワードを聞く） */
     const BACKUP_KEY = 'toyama_plus_saishi_2_1_backup_key_v1';
 
-    async function makeBackupKey(password) {
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const key = await deriveHandoverKey(password, salt, PBKDF2_ITERATIONS, 'encrypt', true);
-      const raw = new Uint8Array(await crypto.subtle.exportKey('raw', key));
-      return JSON.stringify({ salt: bytesToBase64(salt), key: bytesToBase64(raw) });
+    const BACKUP_HIDE = ['author_name', 'author_org', 'author_contact', 'shelter_contact', 'info_manager'];
+    /* 氏名・連絡先の欄を、src の中身に替える（src がなければ空にする）。同じ内容が fields と richFields の両方に入っている */
+    function swapContacts(state, src) {
+      const out = { ...state, fields: { ...((state && state.fields) || {}) }, richFields: { ...((state && state.richFields) || {}) } };
+      const from = { fields: {}, richFields: {}, ...src };
+      BACKUP_HIDE.forEach(k => {
+        out.fields[k] = from.fields[k] || '';
+        if (from.richFields[k]) out.richFields[k] = from.richFields[k]; else delete out.richFields[k];
+      });
+      return out;
     }
 
-    async function encryptBackup() {
-      const { salt, key } = JSON.parse(localStorage.getItem(BACKUP_KEY));
-      const aes = await crypto.subtle.importKey('raw', base64ToBytes(key), 'AES-GCM', false, ['encrypt']);
-      const plain = JSON.stringify({ app: 'saishi_2_1_handover', formatVersion: 1, exportedAt: new Date().toISOString(), sheets: savedSheets });
-      return JSON.stringify(await sealHandover(plain, aes, base64ToBytes(salt)));
+    function backupText() {
+      return JSON.stringify({ app: 'saishi_2_1_handover', formatVersion: 1, noContacts: true, exportedAt: new Date().toISOString(), sheets: savedSheets.map(s => ({ ...s, state: swapContacts(s.state) })) });
     }
 
     async function decryptHandover(file, password) {
@@ -9185,7 +9187,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         return;
       }
       const parsed = await openOwnBackup(file) || await askPassword({
-        title: restoring ? '控えのパスワードを入れる' : '申し送りファイルを開く',
+        title: restoring ? '前に作った控えのパスワードを入れる' : '申し送りファイルを開く',
         desc: restoring ? '控えを作り始めたときに、自分で決めたパスワードです。' : '書き出したチームから聞いたパスワードを入力してください。',
         okLabel: restoring ? '元に戻す' : '読み込む',
         confirm: false,
@@ -9207,7 +9209,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     }
 
     /* パスワード入力画面。run の結果を返す（やめた場合は null）。パスワードは保存しない */
-    function askPassword({ title, desc, okLabel, confirm, run, pin }) {
+    function askPassword({ title, desc, okLabel, confirm, run }) {
       const $ = id => document.getElementById(id);
       const dlg = $('pass-dialog');
       const p1 = $('lock-1'), p2 = $('lock-2'), err = $('pass-err'), okBtn = $('pass-ok'), show = $('pass-show');
@@ -9220,7 +9222,6 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       /* 端末やブラウザが、ほかのサイトのパスワードや自動の候補を出さないよう、ふつうの文字欄を●で隠して使う */
       const mask = on => [p1, p2].forEach(p => p.classList.toggle('ok-lock', on));
       mask(true);
-      p1.inputMode = p2.inputMode = pin ? 'numeric' : 'email'; // pin：控えのパスワードは4桁の数字
       okBtn.disabled = false;
       show.onchange = () => mask(!show.checked);
       return new Promise(resolve => {
@@ -9237,8 +9238,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
           if (okBtn.disabled) return;
           const half = s => s.normalize('NFKC'); // 全角で打っても、半角と同じにする
           const password = confirm ? half(p1.value) : p1.value;
-          if (confirm && pin && !/^\d{4}$/.test(password)) { err.textContent = '4桁の数字にしてください'; return; }
-          if (confirm && !pin && Array.from(password).length < 12) { err.textContent = 'パスワードは12文字以上にしてください'; return; }
+          if (confirm && Array.from(password).length < 12) { err.textContent = 'パスワードは12文字以上にしてください'; return; }
           if (confirm && password !== half(p2.value)) { err.textContent = '2回の入力が一致していません'; return; }
           if (!password) { err.textContent = 'パスワードを入力してください'; return; }
           err.textContent = '';
@@ -9300,6 +9300,10 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
           state: e.state
         };
         const idx = list.findIndex(x => x.id === entry.id);
+        if (parsed.noContacts === true) { // 控えには氏名・連絡先がない。この端末に同じ記録があれば、そこから残す
+          const f = entry.state.fields;
+          entry.state = swapContacts(entry.state, idx === -1 ? { fields: { shelter_contact: okShelterTel(f.shelter_name, f.municipality) || '' } } : list[idx].state);
+        }
         if (idx === -1) { list.push(entry); added++; }
         else if (sheetContentKey(list[idx].state) !== sheetContentKey(entry.state) && entry.updatedAt > list[idx].updatedAt) { list[idx] = entry; updated++; }
         else same++;
@@ -9313,7 +9317,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const active = savedSheets.find(s => s.id === activeSheetId);
       if (active) applySheetState(active.state);
       renderSheetsDrawer();
-      if (restoring) { okHome.restored(added + updated, same); return; }
+      if (restoring) { okHome.restored(added + updated, same, parsed.noContacts === true && added > 0); return; }
       showToast(`申し送りを読み込みました（追加${added}件・更新${updated}件・変更なし${same}件${skipped ? `・読込不可${skipped}件` : ''}）`, skipped > 0);
     }
 

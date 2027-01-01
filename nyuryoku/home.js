@@ -627,10 +627,10 @@
     body.replaceChildren(heading('書き終わりました'), box, ...(okCloud.on() ? [okCloud.box()] : []), next, backupLater(), whereBox());
   }
 
-  /* ===== 控え：1か所書き終えるたびに、全部の記録をパスワード付きのファイルにして、アプリの外に残す =====
-     サイトデータを消しても、このファイルから元に戻せる。パスワードを決めるのは初めの1回だけ */
+  /* ===== 控え：1か所書き終えるたびに、全部の記録をファイルにして、アプリの外に残す =====
+     サイトデータを消しても、このファイルから元に戻せる。氏名・連絡先は入れないので、パスワードは要らない */
   const inLine = /\bLine\//i.test(navigator.userAgent);
-  const hasBackupKey = () => { try { return !!localStorage.getItem(BACKUP_KEY); } catch (e) { return false; } };
+  const begun = () => { try { return !!readState().backup || !!localStorage.getItem(BACKUP_KEY); } catch (e) { return false; } }; // 一度でも控えを作ったか
   const needBackup = () => { const m = (readState().backup || {}).marks || {}; return savedSheets.filter(s => m[s.id] !== hashOf(sheetContentKey(s.state))); };
   let backing = false;
   let backupError = false;
@@ -642,32 +642,17 @@
     try {
       const marks = Object.fromEntries(savedSheets.map(s => [s.id, hashOf(sheetContentKey(s.state))]));
       const count = savedSheets.length;
-      const name = buildAllSheetsFilename('控え暗号化', 'json');
+      const name = buildAllSheetsFilename('控え氏名連絡先なし', 'json');
       const done = () => {
         const d = new Date();
         writeState({ backup: { marks, count, name, at: `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` } });
       };
       /* iPhoneでは、保存の画面を終えてから「控えを作った」ことにする */
-      if (downloadBlob(await encryptBackup(), 'application/json;charset=utf-8', name)) okShowHandover(name, 'locked', false, () => { done(); if (screen === 'saved' || screen === 'sheets') render(); });
+      if (downloadBlob(backupText(), 'application/json;charset=utf-8', name)) okShowHandover(name, 'locked', false, () => { done(); if (screen === 'saved' || screen === 'sheets') render(); });
       else done();
     } catch (e) { backupError = true; }
     backing = false;
     if (screen === 'saved' || screen === 'sheets') render();
-  }
-
-  /* 初めの1回：パスワードを決めて、すぐに1つ目の控えを作る */
-  async function startBackup() {
-    const made = await askPassword({
-      title: '控えのパスワードを決める',
-      desc: '決めるのは、この端末で初めの1回だけです。4桁の数字にし、紙などに書いて、スマホとは別に保管してください。スマホの画面ロックや銀行の番号とは、別の番号にしてください。',
-      okLabel: '決めて、控えを作る',
-      confirm: true,
-      pin: true,
-      run: makeBackupKey
-    });
-    if (!made) return;
-    try { localStorage.setItem(BACKUP_KEY, made); } catch (e) { backupError = true; render(); return; }
-    await makeBackup();
   }
 
   /* 控えから元に戻す：ファイルを選ぶだけ。終わったら結果を一覧の上に出す */
@@ -676,11 +661,12 @@
       if (isPractice(collectSheetState())) clearAllFields();
       restoredText = '';
       triggerJsonImport(true);
-    }, main ? 'hm-main' : 'hm-plain'), el('div', '「控え暗号化」と付いた、いちばん新しいファイルを選びます。今ある記録は消えません。', 'hm-sub')];
+    }, main ? 'hm-main' : 'hm-plain'), el('div', '名前に「控え」と付いた、いちばん新しいファイルを選びます。今ある記録は消えません。', 'hm-sub')];
   }
-  function restored(back, same) {
+  function restored(back, same, blank) {
     restoredText = back ? `✓ ${back}件を元に戻しました` : '✓ 戻す記録はありませんでした';
     if (same) restoredText += `（${same}件は、今ある記録をそのまま使います）`;
+    if (blank) restoredText += '。記入者の氏名・連絡先は、控えに入っていません。記録を開いて、入れてください';
     show('sheets');
   }
 
@@ -699,7 +685,7 @@
   function backupLater() {
     const box = backupBox();
     box.querySelectorAll('.hm-main').forEach(b => { b.className = 'hm-plain'; }); // 青いボタンは、次にすることだけ
-    if (inLine || !canEncrypt() || hasBackupKey()) return box;
+    if (inLine || begun()) return box;
     const d = el('details', '', 'hm-more');
     d.open = !!moreOpen.backup;
     d.addEventListener('toggle', () => { moreOpen.backup = d.open; });
@@ -711,13 +697,13 @@
     const left = needBackup().length;
     const last = readState().backup;
     const box = el('div', '', `hm-box hm-backup${left ? '' : ' ok'}`);
-    if (inLine || !canEncrypt()) {
+    if (inLine) {
       box.append(el('b', '控えのファイルは、この開き方では作れません'), el('div', 'ホーム画面のアイコンか、Safari・Chromeから開くと作れます。ただし、保存場所が別になるので、今の記録は「本部に報告する」で先に渡してください。'));
       return box;
     }
-    if (!hasBackupKey()) {
-      box.append(el('b', '控えのファイルは、まだありません'), el('div', '一度パスワードを決めると、次からは書き終えるたびに、控えも同時に作ります。クッキーやサイトデータを消しても、控えから元に戻せます。'),
-        button('📥 控えを作り始める', startBackup, 'hm-main'), ...restoreButton());
+    if (!begun()) {
+      box.append(el('b', '控えのファイルは、まだありません'), el('div', '一度作ると、次からは書き終えるたびに、控えも同時に作ります。クッキーやサイトデータを消しても、控えから元に戻せます。'),
+        button('📥 控えを作り始める', makeBackup, 'hm-main'), ...restoreButton());
       return box;
     }
     if (backupError) box.append(el('b', '⚠️ 控えを作れませんでした'), el('div', '記録は、この端末の中にあります。もう一度押してください。'));
@@ -727,12 +713,12 @@
     if (!backing) box.append(button(left || backupError ? '📥 今、控えを作る' : '控えをもう一度作る', makeBackup, left || backupError ? 'hm-main' : 'hm-plain'), ...restoreButton());
     const d = el('details');
     const list = el('ul');
-    ['場所：スマホの「ダウンロード」です（iPhoneは「ファイル」アプリの中）。名前に「控え暗号化」と付いています。',
+    ['場所：スマホの「ダウンロード」です（iPhoneは「ファイル」アプリの中）。名前に「控え」と付いています。',
       '毎回、全部の記録が入ります。いちばん新しい1つがあれば足ります。',
-      'この端末で作った控えは、パスワードなしで戻せます。別の端末で戻すときや、クッキーやサイトデータを消した後は、決めたパスワードが要ります。',
-      '氏名・連絡先も入っています。本部への報告には使わないでください。',
+      'パスワードは要りません。記入者の氏名・所属・連絡先と、避難所の連絡先は入っていません。戻した後に入れ直してください。',
+      '本部への報告には使わないでください。',
       'スマホの故障や紛失に備えるには、本部が決めた別の場所にも移してください。'].forEach(t => list.append(el('li', t)));
-    d.append(el('summary', '控えの場所・パスワードを決め直す'), list, button('くわしい説明（消えたときは）', () => { location.href = '../hozon/'; }, 'hm-link'), button('パスワードを決め直す', startBackup, 'hm-link'));
+    d.append(el('summary', '控えの場所・中身'), list, button('くわしい説明（消えたときは）', () => { location.href = '../hozon/'; }, 'hm-link'));
     box.append(d);
     return box;
   }
@@ -852,7 +838,7 @@
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 空きが減ったときに消されにくくする頼み。断られても使える */ }
       if (okCloud.on()) okCloud.put(savedSheets.filter(s => s.id === activeSheetId).map(forCloud));
       show('saved');
-      if (hasBackupKey() && !inLine && canEncrypt() && needBackup().length) makeBackup(); // 押した流れのまま、控えも同時に作る
+      if (begun() && !inLine && needBackup().length) makeBackup(); // 押した流れのまま、控えも同時に作る
     }, issues.length ? 'hm-plain hm-end' : 'hm-main hm-end');
     if (!practice) done.append(el('small', okCloud.on() ? '→ 本部に報告する' : '→ 次へ'));
     if (practice) parts.push(el('p', '練習の記録は残りません。本番では、最初の画面の「書いた記録」に入ります。', 'hm-sub'));
