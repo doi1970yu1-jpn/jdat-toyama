@@ -1,8 +1,7 @@
 /* 追加（見本）：本部が、歯科医院の診療状況を確かめて直す画面。
-   貼ったフォームのURLと直した内容は、この端末の中だけに残し、どこへも送らない。直した内容は shika/mihon.js が読み、同じ端末の「探す」画面に出る */
+   確かめ方は県によって違うので、ここでは決めない。入れた内容は、この端末の中だけに残し、どこへも送らない。直した内容は shika/mihon.js が読み、同じ端末の「探す」画面に出る */
 (function () {
   const FIX = 'toyama_plus_saishi_2_1_iin_v1';
-  const FORM = 'toyama_plus_saishi_2_1_iin_form_v1';
   const OLD = 24 * 3600000; // 探す画面（shika.js）と同じ
   const COLS = ['医院番号', '医院名', '病院歯科か', '市町村', '住所', '電話番号', '緯度', '経度', '診療状況', 'ひとこと', '確認日時', '確認方法', '普段の診療日'];
   const WORD = { full: '🟢 診療中', part: '🟡 一部だけ診療中', closed: '🔴 休診', '': '⚪ 未確認' };
@@ -16,60 +15,6 @@
   /* ===== 1. 名簿の見出し ===== */
   $('cols').textContent = COLS.join('、');
   $('cols-copy').onclick = () => copy(COLS.join('\t'), 'cols-msg', '✓ コピーしました。新しい表の左上に貼ってください。');
-
-  /* ===== 2. フォーム ===== */
-  /* 回答用のURLだけを受け取る。編集用のURLを会員に送ると、質問を書き換えられるおそれがある */
-  function formUrl(text) {
-    const hit = text.normalize('NFKC').match(/(?:https?:\/\/)?(?:forms\.gle|docs\.google\.com)\/[^\s<>"「」]+/i);
-    if (!hit) return { error: text.trim() ? 'GoogleフォームのURLではないようです。「forms.gle」か「docs.google.com/forms」で始まるURLを貼ってください。' : 'フォームのURLを貼ってください。' };
-    let u;
-    try { u = new URL(hit[0].replace(/^(?:https?:\/\/)?/i, 'https://')); } catch (e) { return { error: 'URLの形が正しくありません。' }; }
-    if (u.hostname === 'forms.gle') return u.pathname.length > 1 ? { url: u.href } : { error: 'URLが途中で切れています。' };
-    if (!/^\/forms\//.test(u.pathname)) return { error: 'フォームではなく、表や文書のURLです。フォームの回答用のURLを貼ってください。' };
-    if (!/\/viewform\/?$/.test(u.pathname)) return { error: 'これは、フォームを作る方の画面のURLです。このまま送ると、質問を変えられるおそれがあります。「送信」から、回答用のリンクをコピーしてください。' };
-    return { url: u.href };
-  }
-  function eventName() {
-    try { const d = JSON.parse(localStorage.getItem('toyama_plus_area_draft_v3')); if (d && d.name) return `${d.name}${d.trial ? '（試験）' : ''}`; } catch (e) { /* 登録された名前を使う */ }
-    return okArea.info().name || '';
-  }
-  const letter = url => `【診療状況の確認】${eventName()}
-会員の先生方へ
-
-診療の状況を、下のフォームから教えてください。
-${url}
-
-・休診の医院も、お返事をお願いします
-・状況が変わったら、もう一度お答えください
-・患者さんの情報は、書かないでください
-
-お返事は、避難所を回る歯科チームが、受診先を案内するために使います。`;
-  function showForm(url) {
-    $('fm-on').hidden = !url;
-    if (!url) return;
-    $('fm-url').value = url;
-    $('fm-open').href = url;
-    $('fm-text').value = letter(url);
-    const q = qrcode(0, 'M');
-    q.addData(url, 'Byte');
-    q.make();
-    $('fm-qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
-    $('fm-qr').firstElementChild.setAttribute('role', 'img');
-    $('fm-qr').firstElementChild.setAttribute('aria-label', 'フォームのQRコード');
-  }
-  $('fm-go').onclick = () => {
-    const r = formUrl($('fm-url').value);
-    if (r.error) { $('fm-msg').textContent = `⚠️ ${r.error}`; return; }
-    $('fm-msg').textContent = write(FORM, r.url) ? '✓ 貼りました。下のリンクで開いて、正しいフォームか確かめてください。' : '✓ 使えます。ただし、この端末には残せませんでした。';
-    showForm(r.url);
-  };
-  $('fm-copy').onclick = () => copy($('fm-text').value, 'fm-sent', '✓ 送る文をコピーしました。');
-  $('fm-share').hidden = !navigator.share;
-  $('fm-share').onclick = () => navigator.share({ text: $('fm-text').value }).catch(() => {});
-  $('fm-off').onclick = () => { write(FORM, ''); $('fm-url').value = ''; $('fm-msg').textContent = '消しました。'; showForm(''); };
-  const kept = formUrl(read(FORM));
-  showForm(kept.url || '');
-  $('fm').open = !!kept.url;
 
   /* ===== 3. 分かったことを入れる・直す ===== */
   const fixes = () => { try { return JSON.parse(read(FIX)) || {}; } catch (e) { return {}; } };

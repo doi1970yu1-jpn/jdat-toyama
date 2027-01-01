@@ -85,7 +85,6 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <style>
 .tr{padding:8px 12px;border-left:4px solid #d97706;border-radius:4px;background:#fffbeb;color:#78350f;font-weight:700}.tr small{display:block;font-size:14px;font-weight:400}
 .n{display:flex;align-items:center;gap:12px;margin:0 0 6px}.n i{flex:none;width:38px;height:38px;border-radius:50%;background:#0f766e;color:#fff;font-style:normal;font-size:20px;line-height:38px;text-align:center}.n small{display:block;color:#334155;font-size:14px;font-weight:400}
-textarea.msgbox{min-height:230px;line-height:1.6}#fm-qr svg{display:block;width:100%;max-width:220px;height:auto;margin:6px auto}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{flex:1 1 auto;width:auto;min-height:46px;margin:0;border-radius:23px;font-size:15px}.tabs button[aria-pressed=true]{background:#0369a1;color:#fff}
 .c{margin:10px 0;padding:8px 12px;border:1px solid #94a3b8;border-left:8px solid #64748b;border-radius:10px;background:#fff}.c.full{border-left-color:#15803d;background:#f0fdf4}.c.part{border-left-color:#ca8a04;background:#fefce8}.c.closed{border-left-color:#b91c1c;background:#fef2f2}.c b{font-size:17px}.c p{margin:2px 0}.c .sm{color:#334155}
 .ch{display:grid;gap:6px}.ch button{margin:0;min-height:48px;padding:4px 6px;font-size:16px}.ch button[aria-pressed=true]{background:#0369a1;color:#fff}
@@ -103,16 +102,7 @@ textarea.msgbox{min-height:230px;line-height:1.6}#fm-qr svg{display:block;width:
 <div class="ar" aria-hidden="true"></div>
 <section><h2 class="n"><i>2</i><span>診療状況を確かめる<small>災害が起きたら</small></span></h2>
 <p class="big">確かめ方は、県によって違います。それぞれの県歯科医師会の方法で行ってください。</p>
-<p class="sm">例：電話、ファクス、メール、LINE、フォーム、会員ポータル、郡市の歯科医師会を通して など</p>
-<details id="fm"><summary>Googleフォームを使う県は：URLを貼って、送る文を作る</summary>
-<label>診療状況を答えてもらうGoogleフォームのURL<input type="text" id="fm-url" placeholder="https://forms.gle/…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-<button type="button" class="main" id="fm-go">このフォームを使う</button><p class="msg" id="fm-msg" role="status"></p>
-<details><summary>URLの出し方・フォームに入れる質問</summary><p>Googleフォームの「送信」（または「公開済み」）から、回答用のリンクをコピーします。</p><p><b>質問の例</b></p><ol><li>医院番号（または医院名）</li><li>今の診療：いつもどおり診療中／一部だけ診療中／休診</li><li>ひとこと：急患だけ、午前だけ、断水のため など</li></ol><p class="sm">会員ポータルなどで、すでに使っているフォームがあれば、そのURLで構いません。</p></details>
-<div id="fm-on" hidden><p><a id="fm-open" target="_blank" rel="noopener">フォームを開いて確かめる</a></p>
-<label>会員の先生に送る文（直せます）<textarea id="fm-text" class="msgbox"></textarea></label>
-<button type="button" class="main" id="fm-copy">送る文をコピー</button><button type="button" id="fm-share">LINEやメールで送る</button><p class="msg" id="fm-sent" role="status"></p>
-<details><summary>フォームのQRコード</summary><div id="fm-qr"></div><p class="sm">ファクスや紙で知らせるときに使います。</p></details>
-<button type="button" class="sub" id="fm-off">貼ったURLを消す</button></div></details></section>
+<p class="sm">例：電話、ファクス、メール、LINE、フォーム、会員ポータル、郡市の歯科医師会を通して など</p></section>
 <div class="ar" aria-hidden="true"></div>
 <section><h2 class="n"><i>3</i><span>分かったことを入れる・直す<small>毎日。前に入れた医院も、変わったら直す</small></span></h2>
 <p id="sum" class="ok" role="status"></p><div class="tabs" id="tabs" role="group" aria-label="出す歯科医院"></div><div id="list"></div>
@@ -123,4 +113,4 @@ textarea.msgbox{min-height:230px;line-height:1.6}#fm-qr svg{display:block;width:
 <a class="go" href="../shika/">🦷 診療中の歯科医院を探す</a>
 <ul><li>確かめてから<b>24時間</b>を過ぎた医院は、「⚠️ 情報が古い」と出ます。毎日、3をくり返してください</li><li>まだ分からない医院は「未確認」と出ます。休診とは出しません</li></ul></section>
 <p><a href="../settei/">⚙️ 本部の準備へ</a></p>
-<script src="../area.js"></script><script src="../settei/qr.js"></script><script src="../shika/mihon.js"></script><script src="iin.js"></script></main></body></html>
+<script src="../shika/mihon.js"></script><script src="iin.js"></script></main></body></html>
