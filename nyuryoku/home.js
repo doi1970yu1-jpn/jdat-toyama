@@ -643,9 +643,13 @@
       const marks = Object.fromEntries(savedSheets.map(s => [s.id, hashOf(sheetContentKey(s.state))]));
       const count = savedSheets.length;
       const name = buildAllSheetsFilename('控え暗号化', 'json');
-      downloadBlob(await encryptBackup(), 'application/json;charset=utf-8', name);
-      const d = new Date();
-      writeState({ backup: { marks, count, name, at: `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` } });
+      const done = () => {
+        const d = new Date();
+        writeState({ backup: { marks, count, name, at: `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` } });
+      };
+      /* iPhoneでは、保存の画面を終えてから「控えを作った」ことにする */
+      if (downloadBlob(await encryptBackup(), 'application/json;charset=utf-8', name)) okShowHandover(name, 'locked', false, () => { done(); if (screen === 'saved' || screen === 'sheets') render(); });
+      else done();
     } catch (e) { backupError = true; }
     backing = false;
     if (screen === 'saved' || screen === 'sheets') render();
@@ -719,7 +723,7 @@
     if (backupError) box.append(el('b', '⚠️ 控えを作れませんでした'), el('div', '記録は、この端末の中にあります。もう一度押してください。'));
     else if (backing) box.append(el('b', '控えを作っています…'));
     else if (left) box.append(el('b', `控えがまだの記録が${left}件あります`), el('div', last ? `最後の控え ${last.at}（${last.count}件）` : 'まだ1つも作っていません'));
-    else box.append(el('b', '✓ 控えのファイルも作りました'), el('div', `${last.at}　全部で${last.count}件入り`), el('div', '確認の画面が出たら「ダウンロード」や「保存」を押してください。押さないと残りません。', 'hm-sub'));
+    else box.append(el('b', '✓ 控えのファイルも作りました'), el('div', `${last.at}　全部で${last.count}件入り`), el('div', '確認の画面が出たら「ダウンロード」や「保存」を押してください（iPhoneは「“ファイル”に保存」）。押さないと残りません。', 'hm-sub'));
     if (!backing) box.append(button(left || backupError ? '📥 今、控えを作る' : '控えをもう一度作る', makeBackup, left || backupError ? 'hm-main' : 'hm-plain'), ...restoreButton());
     const d = el('details');
     const list = el('ul');
@@ -897,15 +901,17 @@
     last.addEventListener('toggle', () => { moreOpen.file = last.open; });
     const how = el('ul');
     [['電波がない', '本部の人に会って、AirDropやUSBメモリなどで直接渡す（メールは電波がないと送れません）'], ['電波はあるのに、つながらない', 'メールなどに付けて送る']].forEach(([when, what]) => { const li = el('li'); li.append(el('b', `${when}：`), what); how.append(li); });
-    last.append(el('summary', 'どうしてもつながらないとき（ファイルで渡す）'),
+    last.append(el('summary', 'どうしてもつながらないとき（ファイルか文で渡す）'),
       el('p', '待てるなら、使わなくて大丈夫です。つながったときに自動で届きます。本部が急いでいて、つながるのを待てないときだけ使います。', 'hm-warn'), how,
       button('ファイルを作る（氏名・連絡先なし）', () => exportAll(true), 'hm-plain'),
       el('p', '特記事項などの文章はそのまま入ります。', 'hm-sub'),
       button('氏名・連絡先も入れて作る', () => exportAll(false), 'hm-plain'),
       el('p', 'ファイルで渡した記録も、後でつながると自動で届きます。避難所の名前が同じなら、二重には数えません。', 'hm-sub'));
     if (hasAnyInput() && !isPractice(now)) {
-      last.append(el('h2', '文で送る'), el('p', `「${nameOf(now)}」の内容を文にします。メールなどに貼り付けられます。`),
-        el('p', '記入者の氏名・連絡先と、避難所の連絡先が入ります。', 'hm-warn'),
+      const steps = el('ol');
+      ['下の「報告文をコピーする」を押す', 'メールなど、本部が決めた方法の画面を開く', '文を書く所を長く押して「ペースト」（貼り付け）を選び、送る'].forEach(t => steps.append(el('li', t)));
+      last.append(el('h2', `文で送る（${nameOf(now)}）`), el('p', 'スマホが衛星（スターリンクなど）につながっていて、本部への自動送信も、メールの添付ファイルも使えず、急ぐときに使います。文字だけなら送れることがあります。'), steps,
+        el('p', '記入者の氏名・連絡先と、避難所の連絡先が入ります。要らない行は消してから送ってください。長い文なので、ショートメール（SMS）では送りきれないことがあります。', 'hm-warn'),
         button('報告文をコピーする', () => { refreshSummary(false); copySummaryText(); }, 'hm-plain'));
     }
     const why = el('a', '電波がないときの届け方を、くわしく見る');

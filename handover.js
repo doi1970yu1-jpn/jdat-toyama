@@ -36,6 +36,7 @@
     handover: { red: true, password: true, text: 'このファイルには氏名・連絡先が入っています（暗号化しています）。' },
     summary: { text: '作成者の氏名（記入した場合）と、特記事項などの文章が入っています。確かめてから渡してください。' },
     area: { text: '集計した数だけが入っています。氏名や連絡先は入っていません。' },
+    locked: { backup: true, text: '控えのファイルです。全部の記録が、氏名・連絡先も含めて入っています（暗号化しています）。本部への報告には使わないでください。' },
     backup: { red: true, backup: true, text: '控え用のファイルです。氏名・連絡先が入っていて、暗号化していません。ほかの人に渡すときは「シート管理」の申し送りファイルを使ってください。' },
     summaryBackup: { red: true, backup: true, text: '控え用のファイルです。取り込んだCSVの氏名などが入ることがあり、暗号化していません。扱いに注意してください。' }
   };
@@ -51,6 +52,7 @@
     #handover-dialog .h-share { width: 100%; min-height: 54px; margin-top: 6px; padding: 8px 12px; border: 0; border-radius: 10px; background: #0369a1; color: #ffffff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
     #handover-dialog .h-share:disabled { opacity: 0.6; }
     #handover-dialog form label { margin: 8px 0 0; }
+    #handover-dialog .h-name { overflow-wrap: anywhere; }
     #handover-dialog .h-hint { margin-top: 4px; color: #475569; font-size: 12.5px; line-height: 1.5; }
   `;
 
@@ -85,17 +87,42 @@
 
   /* 作ったファイルを、「共有する」で渡せるように、表示を閉じるまで覚えておく（画面の中だけ。保存はしない） */
   let kept = null;
-  window.okKeepFile = (blob, name) => { kept = { blob, name }; };
+
+  function shareable(blob, name) {
+    try {
+      const file = new File([blob], name, { type: blob.type.split(';')[0] });
+      return navigator.canShare && navigator.canShare({ files: [file] }) ? file : null;
+    } catch (e) { return null; }
+  }
+
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = el('a');
+    a.href = url;
+    a.download = name;
+    a.style.display = 'none';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  /* 作ったファイルを渡す・残す入口。この後に okShowHandover を呼ぶ。
+     iPhoneは、ダウンロードするとファイルの画面に切り替わり、次に何を押すか分からなくなる。
+     そこで画面は替えずに、次の表示の「共有する」で渡してもらう（このとき true を返す） */
+  const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  window.okSaveFile = (blob, name) => {
+    const held = iPhone && !!shareable(blob, name);
+    kept = { blob, name, held };
+    if (!held) download(blob, name);
+    return held;
+  };
 
   /* スマホなどの共有の一覧（メール、AirDropなど）を、ファイルを付けて開く。使えない端末では、保存した場所を案内する */
   function shareItem(fileName) {
     const li = el('li');
     const where = 'ファイルは、この端末の「ダウンロード」にもあります（iPhoneは「ファイル」アプリの中）。';
-    let file = null;
-    try {
-      if (kept && kept.name === fileName) file = new File([kept.blob], fileName, { type: kept.blob.type.split(';')[0] });
-      if (!file || !navigator.canShare || !navigator.canShare({ files: [file] })) file = null;
-    } catch (e) { file = null; }
+    const file = kept && kept.name === fileName ? shareable(kept.blob, fileName) : null;
     li.append(el('strong', file ? '渡す（メールなどを選べます）' : '渡す'), el('div', '電波があるとき：メールなど。電波がないとき：AirDropやUSBメモリなどで直接。', 'h-hint'));
     if (!file) {
       li.append(el('div', `${where}メールなどに付けて渡してください。`));
@@ -116,6 +143,31 @@
     });
     li.append(share, state);
     return li;
+  }
+
+  /* iPhone用：まだどこにも保存していないファイルを、共有の画面で渡す・残す */
+  function heldItems(info, onDone) {
+    const file = shareable(kept.blob, kept.name);
+    const li = el('li');
+    const share = button(info.backup ? '📥 保存する' : '📤 共有する', 'h-share');
+    const state = el('div', '', 'h-hint');
+    state.setAttribute('role', 'status');
+    share.addEventListener('click', async () => {
+      share.disabled = true;
+      try {
+        await navigator.share({ files: [file] });
+        state.textContent = info.backup ? '保存の画面を閉じました。「ファイル」アプリに入ったか、確かめてください。' : '共有の画面を閉じました。送れたかどうかは、ここでは分かりません。本部に届いたか、電話などで確かめてください。';
+        if (onDone) onDone();
+      } catch (e) {
+        state.textContent = e && e.name === 'AbortError' ? `やめました。まだ${info.backup ? '保存して' : '渡して'}いません。` : '画面を開けませんでした。もう一度押してください。';
+      }
+      share.disabled = false;
+    });
+    li.append(el('strong', info.backup ? '下のボタンで「“ファイル”に保存」を選ぶ' : '下のボタンで渡し方を選ぶ'), share, state);
+    if (!info.backup) li.append(el('div', 'メールやAirDropなどを選びます。個人のLINEでは送らないでください。', 'h-hint'));
+    const end = el('li');
+    end.append(el('strong', '終わったら「閉じる」を押す'), el('div', '閉じても、書いた記録は消えません。ファイルは、また作れます。', 'h-hint'));
+    return [li, end];
   }
 
   window.okFitDialog = applyTextSize; // d24h.js でも使う
@@ -170,7 +222,8 @@
   }
 
   /* type は TYPES の名前。viaPrint は印刷画面から PDF を保存する場合（保存できたかは分からない） */
-  window.okShowHandover = function (fileName, type, viaPrint) {
+  window.okShowHandover = function (fileName, type, viaPrint, onDone) {
+    const held = !viaPrint && !!kept && kept.held && kept.name === fileName;
     try {
       const info = TYPES[type] || TYPES.full;
       let dlg = document.getElementById('handover-dialog');
@@ -184,7 +237,7 @@
       }
       applyTextSize(dlg);
 
-      const title = el('h2', info.backup ? '控えを書き出しました' : '本部への渡し方');
+      const title = el('h2', held ? (info.backup ? '控えのファイルができました' : 'ファイルができました') : info.backup ? '控えを書き出しました' : '本部への渡し方');
       title.id = 'handover-title';
       title.tabIndex = -1;
       title.autofocus = true;
@@ -192,13 +245,14 @@
       const list = el('ol');
       const file = el('li');
       file.append(el('strong', viaPrint ? 'PDFで保存するときのファイル名' : '書き出したファイル名'), el('div', fileName, 'h-box'));
-      list.append(file);
+      if (!held) list.append(file);
       if (!info.backup) list.append(destinationItem());
       const caution = el('li');
-      caution.append(el('strong', '個人のLINEでは送らない'));
+      if (!held) caution.append(el('strong', '個人のLINEでは送らない'));
       if (info.password) caution.append(el('div', 'パスワードは、ファイルとは別の方法（電話など）で伝えてください。'));
-      list.append(caution);
-      if (!info.backup && !viaPrint) list.append(shareItem(fileName));
+      if (!held || info.password) list.append(caution); // iPhone用の表示では、共有のボタンの下に書く
+      if (held) list.append(...heldItems(info, onDone));
+      else if (!info.backup && !viaPrint) list.append(shareItem(fileName));
 
       const row = el('div', '', 'ok-row');
       const close = button('閉じる');
@@ -206,11 +260,12 @@
       row.append(close);
 
       const cloud = info.last && window.okCloud && okCloud.on() ? [el('p', 'つながるのを待てるなら、渡さなくても自動で本部に届きます。', 'h-hint')] : [];
-      dlg.replaceChildren(title, ...cloud, el('p', info.text, info.red ? 'h-warn red' : 'h-warn'), list, row);
+      dlg.replaceChildren(title, ...cloud, el('p', info.text, info.red ? 'h-warn red' : 'h-warn'), list, ...(held ? [el('p', `ファイル名：${fileName}`, 'h-hint h-name')] : []), row);
       if (!dlg.open) dlg.showModal();
       dlg.scrollTop = 0;
     } catch (e) {
-      /* 表示できなくても、書き出しそのものは終わっている */
+      /* 表示できなくても、書き出しそのものは終わっている。iPhoneでまだ渡していないものは、ここでダウンロードする */
+      if (held && kept) download(kept.blob, kept.name);
     }
   };
 })();

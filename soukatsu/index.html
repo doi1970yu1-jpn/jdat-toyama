@@ -4356,15 +4356,8 @@
         const filename = okExportName('総括表控え', countSummaryPlaces(['2-2', '2-3']), 'json');
 
         const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('現在の状態をJSONファイルとして保存しました');
+        okSaveFile(blob, filename);
+        showToast('現在の状態をJSONファイルにしました');
         okShowHandover(filename, 'summaryBackup');
       } catch (e) {
         showToast('JSONファイルの書き出しに失敗しました', true);
@@ -6962,15 +6955,7 @@
       const bom = '\uFEFF';
       const csvContent = bom + csvLines.join('\r\n') + '\r\n';
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      okKeepFile(blob, filename);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      okSaveFile(blob, filename);
     }
 
     function buildSummaryCsvFilename(sheetCode) {
@@ -7765,18 +7750,11 @@
 
       const crlfText = '\uFEFF' + text.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n') + '\r\n';
       const blob = new Blob([crlfText], { type: 'text/plain;charset=utf-8;' });
-      okKeepFile(blob, filename);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`報告文を「${filename}」として保存しました`);
-      if (window.okHome) okHome.reported();
-      okShowHandover(filename, 'summary');
+      const held = okSaveFile(blob, filename);
+      const reported = () => { if (window.okHome) okHome.reported(); };
+      showToast(`報告文を「${filename}」にしました`);
+      if (!held) reported();
+      okShowHandover(filename, 'summary', false, reported);
     }
 
     /* =========================================================

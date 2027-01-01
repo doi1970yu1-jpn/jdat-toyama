@@ -8758,21 +8758,11 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         const pdfBlob = buildSinglePageImagePdf(encoded);
         const filename = pdfFileName;
 
-        const dlUrl = URL.createObjectURL(pdfBlob);
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = dlUrl;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          if (a.parentNode) a.parentNode.removeChild(a);
-          URL.revokeObjectURL(dlUrl);
-        }, 60000);
+        okSaveFile(pdfBlob, filename);
 
         closePdfGuide();
         const dpiApprox = Math.round(96 * usedScale);
-        showToast(`高精細PDF（約${dpiApprox}dpi）をダウンロードしました`);
+        showToast(`高精細PDF（約${dpiApprox}dpi）を作りました`);
         okShowHandover(filename, 'full');
       } catch (e) {
         showToast('画像形式PDFの生成に失敗しました。テキスト選択可能PDFをお試しください。', true);
@@ -9602,15 +9592,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
     function downloadBlob(content, mimeType, filename) {
       const blob = new Blob([content], { type: mimeType });
-      okKeepFile(blob, filename);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return okSaveFile(blob, filename);
     }
 
     function exportJsonFile() {
@@ -9619,7 +9601,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         const json = JSON.stringify(state, null, 2);
         const filename = buildExportFilename('控え', 'json');
         downloadBlob(json, 'application/json;charset=utf-8', filename);
-        showToast('JSONファイルを保存しました');
+        showToast('JSONファイルを作りました');
         okShowHandover(filename, 'backup');
       } catch (e) {
         showToast('JSONファイルの保存に失敗しました', true);
@@ -9801,10 +9783,11 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         });
         const csvContent = '\uFEFF' + headerRow + '\r\n' + dataRows.join('\r\n') + '\r\n';
         const filename = buildAllSheetsFilename(noContacts ? 'まとめ氏名連絡先なし' : 'まとめ全項目', 'csv');
-        downloadBlob(csvContent, 'text/csv;charset=utf-8', filename);
+        const held = downloadBlob(csvContent, 'text/csv;charset=utf-8', filename); // iPhoneでは、渡し終わってから「作成済み」にする
+        const sent = () => { if (window.okHome) okHome.sent(); };
         showToast(`全${savedSheets.length}件のシートをCSV出力しました`);
-        if (window.okHome) okHome.sent();
-        okShowHandover(filename, noContacts ? 'safe' : 'full');
+        if (!held) sent();
+        okShowHandover(filename, noContacts ? 'safe' : 'full', false, sent);
       } catch (e) {
         showToast('一括CSV出力に失敗しました', true);
       }
@@ -9884,28 +9867,27 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       if (notify) showToast('要約テキストを更新しました');
     }
 
-    function copySummaryText() {
+    async function copySummaryText() {
       const ta = document.getElementById('summary-preview');
       if (!ta) return;
       const text = ta.value || buildSummaryText();
+      const done = 'コピーしました。メールなどを開いて、貼り付けてください';
+
+      /* 先にこちらで写す。下の方法は小さい文字の欄を選ぶので、iPhoneでは画面が拡大されてしまう */
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(done);
+        return;
+      } catch (e) {
+        // 使えない端末では、下の方法で写す
+      }
 
       try {
         ta.focus();
         ta.select();
         const ok = document.execCommand('copy');
-        if (ok) {
-          showToast('要約テキストをコピーしました');
-          return;
-        }
+        showToast(ok ? done : 'コピーに失敗しました', !ok);
       } catch (e) {
-        // 下のフォールバックへ進む
-      }
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text)
-          .then(() => showToast('要約テキストをコピーしました'))
-          .catch(() => showToast('コピーに失敗しました', true));
-      } else {
         showToast('コピーに失敗しました', true);
       }
     }
@@ -9915,7 +9897,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         const text = buildSummaryText();
         const filename = buildExportFilename('要約', 'txt');
         downloadBlob(text, 'text/plain;charset=utf-8', filename);
-        showToast('要約テキスト(.txt)を保存しました');
+        showToast('要約テキスト(.txt)を作りました');
         okShowHandover(filename, 'full');
       } catch (e) {
         showToast('.txtファイルの保存に失敗しました', true);
