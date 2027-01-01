@@ -490,6 +490,7 @@
 
   window.okSum = {
     attach(c) { ctx = c; },
+    parts: st => [BODY.people(st), BODY.items(st), BODY.priority(st)], // 県別・市町村別の画面（chiiki.js）でも使う
     oddPlaces: () => [...new Set(findGaps().filter(g => g.odd).map(g => g.title))],
     render, isPractice, startPractice, endPractice, applyFixes,
     start(key) { at = Math.max(0, PAGES.findIndex(p => p.k === key)); },

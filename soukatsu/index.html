@@ -3708,7 +3708,7 @@
       pageCounts[type] = safeTarget;
       syncExtraPagesVisibility();
       renderScale(currentScale);
-      fitAllOverlayFields();
+      if (!isRestoringState) fitAllOverlayFields(); // 追加：表を作り直している間は、最後に1回だけ合わせる（記録が多いと時間がかかるため）
       updatePageControlUI();
     }
 
@@ -4836,6 +4836,7 @@
     }
 
     function getFilteredCsvRecords() {
+      if (window.okChiiki && okChiiki.only()) return okChiiki.only(); // 追加：1つの地域だけを見ているとき（chiiki.js）
       if (!isCsvFilterActive()) return importedCsvRecords;
       const kw = csvFilterState.shelterKeyword.trim().toLowerCase();
       const shelterSet = csvFilterState.selectedShelters.length > 0
@@ -5905,8 +5906,11 @@
       const neededPages22 = Math.max(1, Math.ceil(total / ROWS_PER_PAGE_22));
       const neededPages23 = Math.max(1, Math.ceil(total / ROWS_PER_PAGE_23));
 
-      setPageCount('2-2', neededPages22);
-      setPageCount('2-3', neededPages23);
+      isRestoringState = true; // 追加：文字の大きさは、下の applySummaryState が最後に合わせる
+      try {
+        setPageCount('2-2', neededPages22);
+        setPageCount('2-3', neededPages23);
+      } finally { isRestoringState = false; }
 
       const current = collectSummaryState();
       const nextState = {
@@ -6189,7 +6193,7 @@
     }
 
     function saveSummaryState() {
-      if (isRestoringState) return;
+      if (isRestoringState || (window.okChiiki && okChiiki.only())) return; // 地域だけの表は、保存してある全体の表に上書きしない
       try {
         const state = collectSummaryState();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -6737,7 +6741,7 @@
     /* 追加：ファイル名は handover.js の決まりにそろえる（拡張子なしを返す） */
     function buildAutoPrintFilename(bothSheets = false) {
       const tabs = bothSheets ? ['2-2', '2-3'] : [currentSheetTab === '2-2' ? '2-2' : '2-3'];
-      return okExportName(`災歯${tabs.join('と')}総括表`, countSummaryPlaces(tabs));
+      return okExportName(`災歯${tabs.join('と')}総括表${window.okChiiki ? okChiiki.tag() : ''}`, countSummaryPlaces(tabs));
     }
 
     /* Step 5-1b & 5-1c：印刷・PDF出力選択モーダルの開閉と単一／両方一括出力の実行 */
@@ -7238,7 +7242,8 @@
       return { older, unsure };
     }
 
-    function computeSummaryStats() {
+    /* 追加：表の中で、書いてある行・集計から除く古い行・新旧を決めにくい行を読む */
+    function readSummaryRows() {
       const state = collectSummaryState();
       const rows22 = state.rows22 || {};
       const rows23 = state.rows23 || {};
@@ -7246,6 +7251,28 @@
         (state.pages22 || 1) * ROWS_PER_PAGE_22,
         (state.pages23 || 1) * ROWS_PER_PAGE_23
       );
+
+      const filledRows = [];
+      for (let r = 1; r <= maxCap; r++) {
+        const d22 = rows22[String(r)] || {};
+        const d23 = rows23[String(r)] || {};
+        if (![...Object.values(d22), ...Object.values(d23)].some(v => String(v || '').trim() !== '')) continue;
+        filledRows.push({
+          rowNo: r,
+          name: (d23.shelter_name || d22.shelter_name || '').replace(/\s+/g, ' ').trim(),
+          evalMd: (d23.eval_md || d22.eval_md || '').trim()
+        });
+      }
+      const { older: olderRows, unsure: unsureRows } = pickLatestRows(filledRows, state.meta || {});
+      return { state, filledRows, olderRows, unsureRows };
+    }
+
+    /* only に行の番号（Set）を渡すと、その行だけを集計する（県別・市町村別） */
+    function computeSummaryStats(src = readSummaryRows(), only = null) {
+      const { state } = src;
+      const rows22 = state.rows22 || {};
+      const rows23 = state.rows23 || {};
+      const [filledRows, olderRows, unsureRows] = [src.filledRows, src.olderRows, src.unsureRows].map(list => (only ? list.filter(x => only.has(x.rowNo)) : list));
 
       const evalDefs = [
         { key: 'eval_1', shortLabel: '(1)専門支援', fullLabel: '(1)専門支援（歯科保健医療の確保）' },
@@ -7272,18 +7299,6 @@
       let symPainSum = 0, symDentureSum = 0, symEatSum = 0;
       const priorityCandidates = [];
 
-      const filledRows = [];
-      for (let r = 1; r <= maxCap; r++) {
-        const d22 = rows22[String(r)] || {};
-        const d23 = rows23[String(r)] || {};
-        if (![...Object.values(d22), ...Object.values(d23)].some(v => String(v || '').trim() !== '')) continue;
-        filledRows.push({
-          rowNo: r,
-          name: (d23.shelter_name || d22.shelter_name || '').replace(/\s+/g, ' ').trim(),
-          evalMd: (d23.eval_md || d22.eval_md || '').trim()
-        });
-      }
-      const { older: olderRows, unsure: unsureRows } = pickLatestRows(filledRows, state.meta || {});
       const olderNos = new Set(olderRows.map(o => o.rowNo));
 
       for (const { rowNo: r, name: rawName, evalMd } of filledRows) {
@@ -7836,6 +7851,7 @@
 <script src="kantan.js"></script>
 <script src="../renshu.js"></script>
 <script src="../cloud.js"></script>
+<script src="chiiki.js"></script>
 <script src="home.js"></script>
 <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

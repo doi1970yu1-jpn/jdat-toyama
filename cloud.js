@@ -216,6 +216,7 @@
   }
 
   async function pull() {
+    if (window.okChiiki && okChiiki.opened()) return; // 1つの地域を開いている間は、表を作り直さない
     if (pulling || !on()) { paintHq(); return; }
     if (foreign()) {
       if (read(MARK, '') !== tableMark()) { paintHq(); return; } // 手で直した表は、黙って消さない
@@ -241,7 +242,7 @@
           const home = document.getElementById('ok-home');
           // 手で直した表は、黙って上書きしない
           const typing = home.hidden && (document.body.classList.contains('ok-edit') || document.getElementById('workspace').contains(document.activeElement));
-          if (blank || (!typing && read(MARK, '') === tableMark())) take(next); else held = next;
+          if (window.okChiiki && okChiiki.opened()) { /* 待っている間に地域を開いた。次に確かめたときに入れる */ } else if (blank || (!typing && read(MARK, '') === tableMark())) take(next); else held = next;
         }
       }
     } catch (e) { lookError = e.message; }
@@ -312,7 +313,7 @@
     people.append(el('summary', '📞 記入者と連絡先を見る'));
     importedCsvRecords.forEach(rec => { const x = who(rec.id); if (x) { x.prepend(el('b', `${rec.shelter_name}　${rec.eval_month}/${rec.eval_day}`)); people.append(x); } });
     if (people.children.length > 1) w.append(people);
-    w.append(button('📋 集計表を見る', () => okHome.table(), 'hm-main'), button('集計をくわしく見る', () => open('people'), 'hm-plain'));
+    w.append(button('📋 集計表を見る', () => okHome.table(), 'hm-main'), button('🗾 県別・市町村別の集計表', () => okHome.show('area'), 'hm-plain'), button('集計をくわしく見る', () => open('people'), 'hm-plain'));
     if (!boss()) return w;
     w.append(button('できあがった総括表を印刷・PDF', () => okHome.show('print'), 'hm-plain'));
     w.append(el('div', '報告の担当者が、全部の班の分をまとめて出します。', 'ok-only'), button('県などの調整本部に伝える報告文を見る', () => open('report'), 'hm-plain'));

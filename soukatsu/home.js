@@ -80,6 +80,8 @@
   const openEasy = key => { okSum.start(key); show('easy'); };
 
   function show(name) {
+    if (name !== 'area1') okChiiki.close(); // 地域だけに入れ替えた表を、全体に戻す
+    document.body.classList.toggle('ok-area-on', name === 'area');
     okSum.leave();
     clearTimeout(timer);
     screen = name;
@@ -365,6 +367,8 @@
     if (screen === 'import') renderImport();
     else if (screen === 'print') renderPrint();
     else if (screen === 'save') renderSave();
+    else if (screen === 'area') body.replaceChildren(...okChiiki.renderAll(), sizeBox);
+    else if (screen === 'area1') body.replaceChildren(...okChiiki.renderOne(), sizeBox);
     else if (screen === 'easy') { okSum.render(); return; } // 帯は「かんたん」の側から描く
     else renderMenu();
     renderHere();
@@ -375,7 +379,7 @@
   const footMain = button('', () => openStats('report'), 'hm-main');
   foot.append(footMain, button('← 最初に戻る', () => { closeStatsDrawer(); show('menu'); }, 'hm-plain'));
 
-  const backButton = button('← 最初に戻る', () => show('menu'));
+  const backButton = button('← 最初に戻る', () => show(okChiiki.only() ? 'area1' : 'menu'));
   backButton.id = 'ok-back';
   const tip = el('div');
   tip.append(el('b', '📍 今ここ：表を直す'), el('div', '直したいマスを押して書き込みます。自動で保存されます。'));
@@ -384,7 +388,13 @@
   /* index.html の元の処理から呼ばれる */
   window.okHome = {
     show, hide, dropSamples, keepOnly,
-    table() { switchSummarySheet('2-3'); hide(false); document.body.classList.add('ok-table'); document.body.classList.toggle('ok-look', !okCloud.boss()); }, // 集計表（概観版）をそのまま見る
+    table(part) { // 集計表（概観版）をそのまま見る。part は1つの地域だけの表で、だれでも見るだけ
+      switchSummarySheet('2-3');
+      hide(false);
+      backButton.textContent = part ? `← ${okChiiki.title()}の集計に戻る` : '← 最初に戻る';
+      document.body.classList.add('ok-table');
+      document.body.classList.toggle('ok-look', !!part || !okCloud.boss());
+    },
     statsOpened() { // くわしい操作から開いたときは、元の見出しで全部を出す
       delete document.getElementById('stats-drawer').dataset.view;
       document.getElementById('stats-drawer-title').textContent = '📊 全体集計サマリー ＆ 本部報告文';
@@ -404,7 +414,7 @@
       if (!home.hidden) show('menu');
     },
     changed() { // 表か取り込んだ記録が変わった。名前を書いている途中の「保存」画面は描き直さない
-      if (home.hidden || screen === 'save' || screen === 'easy' || /^(boss|cloud)-code$/.test((document.activeElement || {}).id)) return;
+      if (home.hidden || screen === 'save' || screen === 'easy' || screen === 'area1' || /^(boss|cloud)-code$/.test((document.activeElement || {}).id)) return;
       clearTimeout(timer);
       timer = setTimeout(render, 60);
     }
@@ -434,6 +444,7 @@
     body, show, readState, writeState, signature, filterBox, chooseCsv, printSheet, sizeBox, renderHere,
     editTable: () => hide(true)
   });
+  okChiiki.attach({ show, heading, filterBox, printSheet });
   okPractice.watch(okSum.isPractice, () => okSum.endPractice());
   document.getElementById('workspace').addEventListener('focusin', e => { if (document.body.classList.contains('ok-look')) e.target.blur(); }); // 見るだけの集計表には書き込めない
   document.head.append(el('style', CSS));
