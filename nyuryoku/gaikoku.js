@@ -10,27 +10,31 @@
       hello: 'We are a dental team. We would like to ask about your mouth and teeth. Please point to your answer.', thanks: 'Thank you.' },
     { id: 'zh', lang: 'zh-Hans', name: '中文', jp: '中国語', yes: '是', no: '不是', unsure: '不知道', have: ['有', '没有'],
       hello: '我们是牙科医疗队。想了解一下您口腔和牙齿的情况。请用手指指出您的回答。', thanks: '谢谢您。' },
+    { id: 'ko', lang: 'ko', name: '한국어', jp: '韓国語', yes: '예', no: '아니요', unsure: '모르겠어요', have: ['있어요', '없어요'],
+      hello: '저희는 치과 팀입니다. 입과 치아에 대해 여쭤보겠습니다. 손가락으로 답을 가리켜 주세요.', thanks: '감사합니다.' },
     { id: 'vi', lang: 'vi', name: 'Tiếng Việt', jp: 'ベトナム語', yes: 'Có', no: 'Không', unsure: 'Không biết',
       hello: 'Chúng tôi là đội nha khoa. Chúng tôi muốn hỏi về tình trạng răng miệng của bạn. Vui lòng chỉ tay vào câu trả lời.', thanks: 'Cảm ơn bạn.' },
     { id: 'pt', lang: 'pt-BR', name: 'Português', jp: 'ポルトガル語', yes: 'Sim', no: 'Não', unsure: 'Não sei',
       hello: 'Somos uma equipe de odontologia. Gostaríamos de fazer perguntas sobre a sua boca e os seus dentes. Por favor, aponte para a resposta.', thanks: 'Agradecemos a sua ajuda.' },
     { id: 'tl', lang: 'fil', name: 'Filipino', jp: 'フィリピン語', yes: 'Oo', no: 'Hindi', unsure: 'Hindi ko alam', have: ['Mayroon', 'Wala'],
-      hello: 'Kami po ay dental team. Gusto po naming magtanong tungkol sa inyong bibig at ngipin. Pakituro po ang inyong sagot.', thanks: 'Maraming salamat po.' }
+      hello: 'Kami po ay dental team. Gusto po naming magtanong tungkol sa inyong bibig at ngipin. Pakituro po ang inyong sagot.', thanks: 'Maraming salamat po.' },
+    { id: 'my', lang: 'my', name: 'မြန်မာဘာသာ', jp: 'ミャンマー語', yes: 'ရှိပါတယ်', no: 'မရှိပါဘူး', unsure: 'မသိပါ', aru: true, // 質問はどれも「ありますか」の形なので、答えは「ある・ない」
+      hello: 'ကျွန်ုပ်တို့သည် သွားဘက်ဆိုင်ရာ အဖွဲ့ ဖြစ်ပါတယ်။ သင့်ပါးစပ်နှင့် သွားများအကြောင်း မေးမြန်းလိုပါတယ်။ အဖြေကို လက်ညှိုးထိုး၍ ပြပေးပါ။', thanks: 'ကျေးဇူးတင်ပါတယ်။' }
   ];
   /* q:元の質問  jp:日本語  have:「ある・ない」で答える質問  list:当てはまる症状 */
   const ASK = [
-    { q: 'q15', jp: '歯や口が痛いですか？', short: '歯や口が痛い', ja: '{歯:は}や {口:くち}が {痛:いた}いですか？', en: 'Do you have pain in your teeth or mouth?', zh: '您的牙齿或口腔疼吗？', vi: 'Bạn có bị đau răng hoặc đau miệng không?', pt: 'Você está com dor nos dentes ou na boca?', tl: 'Masakit po ba ang inyong ngipin o bibig?' },
-    { q: 'urgent', jp: '次のうち、あてはまるものがありますか？', short: '急ぎの症状', have: true, ja: '{下:した}の なかに、{今:いま} ある ものは ありますか？', en: 'Do you have any of these now?', zh: '您现在有以下任何一种情况吗？', vi: 'Hiện giờ bạn có triệu chứng nào dưới đây không?', pt: 'Você tem algum destes sintomas agora?', tl: 'Mayroon po ba kayo ng alinman sa mga ito ngayon?',
+    { q: 'q15', jp: '歯や口が痛いですか？', short: '歯や口が痛い', ja: '{歯:は}や {口:くち}が {痛:いた}いですか？', en: 'Do you have pain in your teeth or mouth?', zh: '您的牙齿或口腔疼吗？', vi: 'Bạn có bị đau răng hoặc đau miệng không?', pt: 'Você está com dor nos dentes ou na boca?', tl: 'Masakit po ba ang inyong ngipin o bibig?', ko: '치아나 입안이 아프세요?', my: 'သွား ဒါမှမဟုတ် ပါးစပ် နာကျင်မှု ရှိပါသလား။' },
+    { q: 'urgent', jp: '次のうち、あてはまるものがありますか？', short: '急ぎの症状', have: true, ja: '{下:した}の なかに、{今:いま} ある ものは ありますか？', en: 'Do you have any of these now?', zh: '您现在有以下任何一种情况吗？', vi: 'Hiện giờ bạn có triệu chứng nào dưới đây không?', pt: 'Você tem algum destes sintomas agora?', tl: 'Mayroon po ba kayo ng alinman sa mga ito ngayon?', ko: '지금 다음 중 해당하는 증상이 있으세요?', my: 'ယခု အောက်ပါ လက္ခဏာများထဲမှ တစ်ခုခု ရှိပါသလား။',
       list: [
-        { jp: '息が苦しい', ja: '{息:いき}が {苦:くる}しい', en: 'Trouble breathing', zh: '呼吸困难', vi: 'Khó thở', pt: 'Dificuldade para respirar', tl: 'Hirap huminga' },
-        { jp: '声が出しにくい', ja: '{声:こえ}が {出:で}にくい', en: 'Trouble speaking', zh: '发不出声音', vi: 'Khó nói ra tiếng', pt: 'Dificuldade para falar', tl: 'Hirap magsalita' },
-        { jp: 'つばを飲み込めない', ja: 'つばを {飲:の}めない', en: 'Cannot swallow saliva', zh: '无法咽下口水', vi: 'Không nuốt được nước bọt', pt: 'Não consegue engolir a saliva', tl: 'Hindi makalunok ng laway' },
-        { jp: '口が開かない、首や口の底が腫れている', ja: '{口:くち}が {開:あ}かない。{首:くび}や {舌:した}の {下:した}が はれて いる', en: 'Cannot open the mouth, or swelling in the neck or under the tongue', zh: '张不开嘴，或者脖子、舌头下面肿胀', vi: 'Không há miệng được, hoặc sưng ở cổ hay dưới lưỡi', pt: 'Não consegue abrir a boca, ou tem inchaço no pescoço ou embaixo da língua', tl: 'Hindi maibuka ang bibig, o may pamamaga sa leeg o sa ilalim ng dila' },
-        { jp: '血が止まらない', ja: '{血:ち}が {止:と}まらない', en: 'Bleeding that does not stop', zh: '流血不止', vi: 'Chảy máu không ngừng', pt: 'Sangramento que não para', tl: 'Pagdurugo na hindi tumitigil' }
+        { jp: '息が苦しい', ja: '{息:いき}が {苦:くる}しい', en: 'Trouble breathing', zh: '呼吸困难', vi: 'Khó thở', pt: 'Dificuldade para respirar', tl: 'Hirap huminga', ko: '숨쉬기가 힘들다', my: 'အသက်ရှူရ ခက်ခဲခြင်း' },
+        { jp: '声が出しにくい', ja: '{声:こえ}が {出:で}にくい', en: 'Trouble speaking', zh: '发不出声音', vi: 'Khó nói ra tiếng', pt: 'Dificuldade para falar', tl: 'Hirap magsalita', ko: '목소리가 잘 나오지 않는다', my: 'အသံထွက်ရ ခက်ခဲခြင်း' },
+        { jp: 'つばを飲み込めない', ja: 'つばを {飲:の}めない', en: 'Cannot swallow saliva', zh: '无法咽下口水', vi: 'Không nuốt được nước bọt', pt: 'Não consegue engolir a saliva', tl: 'Hindi makalunok ng laway', ko: '침을 삼킬 수 없다', my: 'တံတွေး မျိုချ၍ မရခြင်း' },
+        { jp: '口が開かない、首や口の底が腫れている', ja: '{口:くち}が {開:あ}かない。{首:くび}や {舌:した}の {下:した}が はれて いる', en: 'Cannot open the mouth, or swelling in the neck or under the tongue', zh: '张不开嘴，或者脖子、舌头下面肿胀', vi: 'Không há miệng được, hoặc sưng ở cổ hay dưới lưỡi', pt: 'Não consegue abrir a boca, ou tem inchaço no pescoço ou embaixo da língua', tl: 'Hindi maibuka ang bibig, o may pamamaga sa leeg o sa ilalim ng dila', ko: '입이 벌어지지 않거나, 목이나 혀 밑이 부었다', my: 'ပါးစပ် ဟ၍ မရခြင်း၊ သို့မဟုတ် လည်ပင်း၊ လျှာအောက် ရောင်ခြင်း' },
+        { jp: '血が止まらない', ja: '{血:ち}が {止:と}まらない', en: 'Bleeding that does not stop', zh: '流血不止', vi: 'Chảy máu không ngừng', pt: 'Sangramento que não para', tl: 'Pagdurugo na hindi tumitigil', ko: '피가 멈추지 않는다', my: 'သွေး မတိတ်ခြင်း' }
       ] },
-    { q: 'q17', jp: '入れ歯をなくしたり、壊れたりしましたか？', short: '入れ歯をなくした・壊れた', ja: '{入:い}れ{歯:ば}が なくなりましたか？ こわれましたか？', en: 'Have you lost your dentures (false teeth), or are they broken?', zh: '您的假牙丢了或者坏了吗？', vi: 'Răng giả của bạn có bị mất hoặc bị hỏng không?', pt: 'Você perdeu a sua dentadura, ou ela quebrou?', tl: 'Nawala o nasira po ba ang inyong pustiso?' },
-    { q: 'q19', jp: '食べにくい、飲み込みにくいことがありますか？', short: '食べにくい・飲み込みにくい', ja: '{食:た}べる ことや {飲:の}みこむ ことが むずかしいですか？', en: 'Is it hard for you to chew or swallow food?', zh: '您咀嚼或吞咽食物有困难吗？', vi: 'Bạn có khó nhai hoặc khó nuốt thức ăn không?', pt: 'Você tem dificuldade para mastigar ou engolir a comida?', tl: 'Nahihirapan po ba kayong ngumuya o lumunok ng pagkain?' },
-    { q: 'q5', jp: '歯ブラシを持っていますか？', short: '歯ブラシがある', have: true, ja: '{自分:じぶん}の {歯:は}ブラシが ありますか？', en: 'Do you have a toothbrush?', zh: '您有牙刷吗？', vi: 'Bạn có bàn chải đánh răng không?', pt: 'Você tem escova de dentes?', tl: 'Mayroon po ba kayong sipilyo?' }
+    { q: 'q17', jp: '入れ歯をなくしたり、壊れたりしましたか？', short: '入れ歯をなくした・壊れた', ja: '{入:い}れ{歯:ば}が なくなりましたか？ こわれましたか？', en: 'Have you lost your dentures (false teeth), or are they broken?', zh: '您的假牙丢了或者坏了吗？', vi: 'Răng giả của bạn có bị mất hoặc bị hỏng không?', pt: 'Você perdeu a sua dentadura, ou ela quebrou?', tl: 'Nawala o nasira po ba ang inyong pustiso?', ko: '틀니를 잃어버렸거나 틀니가 망가졌나요?', my: 'သွားတု ပျောက်သွားတာ ဒါမှမဟုတ် ကျိုးသွားတာ ရှိပါသလား။' },
+    { q: 'q19', jp: '食べにくい、飲み込みにくいことがありますか？', short: '食べにくい・飲み込みにくい', ja: '{食:た}べる ことや {飲:の}みこむ ことが むずかしいですか？', en: 'Is it hard for you to chew or swallow food?', zh: '您咀嚼或吞咽食物有困难吗？', vi: 'Bạn có khó nhai hoặc khó nuốt thức ăn không?', pt: 'Você tem dificuldade para mastigar ou engolir a comida?', tl: 'Nahihirapan po ba kayong ngumuya o lumunok ng pagkain?', ko: '음식을 씹거나 삼키기 어려우세요?', my: 'အစာဝါးရတာ ဒါမှမဟုတ် မျိုချရတာ အခက်အခဲ ရှိပါသလား။' },
+    { q: 'q5', jp: '歯ブラシを持っていますか？', short: '歯ブラシがある', have: true, ja: '{自分:じぶん}の {歯:は}ブラシが ありますか？', en: 'Do you have a toothbrush?', zh: '您有牙刷吗？', vi: 'Bạn có bàn chải đánh răng không?', pt: 'Você tem escova de dentes?', tl: 'Mayroon po ba kayong sipilyo?', ko: '칫솔이 있으세요?', my: 'သွားတိုက်တံ ရှိပါသလား။' }
   ];
 
   const el = (tag, text = '', className = '') => { const e = document.createElement(tag); e.textContent = text; e.className = className; return e; };
@@ -76,7 +80,7 @@
       });
       const more = el('details');
       more.append(el('summary', 'この中に言葉がないとき'), el('p', '電波があれば、無料の翻訳アプリ「VoiceTra」などを使ってください。電波がなければ、言葉の分かるご家族や避難所の方に、間に入ってもらってください。'));
-      return [el('p', '画面を見せて、話す言葉を指でさしてもらってください。', 'gai-s'), el('p', 'Please point to your language.', 'gai-big'), grid, more];
+      return [el('p', '話す言葉を、指でさしてもらってください。', 'gai-s'), el('p', 'Please point to your language.', 'gai-big gai-en'), grid, more];
     }
 
     function question(a) {
@@ -91,7 +95,7 @@
       [['はい', yes], ['いいえ', no], ['わからない', l.unsure]].forEach(([jp, t]) => {
         const b = button('', () => { got[a.q] = jp; render(); });
         b.setAttribute('aria-pressed', String(got[a.q] === jp));
-        b.append(say('b', t, l), ...(l.id === 'ja' ? [] : [el('small', a.have ? { はい: 'ある', いいえ: 'ない' }[jp] || jp : jp)]));
+        b.append(say('b', t, l), ...(l.id === 'ja' ? [] : [el('small', a.have || l.aru ? { はい: 'ある', いいえ: 'ない' }[jp] || jp : jp)]));
         box.append(b);
       });
       parts.push(box);
@@ -141,11 +145,11 @@
 #gai-dialog .gai-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-size:16px}
 #gai-dialog .gai-try{margin:0 0 10px;padding:5px 10px;border-left:4px solid #d97706;border-radius:4px;background:#fffbeb;color:#78350f;font-size:14px;line-height:1.5}
 #gai-dialog .gai-s{margin:0 0 4px;color:#334155;font-size:15px;line-height:1.5}#gai-dialog .gai-h{margin:0;font-weight:700}
-#gai-dialog .gai-big{margin:0 0 14px;font-size:24px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}#gai-dialog ruby rt{font-size:.5em}
+#gai-dialog .gai-big{margin:0 0 14px;font-size:24px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}#gai-dialog .gai-en{margin-bottom:6px;font-size:16px}#gai-dialog :lang(ko){word-break:keep-all}#gai-dialog :lang(my){line-height:1.9}#gai-dialog ruby rt{font-size:.5em}
 #gai-dialog button{font:inherit;color:#0f172a;cursor:pointer}#gai-dialog button:focus-visible,#gai-dialog summary:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
-#gai-dialog .gai-langs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}#gai-dialog .gai-ans{display:grid;gap:10px}
+#gai-dialog .gai-langs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}#gai-dialog .gai-ans{display:grid;gap:10px}
 #gai-dialog .gai-langs button,#gai-dialog .gai-ans button{min-height:64px;padding:8px 10px;border:2px solid #0369a1;border-radius:12px;background:#fff;text-align:center;overflow-wrap:anywhere}
-#gai-dialog .gai-langs b{display:block;word-break:keep-all;font-size:18px;line-height:1.35}#gai-dialog .gai-ans b{display:block;font-size:24px;line-height:1.35}#gai-dialog .gai-langs small,#gai-dialog .gai-ans small,#gai-dialog .gai-list small{display:block;color:#334155;font-size:14px;font-weight:400}
+#gai-dialog .gai-langs button{min-height:52px;padding:3px 6px}#gai-dialog .gai-langs b{display:block;word-break:keep-all;font-size:18px;line-height:1.35}#gai-dialog .gai-ans b{display:block;font-size:24px;line-height:1.35}#gai-dialog .gai-langs small,#gai-dialog .gai-ans small,#gai-dialog .gai-list small{display:block;color:#334155;font-size:14px;font-weight:400}
 #gai-dialog .gai-ans button[aria-pressed="true"]{background:#0369a1;color:#fff}#gai-dialog .gai-ans button[aria-pressed="true"] small{color:#fff}
 #gai-dialog .gai-list{margin:0 0 14px;padding:0;list-style:none}#gai-dialog .gai-list li{padding:7px 10px;border:1px solid #94a3b8;border-bottom-width:0}#gai-dialog .gai-list li:last-child{border-bottom-width:1px}#gai-dialog .gai-list b{font-size:18px;line-height:1.5}
 #gai-dialog .gai-sum{margin:2px 0 6px;padding-left:1.2em;line-height:1.8}#gai-dialog .gai-sum b{display:inline-block}#gai-dialog .gai-alarm{margin:12px 0;padding:10px 12px;border:2px solid #b91c1c;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:17px;font-weight:700}
@@ -153,5 +157,5 @@
 #gai-dialog .gai-b{box-sizing:border-box;width:100%;min-height:50px;margin-top:8px;padding:8px 10px;border:1.5px solid #0369a1;border-radius:10px;background:#fff;color:#0b4f7d;font-size:16px;font-weight:700}#gai-dialog .gai-b.main{background:#0369a1;color:#fff}#gai-dialog .gai-b[aria-pressed="true"]{border-color:#15803d;background:#f0fdf4;color:#14532d}
 #gai-dialog .gai-chip{min-height:44px;padding:4px 12px;border:1.5px solid #64748b;border-radius:22px;background:#fff;font-size:14px;font-weight:700}#gai-dialog .gai-link{display:block;min-height:44px;margin:8px auto 0;border:0;background:none;color:#0b4f7d;text-decoration:underline}
 #gai-dialog .gai-foot{position:sticky;bottom:-14px;display:flex;gap:10px;margin:12px -16px -14px;padding:0 16px 12px;border-top:1px solid #cbd5e1;background:#fff}#gai-dialog .gai-foot .gai-b{flex:1}`));
-  window.okGaikoku = { open, asks: k => ASK.some(a => a.q === k) };
+  window.okGaikoku = { open, asks: k => ASK.some(a => a.q === k), LANGS, ASK }; // LANGS と ASK は、訳文の一覧表を作るときにも読む
 })();
