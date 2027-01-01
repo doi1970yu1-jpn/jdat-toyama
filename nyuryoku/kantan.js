@@ -359,6 +359,9 @@
     return out;
   }
 
+  /* 「近くに、かかれる歯科はありますか？」に、近くの歯科医院を見るボタンを付ける。答えは自動では入れない */
+  const shikaButton = (p, s) => (p.k === 'q1' ? [button('🦷 近くの歯科医院を見る（見本）', () => okShika.open(s.fields.shelter_name, s.fields.municipality), 'hm-plain ez-shika')] : []);
+
   function modelText(p) {
     if (p.type !== 'pick') return p.model + (['num', 'bd'].includes(p.type) ? '人' : '');
     return options(p.k).find(([v]) => v === p.model)[1] + (p.modelNum ? `・約${p.modelNum}人` : '');
@@ -426,7 +429,7 @@
       say.append(el('b', '練習：こんな様子だったとします（架空）'), p.say);
       parts.push(say);
     }
-    parts.push(...help(p), ...BODY[p.type](p, s, practice));
+    parts.push(...help(p), ...shikaButton(p, s), ...BODY[p.type](p, s, practice));
     const alertBox = el('div', '', 'fl-alert');
     alertBox.setAttribute('aria-live', 'polite');
     parts.push(alertBox);
@@ -583,7 +586,7 @@
       say.append(el('b', '練習：こんな様子だったとします（架空）'), p.say);
       parts.push(say);
     }
-    parts.push(...help(p));
+    parts.push(...help(p), ...shikaButton(p, s));
     parts.push(...BODY[p.type](p, s, practice));
     const alertBox = el('div');
     alertBox.setAttribute('aria-live', 'polite');
