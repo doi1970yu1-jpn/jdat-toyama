@@ -6,6 +6,8 @@ window.okShikaData = function (lat, lon, muni) {
   const H = 3600000;
   const now = Date.now();
   /* 名前, 病院歯科か, 離れている距離km, 向き(度), 状況, ひとこと, 何時間前, 確認の方法, 普段の診療 */
+  let fixed = {}; // 本部用の画面（iin/）で直した内容。この端末の中だけ
+  try { fixed = JSON.parse(localStorage.getItem('toyama_plus_saishi_2_1_iin_v1')) || {}; } catch (e) { /* 初めの見本のまま */ }
   return [
     ['見本A歯科医院', false, 0.4, 40, 'full', '', 2, '医院がフォームで回答', '月〜土（木は休み）'],
     ['見本B歯科医院', false, 0.7, 200, '', '', 0, '', '月〜土'],
@@ -19,8 +21,9 @@ window.okShikaData = function (lat, lon, muni) {
     ['見本J歯科医院', false, 8.2, 100, 'closed', '建物の被害のため', 20, '県歯科医師会が電話で確認', '月〜土']
   ].map(([name, hosp, km, deg, state, memo, ago, how, usual], i) => {
     const r = deg * Math.PI / 180;
-    return { no: `見本${String(i + 1).padStart(3, '0')}`, name, hosp, muni, addr: '（架空の住所）', tel: '（架空の番号）', now: state, memo, at: state ? now - ago * H : 0, how, usual,
+    const c = { no: `見本${String(i + 1).padStart(3, '0')}`, name, hosp, muni, addr: '（架空の住所）', tel: '（架空の番号）', now: state, memo, at: state ? now - ago * H : 0, how, usual,
       lat: lat + km * Math.cos(r) / 111.2, lon: lon + km * Math.sin(r) / (111.2 * Math.cos(lat * Math.PI / 180)) };
+    return { ...c, ...fixed[c.no] };
   });
 };
 window.okShikaData.sample = true;

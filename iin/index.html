@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>歯科医院の診療状況（本部用）｜JDATツール 富山県版（案）</title><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0f172a"><meta name="apple-mobile-web-app-title" content="JDAT富山"><link rel="apple-touch-icon" href="../icon-180.png"><link rel="icon" href="../icon-192.png"><style>body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.75;font-size:16px}main{max-width:640px;margin:auto;padding:18px 16px 40px}h1{font-size:22px;line-height:1.4;margin:10px 0}h2{margin:0 0 6px;font-size:18px;color:#0b4f7d}section{margin:14px 0;padding:14px 16px;border:1px solid #cbd5e1;border-radius:12px;background:#fff}p{margin:6px 0}ol,ul{margin:6px 0;padding-left:1.4em}li{margin:4px 0}.go{display:block;padding:14px;border-radius:12px;background:#0369a1;color:#fff;font-size:18px;font-weight:700;text-align:center;text-decoration:none}.back{display:inline-block;padding:10px 0;color:#0b4f7d;font-weight:700}a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.t{margin:10px 0;padding:10px 12px;border-left:5px solid #0369a1;border-radius:6px;background:#f0f9ff}.t b{display:block;font-size:17px}.t.first{border-color:#15803d;background:#f0fdf4}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{padding:8px;border:1px solid #94a3b8;text-align:left;vertical-align:top;font-size:15px}th{background:#e0f2fe}.hit td{background:#f0fdf4;font-weight:700}.sm{color:#334155;font-size:14px}
+[hidden]{display:none!important}h3{margin:16px 0 4px;font-size:16px}
+section button,section select,section input[type=text],section textarea{box-sizing:border-box;width:100%;min-height:48px;margin:6px 0;padding:8px 12px;border:2px solid #334155;border-radius:10px;background:#fff;color:#0f172a;font:inherit}
+section button{cursor:pointer;font-weight:700}section button.main{border-color:#0369a1;background:#0369a1;color:#fff;font-size:18px}section button.sub{border:1px solid #64748b;font-weight:400}section button:disabled{border-color:#cbd5e1;background:#e2e8f0;color:#475569;cursor:default}
+button:focus-visible,summary:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+section button.pick{text-align:left;border:1px solid #0369a1;color:#0b4f7d}section button.pick small{display:block;color:#334155;font-weight:400}section button.pick.on{background:#dcfce7;border-color:#15803d;color:#14532d}
+#pick-list{max-height:360px;overflow:auto}summary{min-height:32px;padding:6px 0;cursor:pointer;font-weight:700;color:#0b4f7d}
+.big{font-size:20px;font-weight:700}.ok{font-weight:700;color:#14532d}.warn,#ask{padding:10px 12px;border-left:5px solid #b45309;border-radius:6px;background:#fffbeb;color:#78350f}.warn{font-weight:700}#ask h3{margin-top:0}.q{margin:10px 0;padding-top:10px;border-top:1px solid #b45309}.err{color:#b91c1c;font-weight:700}
+fieldset{margin:8px 0;padding:6px 10px;border:1px solid #64748b;border-radius:8px}fieldset label{display:flex;align-items:center;gap:8px;min-height:40px}fieldset input{width:22px;height:22px;min-height:0;margin:0;flex:none}.msg{min-height:1.6em;font-weight:700;overflow-wrap:anywhere}.row{display:flex;gap:8px;align-items:center;border-top:1px solid #cbd5e1}.row span{flex:1;min-width:0}.row small{display:block;color:#334155}section .row button{width:auto;min-width:64px}#ev-list .row{flex-wrap:wrap;padding:6px 0}#ev-list .row span{flex:1 0 100%;font-weight:700}#ev-list .row button{flex:1}
+#qr-pic svg{display:block;width:100%;max-width:340px;height:auto;margin:6px auto}#qr-title{text-align:center}.pl{columns:1}.onlyprint{display:none}.pw{margin:14px 0;font-size:18px;font-weight:700;border-bottom:1px solid #000;max-width:9cm}
+/* 手順のカードと矢印。青い枠＝今する手順、緑＝終わった手順、灰色＝まだ押せない手順 */
+section.st{margin:0;padding:0;border:2px solid #cbd5e1;overflow:hidden}section.st.ok1{border-color:#15803d}section.st.now{border:3px solid #0369a1;box-shadow:0 2px 10px rgba(3,105,161,.25)}
+section.st>.hd{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0;padding:8px 14px;border:0;border-radius:0;background:#fff;text-align:left;font-size:18px;line-height:1.35}
+.hd i{flex:none;width:38px;height:38px;border-radius:50%;background:#64748b;color:#fff;font-style:normal;font-size:20px;line-height:38px;text-align:center}.hd span{flex:1;min-width:0}.hd small{display:block;color:#334155;font-size:14px;font-weight:400;overflow-wrap:anywhere}.hd small:empty{display:none}.hd b{flex:none;color:#0b4f7d;font-size:14px}
+.st.ok1>.hd{background:#f0fdf4}.st.ok1 .hd i{background:#15803d}.st.now>.hd{background:#e0f2fe}.st.now .hd i{background:#0369a1}section.st>.hd:disabled{background:#f1f5f9;color:#475569}.bd{padding:6px 16px 14px}
+.ar{position:relative;height:34px}.ar:before{content:"";position:absolute;left:50%;top:3px;width:12px;height:14px;margin-left:-6px;background:#94a3b8}.ar:after{content:"";position:absolute;left:50%;top:16px;margin-left:-15px;border:15px solid transparent;border-top-color:#94a3b8;border-bottom:0}.ar.ok1:before{background:#15803d}.ar.ok1:after{border-top-color:#15803d}
+section button.next{margin-top:14px}section button.next:after{content:"　↓"}section button.make span{display:inline-block}section button.make{min-height:64px;font-size:20px}.url{padding:8px 10px;border-radius:8px;background:#f1f5f9;font-size:14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.fl{padding:8px 12px;border:1px solid #94a3b8;border-radius:10px;background:#f8fafc}.fl h3{margin:0 0 2px;color:#0b4f7d}#how{margin-top:10px;padding:4px 10px 10px;border:1px solid #0369a1;border-radius:10px}#sum{margin:6px 0}#sum div{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #cbd5e1}#sum dt{flex:none;width:5em;color:#334155}#sum dd{margin:0;min-width:0;font-weight:700;overflow-wrap:anywhere}#pw-done b{font-size:22px;letter-spacing:.06em}
+@media print{section.st,section.st.now{border:0;box-shadow:none;overflow:visible}.ar{display:none}}
+/* 文字の大きさ（小・中・大・特大。小が元の大きさ） */
+html { --okz: 1; }
+html[data-ok-size="2"] { --okz: 1.2; }
+html[data-ok-size="3"] { --okz: 1.4; }
+html[data-ok-size="4"] { --okz: 1.6; }
+.ok-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 14px; font-weight: 700; }
+.ok-size span { width: 100%; }
+.ok-size button { flex: 1; min-width: 40px; min-height: 40px; padding: 4px 6px; border: 1px solid #94a3b8; border-radius: 8px; background: #ffffff; color: #0f172a; font: inherit; cursor: pointer; }
+.ok-size button[aria-pressed="true"] { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+.ok-size button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+@media screen { main:not(#workspace), .ef-stack, .drawer-body, dialog.ok-dialog { zoom: var(--okz); } }
+@media print { .ok-size { display: none; } }
+dialog.ok-dialog { width: min(420px, calc((100vw - 24px) / var(--okz))) !important; max-height: calc((100dvh - 24px) / var(--okz)); }
+dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important; }
+@media (max-width: 768px) {
+  html:not([data-ok-size="1"]) .ef-row-2col, html:not([data-ok-size="1"]) .ef-role-grid, html:not([data-ok-size="1"]) .ef-opt-grid:not(.cols-3) { grid-template-columns: minmax(0, 1fr); }
+  html:not([data-ok-size="1"]) .ef-date-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:not([data-ok-size="1"]) .mobile-quick-actions { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .mobile-quick-actions .btn-mobile-quick { font-size: 14px; min-height: 40px; letter-spacing: 0; }
+  html[data-ok-size="4"] .mobile-quick-actions .btn-mobile-quick { font-size: 16px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 5px; }
+  html:not([data-ok-size="1"]) .ef-sticky-actions .ef-act-btn { min-width: 0; padding: 7px 2px; font-size: 11.5px; white-space: normal; line-height: 1.3; }
+  html:not([data-ok-size="1"]) .ef-time-row, html:not([data-ok-size="1"]) .ef-time-inputs, html:not([data-ok-size="1"]) .ok-item { flex-wrap: wrap; }
+  html:not([data-ok-size="1"]) .ef-asof-group { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+  html:not([data-ok-size="1"]) .ok-item-main { flex-basis: 100%; }
+}
+</style>
+<script>
+(function () {
+  const KEY = 'toyama_plus_saishi_2_1_text_size_v1';
+  const root = document.documentElement;
+  let size = null;
+  try { size = localStorage.getItem(KEY); } catch (e) { /* 保存できない環境では毎回初期値 */ }
+  // 初期値：スマホは「中」、パソコンは「小」（元の大きさ）
+  if (!['1', '2', '3', '4'].includes(size)) size = window.matchMedia('(max-width: 768px)').matches ? '2' : '1';
+  root.dataset.okSize = size;
+  document.addEventListener('DOMContentLoaded', () => {
+    const host = document.querySelector('.ef-stack, main');
+    if (!host) return;
+    const box = document.createElement('div');
+    box.className = 'ok-size';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', '文字の大きさ');
+    const title = document.createElement('span');
+    title.textContent = '文字の大きさ';
+    box.append(title);
+    [['4', '特大'], ['3', '大'], ['2', '中'], ['1', '小']].forEach(([v, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.dataset.size = v;
+      b.setAttribute('aria-pressed', String(v === size));
+      b.addEventListener('click', () => {
+        root.dataset.okSize = v;
+        box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        try { localStorage.setItem(KEY, v); } catch (e) { /* 保存できなくても表示は変わる */ }
+      });
+      box.append(b);
+    });
+    host.prepend(box);
+  });
+})();
+</script>
+<style>
+.tr{padding:8px 12px;border-left:4px solid #d97706;border-radius:4px;background:#fffbeb;color:#78350f;font-weight:700}.tr small{display:block;font-size:14px;font-weight:400}
+.n{display:flex;align-items:center;gap:12px;margin:0 0 6px}.n i{flex:none;width:38px;height:38px;border-radius:50%;background:#0f766e;color:#fff;font-style:normal;font-size:20px;line-height:38px;text-align:center}.n small{display:block;color:#334155;font-size:14px;font-weight:400}
+textarea.msgbox{min-height:230px;line-height:1.6}#fm-qr svg{display:block;width:100%;max-width:220px;height:auto;margin:6px auto}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{flex:1 1 auto;width:auto;min-height:46px;margin:0;border-radius:23px;font-size:15px}.tabs button[aria-pressed=true]{background:#0369a1;color:#fff}
+.c{margin:10px 0;padding:8px 12px;border:1px solid #94a3b8;border-left:8px solid #64748b;border-radius:10px;background:#fff}.c.full{border-left-color:#15803d;background:#f0fdf4}.c.part{border-left-color:#ca8a04;background:#fefce8}.c.closed{border-left-color:#b91c1c;background:#fef2f2}.c b{font-size:17px}.c p{margin:2px 0}.c .sm{color:#334155}
+.ch{display:grid;gap:6px}.ch button{margin:0;min-height:48px;padding:4px 6px;font-size:16px}.ch button[aria-pressed=true]{background:#0369a1;color:#fff}
+</style>
+</head>
+<body><main><a class="back" href="../">← トップページへ</a>
+<h1>📞 歯科医院の診療状況（本部用）</h1>
+<p>診療している歯科医院を本部で確かめて、各班の「🦷 診療中の歯科医院を探す」に出すための画面です。</p>
+<p class="tr">見本です。歯科医院は、すべて架空です。<small>入れた内容は、この端末の中だけに残ります。ほかの方の画面には出ません。</small></p>
+<section><h2 class="n"><i>1</i><span>名簿を用意する<small>平時に1回。変わったときだけ直す</small></span></h2>
+<p>歯科医院の名簿を、Googleスプレッドシートに1つ作ります。<b>1行が1つの医院</b>です。</p>
+<ul><li><b>新しく載せる：</b>行を足す</li><li><b>住所や電話が変わった：</b>その行を直す</li><li><b>閉院した：</b>その行を消す</li><li>各班の画面に載せてよいか、先に会員の先生に確かめておく</li></ul>
+<details><summary>名簿に要る項目（見出しをコピーできます）</summary><p id="cols" class="url"></p><button type="button" id="cols-copy">📋 見出しをコピー</button><p class="msg" id="cols-msg" role="status"></p><p class="sm">新しい表の左上に貼ると、1行目の見出しになります。緯度・経度は、近い順に並べるために使います。患者さんや先生個人の情報は入れません。</p></details>
+<p class="sm"><b>本番では、</b>この表をアプリにつなぎ、直した内容がそのまま出るようにする予定です。</p></section>
+<div class="ar" aria-hidden="true"></div>
+<section><h2 class="n"><i>2</i><span>確認フォームを貼って、送る<small>災害が起きたら</small></span></h2>
+<label>診療状況を答えてもらうGoogleフォームのURL<input type="text" id="fm-url" placeholder="https://forms.gle/…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<button type="button" class="main" id="fm-go">このフォームを使う</button><p class="msg" id="fm-msg" role="status"></p>
+<details><summary>URLの出し方・フォームに入れる質問</summary><p>Googleフォームの「送信」（または「公開済み」）から、回答用のリンクをコピーします。</p><p><b>質問の例</b></p><ol><li>医院番号（または医院名）</li><li>今の診療：いつもどおり診療中／一部だけ診療中／休診</li><li>ひとこと：急患だけ、午前だけ、断水のため など</li></ol><p class="sm">会員ポータルなどで、すでに使っているフォームがあれば、そのURLで構いません。</p></details>
+<div id="fm-on" hidden><p><a id="fm-open" target="_blank" rel="noopener">フォームを開いて確かめる</a></p>
+<label>会員の先生に送る文（直せます）<textarea id="fm-text" class="msgbox"></textarea></label>
+<button type="button" class="main" id="fm-copy">送る文をコピー</button><button type="button" id="fm-share">LINEやメールで送る</button><p class="msg" id="fm-sent" role="status"></p>
+<details><summary>フォームのQRコード</summary><div id="fm-qr"></div><p class="sm">ファクスや紙で知らせるときに使います。</p></details>
+<button type="button" class="sub" id="fm-off">貼ったURLを消す</button></div></section>
+<div class="ar" aria-hidden="true"></div>
+<section><h2 class="n"><i>3</i><span>返事のない医院に電話して、直す<small>毎日。返事のあった医院も、変わったら直す</small></span></h2>
+<p id="sum" class="ok" role="status"></p><div class="tabs" id="tabs" role="group" aria-label="出す歯科医院"></div><div id="list"></div>
+<button type="button" class="sub" id="reset" hidden>直した内容を消して、初めの見本に戻す</button>
+<p class="sm"><b>本番では、</b>フォームの返事は自動でここに入り、電話が要る医院だけが残る予定です。</p></section>
+<div class="ar" aria-hidden="true"></div>
+<section><h2 class="n"><i>4</i><span>各班の画面で確かめる<small>3で直した内容が出ているか</small></span></h2>
+<a class="go" href="../shika/">🦷 診療中の歯科医院を探す</a>
+<ul><li>確かめてから<b>24時間</b>を過ぎた医院は、「⚠️ 情報が古い」と出ます。毎日、3をくり返してください</li><li>返事がない医院は「未確認」と出ます。休診とは出しません</li></ul></section>
+<p><a href="../settei/">⚙️ 本部の準備へ</a></p>
+<script src="../area.js"></script><script src="../settei/qr.js"></script><script src="../shika/mihon.js"></script><script src="iin.js"></script></main></body></html>
