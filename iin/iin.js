@@ -2,7 +2,6 @@
    確かめ方は県によって違うので、ここでは決めない。入れた内容は、この端末の中だけに残し、どこへも送らない。直した内容は shika/mihon.js が読み、同じ端末の「探す」画面に出る */
 (function () {
   const FIX = 'toyama_plus_saishi_2_1_iin_v1';
-  const OLD = 24 * 3600000; // 探す画面（shika.js）と同じ
   const COLS = ['医院番号', '医院名', '病院歯科か', '市町村', '住所', '電話番号', '緯度', '経度', '診療状況', 'ひとこと', '確認日時', '確認方法', '普段の診療日'];
   const WORD = { full: '🟢 診療中', part: '🟡 一部だけ診療中', closed: '🔴 休診', '': '⚪ 未確認' };
   const $ = id => document.getElementById(id);
@@ -18,16 +17,29 @@
 
   /* ===== 3. 分かったことを入れる・直す ===== */
   const fixes = () => { try { return JSON.parse(read(FIX)) || {}; } catch (e) { return {}; } };
-  const need = c => !c.now || Date.now() - c.at > OLD;
+  /* 毎日更新するので、今日まだ確かめていない医院を全部出す。班の画面（shika.js）で「情報が古い」と出すのは、24時間を過ぎてから */
+  const today = t => new Date(t).toDateString() === new Date().toDateString();
+  const need = c => !c.now || !today(c.at);
   const time = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
-  const TABS = [['need', '確かめる', need], ['all', 'すべて', () => true]];
+  const date = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const TABS = [['need', '今日まだ', need], ['all', 'すべて', () => true]];
   let tab = 'need';
   let open = '';
-  let just = ''; // 今直した医院。「確かめる」から消えたことを伝える
+  let just = ''; // 今直した医院。「今日まだ」から消えたことを伝える
+
+  const name = k => WORD[k].slice(WORD[k].indexOf(' ') + 1);
+  function put(c, now, memo, how, done) {
+    const all = fixes();
+    all[c.no] = { now, memo, at: Date.now(), how };
+    just = write(FIX, JSON.stringify(all)) ? done : '⚠️ この端末に残せませんでした。';
+    open = '';
+    draw();
+    $('sum').scrollIntoView({ block: 'center' });
+  }
 
   function edit(c) {
     const box = el('div');
-    let now = need(c) ? '' : c.now;
+    let now = c.now;
     const marks = el('div', '', 'ch');
     marks.setAttribute('role', 'group');
     marks.setAttribute('aria-label', '今の診療');
@@ -39,7 +51,7 @@
     memo.type = 'text';
     memo.maxLength = 40;
     memo.placeholder = '例：急患だけ、午前だけ、断水のため';
-    memo.value = need(c) ? '' : c.memo;
+    memo.value = c.memo;
     memoL.append(memo);
     const [howL, how] = pick('確かめ方（なくてもよい）', [['書かない', '県歯科医師会が確認'], ['電話', '県歯科医師会が電話で確認'], ['医院からの返事', '医院から返事（フォーム・LINE・メールなど）'], ['郡市の歯科医師会から', '郡市の歯科医師会から連絡']], '県歯科医師会が確認');
     const err = el('p', '', 'msg');
@@ -47,26 +59,23 @@
     paint();
     box.append(marks, memoL, howL, err, button('この内容で直す', () => {
       if (!now) { err.textContent = '⚠️ 今の診療を、上の3つから選んでください。'; return; }
-      const all = fixes();
-      all[c.no] = { now, memo: memo.value.trim(), at: Date.now(), how: how.value };
-      if (!write(FIX, JSON.stringify(all))) { err.textContent = '⚠️ この端末に残せませんでした。'; return; }
-      just = `✓ ${c.name}を「${WORD[now].slice(WORD[now].indexOf(' ') + 1)}」にしました。`;
-      open = '';
-      draw();
-      $('sum').scrollIntoView({ block: 'center' });
+      put(c, now, memo.value.trim(), how.value, `✓ ${c.name}を「${name(now)}」にしました。`);
     }, 'main'), button('やめる', () => { open = ''; draw(); }, 'sub'));
     return box;
   }
   function draw() {
     const all = okShikaData(36.695, 137.21, '（架空）');
     const left = all.filter(need).length;
-    $('sum').textContent = `${just ? `${just}　` : ''}${left ? `まだ確かめていない医院が、あと${left}か所あります（全部で${all.length}か所）` : `全部の医院（${all.length}か所）を、24時間以内に確かめました`}`;
+    $('sum').textContent = `${just ? `${just}　` : ''}${left ? `今日（${date()}）まだ確かめていない医院が、あと${left}か所あります（全部で${all.length}か所）` : `今日（${date()}）の更新は終わりました（${all.length}か所）`}`;
     $('tabs').replaceChildren(...TABS.map(([k, t, f]) => { const b = button(`${t} ${all.filter(f).length}`, () => { tab = k; open = ''; just = ''; draw(); }); b.setAttribute('aria-pressed', String(k === tab)); return b; }));
     $('list').replaceChildren(...all.filter(TABS.find(x => x[0] === tab)[2]).map(c => {
       const d = el('div', '', `c ${need(c) ? '' : c.now}`);
-      d.append(el('b', c.name), el('p', !c.now ? WORD[''] : need(c) ? `⚠️ 情報が古い（${time(c.at)}は「${WORD[c.now].slice(3).trim()}」）` : `${WORD[c.now]}${c.memo ? `　${c.memo}` : ''}`), el('p', `電話 ${c.tel}　${c.now && !need(c) ? `${time(c.at)}　${c.how}` : ''}`, 'sm'));
+      d.append(el('b', c.name), el('p', !c.now ? WORD[''] : need(c) ? `前は ${WORD[c.now]}${c.memo ? `　${c.memo}` : ''}（${time(c.at)}）` : `${WORD[c.now]}${c.memo ? `　${c.memo}` : ''}`), el('p', `電話 ${c.tel}　${c.now && !need(c) ? `${time(c.at)}　${c.how}` : ''}`, 'sm'));
       if (open === c.no) d.append(edit(c));
-      else { const b = button(need(c) ? '分かったことを入れる' : '直す', () => { open = c.no; just = ''; draw(); document.querySelector('.ch button').focus({ preventScroll: true }); }); b.setAttribute('aria-label', `${c.name}：${b.textContent}`); d.append(b); }
+      else {
+        if (c.now && need(c)) { const s = button('✓ 今日も変わりなし', () => put(c, c.now, c.memo, '県歯科医師会が確認', `✓ ${c.name}は「${name(c.now)}」のまま、今日の日付にしました。`), 'main'); s.setAttribute('aria-label', `${c.name}：今日も変わりなし`); d.append(s); }
+        const b = button(!c.now ? '分かったことを入れる' : need(c) ? '変わった' : '直す', () => { open = c.no; just = ''; draw(); document.querySelector('.ch button').focus({ preventScroll: true }); }); b.setAttribute('aria-label', `${c.name}：${b.textContent}`); d.append(b);
+      }
       return d;
     }));
     $('reset').hidden = !Object.keys(fixes()).length;

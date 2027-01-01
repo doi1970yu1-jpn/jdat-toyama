@@ -93,6 +93,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <body><main><a class="back" href="../">← トップページへ</a>
 <h1>📋 歯科医院の診療状況（本部用）</h1>
 <p>県歯科医師会が確かめた診療状況を入れて、各班の「🦷 診療中の歯科医院を探す」に出すための画面です。</p>
+<p class="big">災害の間は、毎日更新します（下の2〜4）。</p>
 <p class="tr">見本です。歯科医院は、すべて架空です。<small>入れた内容は、この端末の中だけに残ります。ほかの方の画面には出ません。</small></p>
 <section><h2 class="n"><i>1</i><span>名簿を用意する<small>平時に1回。変わったときだけ直す</small></span></h2>
 <p>アプリに出す歯科医院の名簿を、Googleスプレッドシートに1つ作ります。<b>1行が1つの医院</b>です。</p>
@@ -100,17 +101,18 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <details><summary>名簿に要る項目（見出しをコピーできます）</summary><p id="cols" class="url"></p><button type="button" id="cols-copy">📋 見出しをコピー</button><p class="msg" id="cols-msg" role="status"></p><p class="sm">新しい表の左上に貼ると、1行目の見出しになります。緯度・経度は、近い順に並べるために使います。患者さんや先生個人の情報は入れません。</p></details>
 <p class="sm"><b>本番では、</b>この表をアプリにつなぎ、直した内容がそのまま出るようにする予定です。</p></section>
 <div class="ar" aria-hidden="true"></div>
-<section><h2 class="n"><i>2</i><span>診療状況を確かめる<small>災害が起きたら</small></span></h2>
+<section><h2 class="n"><i>2</i><span>診療状況を確かめる<small>毎日</small></span></h2>
 <p class="big">確かめ方は、県によって違います。それぞれの県歯科医師会の方法で行ってください。</p>
-<p class="sm">例：電話、ファクス、メール、LINE、フォーム、会員ポータル、郡市の歯科医師会を通して など</p></section>
+<p class="sm">例：電話、ファクス、メール、LINE、フォーム、会員ポータル、郡市の歯科医師会を通して など</p>
+<p class="sm">だれが、何時までに更新するかを、先に決めておきます（例：毎朝9時、各班が出発する前）。</p></section>
 <div class="ar" aria-hidden="true"></div>
-<section><h2 class="n"><i>3</i><span>分かったことを入れる・直す<small>毎日。前に入れた医院も、変わったら直す</small></span></h2>
+<section><h2 class="n"><i>3</i><span>分かったことを入れる・直す<small>毎日。変わらない医院は、ボタンを1回押すだけ</small></span></h2>
 <p id="sum" class="ok" role="status"></p><div class="tabs" id="tabs" role="group" aria-label="出す歯科医院"></div><div id="list"></div>
 <button type="button" class="sub" id="reset" hidden>直した内容を消して、初めの見本に戻す</button>
-<p class="sm"><b>本番では、</b>県歯科医師会の表とつなぐと、表に入った内容がここにも出て、まだ確かめていない医院だけが残る予定です。</p></section>
+<p class="sm"><b>本番では、</b>県歯科医師会の表とつなぐと、表に入った内容がここにも出て、今日まだ確かめていない医院だけが残る予定です。</p></section>
 <div class="ar" aria-hidden="true"></div>
-<section><h2 class="n"><i>4</i><span>各班の画面で確かめる<small>3で直した内容が出ているか</small></span></h2>
+<section><h2 class="n"><i>4</i><span>各班の画面で確かめる<small>毎日。3で直した内容が出ているか</small></span></h2>
 <a class="go" href="../shika/">🦷 診療中の歯科医院を探す</a>
-<ul><li>確かめてから<b>24時間</b>を過ぎた医院は、「⚠️ 情報が古い」と出ます。毎日、3をくり返してください</li><li>まだ分からない医院は「未確認」と出ます。休診とは出しません</li></ul></section>
+<ul><li>確かめてから<b>24時間</b>を過ぎた医院は、各班の画面に「⚠️ 情報が古い」と出ます。診療中とは出しません</li><li>まだ分からない医院は「未確認」と出ます。休診とは出しません</li></ul></section>
 <p><a href="../settei/">⚙️ 本部の準備へ</a></p>
 <script src="../shika/mihon.js"></script><script src="iin.js"></script></main></body></html>
