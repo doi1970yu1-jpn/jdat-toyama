@@ -6,11 +6,12 @@
   const SAMPLE_NAME = '〇〇市立中央小学校 体育館'; // fillSampleData() の避難所名
   const EVALS = ['eval_s1', 'eval_s2', 'eval_s3', 'eval_s4', 'eval_s5'];
   const STEPS = [ // [手順の名前, 上に小さく並べるときの名前]
-    ['記入者（自分）を登録する', '登録'], ['行く避難所を選ぶ', '選ぶ'], ['避難所で書く', '書く'], ['書きもれを確かめる', '確認'], ['本部に報告する', '報告']
+    ['行く避難所を選ぶ', '選ぶ'], ['避難所で書く', '書く'], ['書きもれを確かめる', '確認'], ['本部に報告する', '報告']
   ];
   const BEHIND = ['toolbar', 'easy-form-container', 'preview-auto-eval-bar', 'workspace', 'privacy-note'];
   const CSS = `
     #ok-home { z-index: 80; }
+    #ok-home .hm-noname { margin-bottom: 12px; }
     #ok-home .hm-list .hm-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     #ok-home .hm-list li { flex-wrap: wrap; }
     #ok-home .bk { margin: 10px 0; border: 2px solid #475569; border-radius: 10px; background: #ffffff; overflow: hidden; }
@@ -215,7 +216,7 @@
       tip.replaceChildren(el('b', `📍 今ここ：避難所で書く　${isPractice(now) ? '練習中（架空の避難所）' : nameOf(now)}`), el('div', '書いた内容は、この端末に自動で保存されます。'));
       setViewMode('form');
       markChips();
-      document.querySelector('.ef-stack > .hm-bar').replaceWith(stepBar(2));
+      document.querySelector('.ef-stack > .hm-bar').replaceWith(stepBar(1));
     } else { updateAutoFit(); fitAllFields(); }
     window.scrollTo(0, 0);
     backButton.focus({ preventScroll: true });
@@ -312,7 +313,7 @@
   function place() {
     const now = collectSheetState();
     const name = isPractice(now) ? '練習中（架空の避難所）' : nameOf(now);
-    return { places: [1, ''], easy: [2, name], check: [3, name], saved: [3, name], send: [4, ''] }[screen] || [null, ''];
+    return { places: [0, ''], easy: [1, name], check: [2, name], saved: [2, name], send: [3, ''] }[screen] || [null, ''];
   }
 
   function renderHere() {
@@ -392,32 +393,30 @@
   /* 「直す」。別の日の記録のときだけ聞く */
   const editSheet = s => (isToday(s) ? write(() => switchToSheet(s.id)) : askAgain(s));
 
-  /* 今どの手順か。[手順の番号（0〜4、全部済んだら5）, すること, ボタン, 押したとき, 小さいボタン, 押したとき] */
+  /* 今どの手順か。[手順の番号（0〜3、全部済んだら4）, すること, ボタン, 押したとき, 小さいボタン, 押したとき] */
   function nextStep(cur, saved, plan) {
     const active = savedSheets.find(s => s.id === activeSheetId);
     if (cur && !(active && isDone(active))) {
-      return finished(cur) ? [3, `「${nameOf(cur)}」に書きもれがないか見る`, '確かめる', () => show('check'), 'まだ書く', () => write()]
-        : [2, `「${nameOf(cur)}」の続きを書く（評価 ${rated(cur)}/5まで済み）`, '続きを書く', () => (active && !isToday(active) ? askAgain(active) : write())];
+      return finished(cur) ? [2, `「${nameOf(cur)}」に書きもれがないか見る`, '確かめる', () => show('check'), 'まだ書く', () => write()]
+        : [1, `「${nameOf(cur)}」の続きを書く（評価 ${rated(cur)}/5まで済み）`, '続きを書く', () => (active && !isToday(active) ? askAgain(active) : write())];
     }
-    if (!readAuthors().current && !saved.skipAuthor) return [0, '氏名・所属などを入れておくと、毎回書かずに済みます', '記入者を登録する', () => openAuthorDialog(), 'あとで登録する', () => { writeState({ skipAuthor: true }); render(); }];
     const half = plan.find(it => { const s = planSheet(it); return s && !isDone(s); });
-    if (half) return [2, `「${half.name}」の続きを書く`, '続きを書く', () => openPlan(half.id, write)];
+    if (half) return [1, `「${half.name}」の続きを書く`, '続きを書く', () => openPlan(half.id, write)];
     const todo = plan.find(it => !planSheet(it));
-    if (todo) return [2, `「${todo.name}」に着いたら押す`, '書き始める', () => write(() => startPlan(todo.id))];
-    if (!savedSheets.length && !cur) return [1, 'きょう行く所を、一覧から選びます', '避難所を選ぶ', pickPlaces];
+    if (todo) return [1, `「${todo.name}」に着いたら押す`, '書き始める', () => write(() => startPlan(todo.id))];
+    if (!savedSheets.length && !cur) return [0, 'きょう行く所を、一覧から選びます', '避難所を選ぶ', pickPlaces];
     if (okCloud.on()) {
       const rest = notSent().length;
-      return rest ? [4, `まだ本部に届いていない記録が${rest}件あります`, '本部に報告する', sendAll, 'ほかの避難所にも行く', pickPlaces] : [5, '', '次の避難所を選ぶ', pickPlaces];
+      return rest ? [3, `まだ本部に届いていない記録が${rest}件あります`, '本部に報告する', sendAll, 'ほかの避難所にも行く', pickPlaces] : [4, '', '次の避難所を選ぶ', pickPlaces];
     }
     const sig = signature();
-    if (saved.sent !== sig || (cur && !activeSheetId)) return [4, 'パスワードを入れて本部とつなぐと、自動で届きます', '本部とつないで報告する', () => show('send'), 'ほかの避難所にも行く', pickPlaces];
-    if (saved.handed !== sig) return [4, `ファイルはできました（${saved.sentAt}）。本部が決めた方法で渡してください`, '本部に渡した', () => { writeState({ handed: sig }); show('menu'); }, '本部とつなぐ・ファイルをもう一度作る', () => show('send')];
-    return [5, '', '次の避難所を選ぶ', pickPlaces];
+    if (saved.sent !== sig || (cur && !activeSheetId)) return [3, 'パスワードを入れて本部とつなぐと、自動で届きます', '本部とつないで報告する', () => show('send'), 'ほかの避難所にも行く', pickPlaces];
+    if (saved.handed !== sig) return [3, `ファイルはできました（${saved.sentAt}）。本部が決めた方法で渡してください`, '本部に渡した', () => { writeState({ handed: sig }); show('menu'); }, '本部とつなぐ・ファイルをもう一度作る', () => show('send')];
+    return [4, '', '次の避難所を選ぶ', pickPlaces];
   }
 
   function stepNo(i, at) {
-    const skipped = i === 0 && at > 0 && !readAuthors().current; // 記入者の登録は後回しにできる
-    const no = el('span', skipped ? '－' : i < at ? '✓' : String(i + 1), `hm-no${skipped ? '' : i < at ? ' done' : i === at ? ' now' : ''}`);
+    const no = el('span', i < at ? '✓' : String(i + 1), `hm-no${i < at ? ' done' : i === at ? ' now' : ''}`);
     no.setAttribute('aria-hidden', 'true');
     return no;
   }
@@ -429,7 +428,6 @@
     const writing = cur && !(active && isDone(active));
     const count = savedSheets.length || (cur && !isPractice(collectSheetState()));
     return [
-      () => openAuthorDialog(),
       () => show('places'),
       writing ? backToWriting : readPlan().length ? () => show('places') : null,
       cur ? () => show('check') : null,
@@ -473,11 +471,10 @@
     const step = nextStep(cur, saved, plan);
     const at = step[0];
     const notes = [
-      me ? me.name : at > 0 ? '未登録（あとで登録できます）' : '',
       plan.length ? `行く避難所${plan.length}か所` : '',
       count ? `保存した記録${count}件${left ? `・あと${left}か所` : ''}` : '',
       '',
-      at !== 5 ? '' : okCloud.on() ? '本部に届いています' : `報告済み　${saved.sentAt}`
+      at !== 4 ? '' : okCloud.on() ? '本部に届いています' : `報告済み　${saved.sentAt}`
     ];
     const flow = el('ol', '', 'hm-flow');
     const addButtons = box => {
@@ -501,7 +498,12 @@
       box.append(button('練習を続ける', backToWriting, 'hm-plain'), button('練習を終わる', endPractice, 'hm-plain'));
       parts.push(box);
     }
-    if (at === 5) {
+    if (!me && !practice) { // ふつうはトップページで登録してある。まだの端末だけに出す
+      const box = el('div', '', 'hm-warn hm-noname');
+      box.append(el('b', '👤 班・名前が、まだ登録されていません'), button('班・名前を登録する', () => openAuthorDialog(), 'hm-plain'));
+      parts.push(box);
+    }
+    if (at === 4) {
       const box = el('div', '', 'hm-next hm-finish');
       box.append(el('b', '✓ 報告まで終わりました'), el('p', '次に行く避難所があれば、選んでください。'));
       addButtons(box);
@@ -531,7 +533,6 @@
     card('印刷・PDF', nameOf(now), () => handlePdfExportClick(), noCur);
     card('D24Hに写す', '見ながら入力する', () => openD24h(), !count && !practice);
     card('次のチームに引き継ぐ', '全部の記録を渡す・受け取る', () => show('handover'));
-    card('記入者を登録・変える', me ? me.name : '未登録', () => openAuthorDialog());
 
     const fold = (title, ...inside) => {
       const d = el('details', '', 'hm-more');
@@ -540,9 +541,9 @@
       d.append(el('summary', title), ...inside);
       return d;
     };
-    heading(`最初の画面${at === 5 ? '（報告まで終わり）' : ''}`);
+    heading(`最初の画面${at === 4 ? '（報告まで終わり）' : ''}`);
     body.replaceChildren(...parts,
-      fold(at === 5 ? '終わった手順' : '報告までの流れ', flow),
+      fold(at === 4 ? '終わった手順' : '報告までの流れ', flow),
       fold('ほかにしたいこと', grid, button('くわしい操作（すべてのボタン）', () => hide(false), 'hm-link')),
       fold('書き方・文字の大きさを変える', modeSwitch(), sizeBox),
       el('p', '富山県歯科医師会様作成のプロトタイプに、カスタマイズを加えた案です（岡山県歯科医師会 調査・情報管理部の委員2名が、GitHub上で作成）', 'hm-sub'));
@@ -618,9 +619,9 @@
     box.append(el('b', '✓ 保存しました'), el('div', `${nameOf(s.state)}　${savedTime(s)}　全部で${savedSheets.length}件`),
       button('この記録を見る', () => view(s.id), 'hm-link'));
     let step = nextStep(collectSheetState(), readState(), readPlan());
-    if (okCloud.on() && step[0] === 4 && okCloud.waiting() >= notSent().length) step = [5, '', '次の避難所を選ぶ', pickPlaces]; // 送る準備は済んでいて、自動で届く
+    if (okCloud.on() && step[0] === 3 && okCloud.waiting() >= notSent().length) step = [4, '', '次の避難所を選ぶ', pickPlaces]; // 送る準備は済んでいて、自動で届く
     const next = el('div', '', 'hm-next hm-now');
-    next.append(el('span', '次にすること'), el('b', step[0] === 4 ? STEPS[4][0] : step[0] === 5 ? '次の避難所へ' : STEPS[step[0]][0]));
+    next.append(el('span', '次にすること'), el('b', step[0] === 3 ? STEPS[3][0] : step[0] === 4 ? '次の避難所へ' : STEPS[step[0]][0]));
     if (step[1]) next.append(el('div', step[1], 'hm-todo'));
     next.append(button(step[2], step[3], 'hm-main'));
     if (step[4]) next.append(button(step[4], step[5], 'hm-plain'));
@@ -990,7 +991,7 @@
   const easyButton = button('1問ずつの「かんたん」で書く', () => { writeState({ mode: 'easy' }); okEasy.start(); show('easy'); }, 'hm-go');
   easyButton.id = 'ok-easy';
   document.querySelector('.toolbar-inner').prepend(backButton);
-  document.querySelector('.ef-stack').prepend(stepBar(2), tip, easyButton);
+  document.querySelector('.ef-stack').prepend(stepBar(1), tip, easyButton);
   const chips = [...document.querySelectorAll('.ef-jump-chip')];
   const cards = ['basic1', 'basic2', 'basic3', 'sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'other'].map(k => document.getElementById(`ef-card-${k}`));
   cards.forEach((c, i) => c.append(i < cards.length - 1
@@ -1031,7 +1032,21 @@
   efOrg.before(okOrg.picker(() => extractPlainFromRich(efOrg), v => { setFieldContent(efOrg, v, ''); handleRichEditorInput(efOrg); }));
   efOrg.addEventListener('input', () => okOrg.sync());
 
+  /* トップページ（jibun.js）で班・名前を登録したり直したりしたときは、書いている途中の記録にも入れる */
+  const WAS = 'toyama_plus_saishi_2_1_author_was_v1';
+  function takeAuthor() {
+    const before = okRead(WAS, null);
+    if (!before) return false;
+    try { localStorage.removeItem(WAS); } catch (e) { /* 消せなくても、同じ内容をもう一度入れるだけ */ }
+    renderAuthors();
+    return authorChanged(before);
+  }
+  const takeAndShow = () => { const old = screen; if (takeAuthor() && !home.hidden && old !== 'easy') render(); };
+  window.addEventListener('storage', e => { if (e.key === WAS && e.newValue) takeAndShow(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) { renderAuthors(); takeAndShow(); } });
+
   window.addEventListener('load', () => {
+    takeAuthor();
     show('menu');
     if (okCloud.on()) sendFinished();
     // 「使い方・練習」のページから、練習を直接始める（?open=practice）。トップページからは、保存した記録（?open=records）と、本部へ送る画面（?open=send）を開く

@@ -68,7 +68,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 </head>
 <body><main><h1>JDATラピッドアセスメント<br><span class="h1s">富山県歯科医師会様作成プロトタイプの<wbr>ブラッシュアップ案</span></h1>
 <p class="try">試験中です。架空のデータだけを入力してください。</p>
-<section id="cloud-name" aria-label="つないでいる災害" hidden></section>
+<section id="cloud-name" aria-label="参加している災害と、班・名前" hidden></section>
 <a class="big" href="nyuryoku/"><i>避難所で書く方</i><b><span aria-hidden="true">📝</span> アセスメント入力</b><small>避難所を選んで、質問に答えていきます</small></a>
 <div class="hf"><a id="rec" class="b" style="background:#f0fdf4;border:2px solid #15803d" href="nyuryoku/?open=records"><span>📁 書いた記録<small>この端末の中の記録の一覧</small></span></a><button type="button" id="cloud-tab" class="b" aria-expanded="false" aria-controls="cloud-top"></button></div>
 <div id="cloud-top" hidden></div>
@@ -94,4 +94,4 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <script>/* この端末に保存した記録があれば、件数と入口を出す（戻ってきたときも数え直す） */
 addEventListener('pageshow',()=>{let n=0;try{n=JSON.parse(localStorage.getItem('toyama_plus_saishi_2_1_saved_sheets_v1')).length||0}catch(e){}const a=document.getElementById('rec');a.innerHTML='<span>📁 <i>書いた記録</i><i>（'+Number(n)+'件）</i><small>'+(n?'見る・直す':'まだありません')+'</small></span>'});
 /* ご意見箱へのリンクで来たときと、まだ届いていないご意見があるときは、畳んだ所を開いて見せる */
-const openMore=()=>{let n=0;try{n=JSON.parse(localStorage.getItem('toyama_plus_saishi_2_1_voice_v1')).length||0}catch(e){}if(n||location.hash==='#voice')document.getElementById('more').open=true;if(location.hash==='#voice')document.getElementById('voice').scrollIntoView()};addEventListener('load',openMore);addEventListener('hashchange',openMore);</script><script src="area.js"></script><script src="cloud.js"></script><script src="voice.js"></script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
+const openMore=()=>{let n=0;try{n=JSON.parse(localStorage.getItem('toyama_plus_saishi_2_1_voice_v1')).length||0}catch(e){}if(n||location.hash==='#voice')document.getElementById('more').open=true;if(location.hash==='#voice')document.getElementById('voice').scrollIntoView()};addEventListener('load',openMore);addEventListener('hashchange',openMore);</script><script src="area.js"></script><script src="kensa.js" data-key="toyama_plus_saishi_2_1_num_ok_v1"></script><script src="shozoku.js" data-home="富山県"></script><script src="jibun.js"></script><script src="cloud.js"></script><script src="voice.js"></script><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>

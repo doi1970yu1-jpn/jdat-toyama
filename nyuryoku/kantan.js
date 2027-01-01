@@ -15,7 +15,7 @@
     eval_s5: { '◎': '90％以上が問題なし', '○': '問題なしが70～90％', '△': '問題なしが40～70％', '×': '問題なしが40％以下', '－': '不明' }
   };
   /* s:区分  k:入力欄の名前  t:質問  form:用紙での名前  who:だれに  ask:聞き方の例  see:見る所  tip:迷ったとき */
-  const PAGES = [
+  const ALL = [
     { s: 0, type: 'place', k: 'shelter_name', t: 'この避難所で合っていますか？', form: '避難所等の名称・市町村名・連絡先' },
     { s: 0, type: 'when', k: 'eval_year', t: '調べた日時はこれでよいですか？', form: '評価年月日・時間' },
     { s: 1, type: 'num', k: 'evacuee_total', t: '避難している方は、全部で何人ですか？', form: '避難者等の人数（登録人数）', who: '責任者に聞く', ask: '「名簿に載っている方は、全部で何人ですか」', tip: '夜だけ泊まる方も入れた、名簿の人数です。', say: '責任者「名簿では120人です」', model: '120' },
@@ -59,6 +59,11 @@
   const button = (text, onClick, className) => { const b = el('button', text, className); b.type = 'button'; b.addEventListener('click', onClick); return b; };
   const state = () => buildCurrentStatePayload();
   const ef = (kind, key, val) => document.querySelector(`#easy-form-container [data-ef-${kind}="${key}"]${val === undefined ? '' : `[data-ef-val="${val}"]`}`);
+  /* 記入する人は、トップページで登録した内容から入る。まだ入っていない記録のときだけ、質問にも出す */
+  let PAGES = ALL;
+  const choosePages = s => { PAGES = ALL.filter(p => p.type !== 'author' || !filled(s.fields.author_name)); };
+  const sectionName = n => (n === 2 && !PAGES.some(p => p.type === 'author') ? '調べ方' : SECTIONS[n]);
+
   const half = v => v.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
   const digits = v => half(v).replace(/\D/g, '');
   const filled = v => !!String(v || '').trim();
@@ -379,9 +384,9 @@
       const list = el('div', '', 'ez-jump');
       list.append(el('h2', `${n + 1}　${name}`));
       rows.forEach(([form, answer, free]) => {
-        const at0 = i++;
-        const done = isAnswered(PAGES[at0], s);
-        const b = button('', () => { listing = false; go(at0); }, done ? '' : 'yet');
+        const q = ALL[i++];
+        const done = isAnswered(q, s);
+        const b = button('', () => { listing = false; if (!PAGES.includes(q)) PAGES = ALL; go(PAGES.indexOf(q)); }, done ? '' : 'yet');
         b.append(el('small', form), el('b', filled(answer) ? answer : free ? 'なし' : 'まだ'));
         if (!done && filled(answer)) b.append(el('small', '人数がまだです'));
         list.append(b);
@@ -481,7 +486,7 @@
     ctx.body.querySelectorAll('.fl-jump button').forEach((b, n) => {
       const left = PAGES.filter(p => p.s === n && !isAnswered(p, s)).length;
       b.classList.toggle('done', !left && PAGES.some(p => p.s === n && (p.type !== 'note' || filled(s.fields[p.k]))) && (n < SECTIONS.length - 1 || filled(s.fields.other_issues)));
-      b.setAttribute('aria-label', `${SECTIONS[n]}へ移る（${left ? `あと${left}問` : '済み'}）`);
+      b.setAttribute('aria-label', `${sectionName(n)}へ移る（${left ? `あと${left}問` : '済み'}）`);
     });
     const left = PAGES.filter(p => !isAnswered(p, s)).length;
     ctx.body.querySelector('.fl-left').textContent = left ? `あと${left}問` : '全部書けました';
@@ -515,7 +520,7 @@
     const parts = [top, el('p', `上から順に、流しながら答えてください。${ctx.isPractice(s) ? '練習中です（本部には送られません）。' : '自動で保存します。'}`, 'hm-sub'),
       el('p', '避難者の氏名・生年月日・連絡先など、個人が分かる内容は書かないでください。', 'hm-warn'), jump];
     SECTIONS.forEach((name, n) => {
-      const h = el('h2', `${n + 1}　${name}`, 'fl-sec');
+      const h = el('h2', `${n + 1}　${sectionName(n)}`, 'fl-sec');
       jump.append(button(SHORT[n], () => h.scrollIntoView({ block: 'start' })));
       parts.push(h, ...cards.filter((c, i) => PAGES[i].s === n));
     });
@@ -573,7 +578,7 @@
     const practice = ctx.isPractice(s);
     const mine = PAGES.filter(x => x.s === p.s);
     const top = el('div', '', 'ez-top');
-    top.append(el('b', `${p.s + 1}　${SECTIONS[p.s]}`), button('📋 記入を見る', () => { listing = true; render(); ctx.body.parentElement.scrollTop = 0; ctx.body.querySelector('h1').focus({ preventScroll: true }); }, 'ez-look'));
+    top.append(el('b', `${p.s + 1}　${sectionName(p.s)}`), button('📋 記入を見る', () => { listing = true; render(); ctx.body.parentElement.scrollTop = 0; ctx.body.querySelector('h1').focus({ preventScroll: true }); }, 'ez-look'));
     const bar = el('progress');
     bar.max = PAGES.length;
     bar.value = at + 1;
@@ -640,12 +645,13 @@
       flowing = false;
       const s = state();
       onlyOpen = !!key;
+      if (key === 'author_name') PAGES = ALL; else choosePages(s);
       const open = PAGES.findIndex(p => !isAnswered(p, s));
       const begun = PAGES.some(p => ['num', 'bd', 'pick', 'info'].includes(p.type) && isAnswered(p, s));
       at = key ? Math.max(0, PAGES.findIndex(p => p.k === key || p.ev === key || p.num === key || `${p.k}_unit` === key || (p.type === 'bd' && `${p.k}_num` === key) || (p.type === 'info' && key === 'info_evac_count') || (p.type === 'place' && ['municipality', 'shelter_contact'].includes(key)))) : !begun ? 0 : open === -1 ? 0 : open;
     },
     /* まだ答えていない質問。[入力欄の名前, 質問] */
-    open(s) { return PAGES.filter(p => !isAnswered(p, s)).map(p => [p.k, p.t]); },
+    open(s) { return ALL.filter(p => !isAnswered(p, s)).map(p => [p.k, p.t]); },
     /* 書いた記録を読むための一覧。[区分, [[項目, 答え（なければ空）]], 評価の記号, 評価の意味] */
     answers(s) {
       const f = s.fields;
@@ -658,7 +664,7 @@
         note: p => f[p.k] || ''
       };
       return SECTIONS.map((name, i) => {
-        const pages = PAGES.filter(p => p.s === i);
+        const pages = ALL.filter(p => p.s === i);
         const ev = (pages.find(p => p.ev) || {}).ev;
         const mark = ev && s.groups[ev];
         return [name, pages.map(p => [p.form, more[p.type] ? more[p.type](p) : answerText(p, s), p.type === 'note']), ev ? mark || '？' : '', mark ? MARKS[ev][mark] : ''];

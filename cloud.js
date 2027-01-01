@@ -515,7 +515,9 @@
     .ok-only { margin-top: 18px; padding-top: 12px; border-top: 1px solid #94a3b8; }
     #ok-event { margin: 0 0 6px; padding: 4px 10px; border-radius: 6px; background: #0f172a; color: #ffffff; font-size: 15px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
     #ok-event a { color: #ffffff; }
-    #cloud-name { margin: 12px 0; padding: 10px 12px; border: 2px solid #15803d; border-radius: 12px; background: #f0fdf4; line-height: 1.6; overflow-wrap: anywhere; }
+    #cloud-name { margin: 12px 0; padding: 10px 12px; border: 1px solid #94a3b8; border-radius: 12px; background: #ffffff; line-height: 1.6; overflow-wrap: anywhere; }
+    #cloud-name .in { font-size: 15px; }
+    #cloud-name.on { border: 2px solid #15803d; background: #f0fdf4; }
     #cloud-name b { display: block; font-size: 18px; }
     .ok-join fieldset { margin: 8px 0; padding: 8px 12px; border: 2px solid #b45309; border-radius: 10px; background: #fffbeb; }
     .ok-join legend { float: left; width: 100%; padding: 0; font-weight: 700; }
@@ -554,8 +556,11 @@
     strip();
     const at = document.getElementById('cloud-name');
     if (!at) return;
-    at.hidden = !title();
-    at.replaceChildren(el('b', `🏷️ ${title()}`), el('div', 'この災害のJDATに参加しています。'));
+    at.hidden = false;
+    if (!at.firstChild) at.append(el('div'), okMe.box); // 登録の欄は置いたままにして、書いている途中で作り直さない
+    at.classList.toggle('on', !!title());
+    at.firstChild.replaceChildren(...(title() ? [el('b', `🏷️ ${title()}`), el('div', 'この災害のJDATに参加しています。', 'in')] : []));
+    if (!okMe.editing()) okMe.paint();
   }
   function strip() {
     const s = document.getElementById('ok-event');
