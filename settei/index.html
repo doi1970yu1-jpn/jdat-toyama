@@ -10,7 +10,16 @@ section button.pick{text-align:left;border:1px solid #0369a1;color:#0b4f7d}secti
 .big{font-size:20px;font-weight:700}.ok{font-weight:700;color:#14532d}.warn,#ask{padding:10px 12px;border-left:5px solid #b45309;border-radius:6px;background:#fffbeb;color:#78350f}.warn{font-weight:700}#ask h3{margin-top:0}.q{margin:10px 0;padding-top:10px;border-top:1px solid #b45309}.err{color:#b91c1c;font-weight:700}
 fieldset{margin:8px 0;padding:6px 10px;border:1px solid #64748b;border-radius:8px}fieldset label{display:flex;align-items:center;gap:8px;min-height:40px}fieldset input{width:22px;height:22px;min-height:0;margin:0;flex:none}.msg{min-height:1.6em;font-weight:700}.row{display:flex;gap:8px;align-items:center;border-top:1px solid #cbd5e1}.row span{flex:1;min-width:0}.row small{display:block;color:#334155}section .row button{width:auto;min-width:64px}#ev-list .row{flex-wrap:wrap;padding:6px 0}#ev-list .row span{flex:1 0 100%;font-weight:700}#ev-list .row button{flex:1}
 #qr-pic svg{display:block;width:100%;max-width:340px;height:auto;margin:6px auto}#qr-title{text-align:center}.pl{columns:1}.onlyprint{display:none}.pw{margin:14px 0;font-size:18px;font-weight:700;border-bottom:1px solid #000;max-width:9cm}
-@media print{body{background:#fff}main{max-width:none;padding:0}main>*:not(#s3),#s3>*:not(#qr),#qr>*:not(#qr-title):not(#qr-pic):not(.onlyprint){display:none!important}section{border:0;padding:0}#qr-pic svg{max-width:120mm}.onlyprint{display:block}.pl{columns:2;font-size:12px}}
+@media print{body{background:#fff}main{max-width:none;padding:0}main>*:not(#steps),#steps>*:not(#s3),#s3>*:not(#qr),#qr>*:not(#qr-title):not(#qr-pic):not(.onlyprint){display:none!important}section{border:0;padding:0}#qr-pic svg{max-width:120mm}.onlyprint{display:block}.pl{columns:2;font-size:12px}}
+/* 手順のカードと矢印。青い枠＝今する手順、緑＝終わった手順、灰色＝まだ押せない手順 */
+section.st{margin:0;padding:0;border:2px solid #cbd5e1;overflow:hidden}section.st.ok1{border-color:#15803d}section.st.now{border:3px solid #0369a1;box-shadow:0 2px 10px rgba(3,105,161,.25)}
+section.st>.hd{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0;padding:8px 14px;border:0;border-radius:0;background:#fff;text-align:left;font-size:18px;line-height:1.35}
+.hd i{flex:none;width:38px;height:38px;border-radius:50%;background:#64748b;color:#fff;font-style:normal;font-size:20px;line-height:38px;text-align:center}.hd span{flex:1;min-width:0}.hd small{display:block;color:#334155;font-size:14px;font-weight:400;overflow-wrap:anywhere}.hd small:empty{display:none}.hd b{flex:none;color:#0b4f7d;font-size:14px}
+.st.ok1>.hd{background:#f0fdf4}.st.ok1 .hd i{background:#15803d}.st.now>.hd{background:#e0f2fe}.st.now .hd i{background:#0369a1}section.st>.hd:disabled{background:#f1f5f9;color:#475569}.bd{padding:6px 16px 14px}
+.ar{position:relative;height:34px}.ar:before{content:"";position:absolute;left:50%;top:3px;width:12px;height:14px;margin-left:-6px;background:#94a3b8}.ar:after{content:"";position:absolute;left:50%;top:16px;margin-left:-15px;border:15px solid transparent;border-top-color:#94a3b8;border-bottom:0}.ar.ok1:before{background:#15803d}.ar.ok1:after{border-top-color:#15803d}
+section button.next{margin-top:14px}section button.next:after{content:"　↓"}section button.make span{display:inline-block}section button.make{min-height:64px;font-size:20px}.url{padding:8px 10px;border-radius:8px;background:#f1f5f9;font-size:14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#sum{margin:6px 0}#sum div{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #cbd5e1}#sum dt{flex:none;width:5em;color:#334155}#sum dd{margin:0;min-width:0;font-weight:700;overflow-wrap:anywhere}#pw-done b{font-size:22px;letter-spacing:.06em}
+@media print{section.st,section.st.now{border:0;box-shadow:none;overflow:visible}.ar{display:none}}
 /* 文字の大きさ（小・中・大・特大。小が元の大きさ） */
 html { --okz: 1; }
 html[data-ok-size="2"] { --okz: 1.2; }
@@ -78,20 +87,46 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <body><main><a class="back" href="../">← トップページへ</a>
 <h1>⚙️ 本部の準備</h1>
 <p>本部の方が使う画面です。<strong>各班の方は、使いません。</strong></p>
-<p>実際に災害が起きた後、活動を始める前に行います。今は試験中なので、何も決めなくても、県内すべての避難所で試せます。</p>
-<section id="gate"><h2>本部とつなぐ</h2><div id="gate-in"></div></section>
-<div id="edit" hidden>
+<p>実際に災害が起きた後、活動を始める前に、<strong>上から順に</strong>進めます。青い枠が、今する手順です。</p>
 <p id="now" class="ok" role="status"></p>
-<section><h2>1. 災害の名前</h2>
-<label>災害の名前<input type="text" id="ev-name" maxlength="40" placeholder="例：令和9年○○災害" autocomplete="off"></label>
+<div id="steps">
+<section class="st" id="st1" data-n="1"><button type="button" class="hd" aria-expanded="false"><i>1</i><span>クラウド集計表を登録<small></small></span><b aria-hidden="true"></b></button>
+<div class="bd" id="bd1" hidden><p>各班の記録が集まる、Googleの表です。災害ごとに1つ用意します。</p>
+<p id="hq-now" class="ok"></p>
+<div id="hq-pick"><button type="button" id="hq-try">試験用の表で試す</button><button type="button" id="hq-new">この災害の新しい表を登録する</button></div>
+<div id="hq-form" hidden>
+<label>新しい表のURL（Googleの「ウェブアプリのURL」）<input type="text" id="hq-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<button type="button" class="main" id="hq-go">この表を登録する</button>
+<details><summary>新しい表の作り方</summary><p>スマホでは、SafariかChromeを「パソコン用の表示」にして行います。</p><ol><li>試験用の表をGoogleスプレッドシートで開き、「ファイル」→「コピーを作成」を押す</li><li>写した表に空のシートを1枚足し、ほかのシート（報告・設定・避難所・ご意見）を消す。試験の記録を混ぜないためです。必要なシートは、新しく自動でできます</li><li>「拡張機能」→「Apps Script」→「デプロイ」→「新しいデプロイ」を押す</li><li>種類は「ウェブアプリ」、実行するのは「自分」、アクセスできるユーザーは「全員」にして、「デプロイ」を押す。確かめる画面が出たら、許可する</li><li>出てきた「ウェブアプリ」のURLをコピーして、上の欄に貼る</li></ol></details>
+<button type="button" class="sub" id="hq-home">試験用の表に戻す</button></div>
+<p class="msg" id="hq-msg" role="status"></p>
+<div id="gate"><h3>この表のパスワードを入れる</h3><p id="gate-tip"></p><div id="gate-in"></div></div>
+<button type="button" class="main next" id="next1">次へ</button></div></section>
+<div class="ar" aria-hidden="true"></div>
+<section class="st" id="st2" data-n="2"><button type="button" class="hd" aria-expanded="false"><i>2</i><span>パスワードを作る<small></small></span><b aria-hidden="true"></b></button>
+<div class="bd" id="bd2" hidden><div id="pw-trial"><p>試験用の表は、だれでも試せるように <strong>8020</strong> のままにしています。ここでは変えられません。</p><p>本番の表を登録したときは、ここで新しいパスワードを2つ作ります。</p></div>
+<div id="pw-make"><p>本部の表を守る番号です。2つとも、必ず変えてください。</p>
+<label><b>各班用</b>　全員に伝える番号<input type="text" id="pw-team" inputmode="numeric" maxlength="12" autocomplete="off"></label>
+<label><b>報告の担当者用</b>　本部の担当者だけの番号<input type="text" id="pw-lead" inputmode="numeric" maxlength="12" autocomplete="off"></label>
+<button type="button" id="pw-auto">🎲 番号を自動で作る</button>
+<button type="button" class="main" id="pw-go">このパスワードに決める</button></div>
+<div id="pw-hand" class="warn" hidden><p>この表のプログラムは、ここからパスワードを変えられない形です。Googleの表の「設定」シートに、直接書いてください。</p><ul><li>「書く用の合言葉」と「見る用の合言葉」：各班用の番号</li><li>「担当者用のパスワード」：担当者用の番号</li></ul><button type="button" id="pw-wrote">表に書いたので、確かめる</button></div>
+<div id="pw-done" class="warn" hidden></div>
+<p class="msg" id="pw-msg" role="status"></p>
+<button type="button" class="main next" id="next2">次へ</button></div></section>
+<div class="ar" aria-hidden="true"></div>
+<section class="st" id="st3" data-n="3"><button type="button" class="hd" aria-expanded="false"><i>3</i><span>災害の名前を決める<small></small></span><b aria-hidden="true"></b></button>
+<div class="bd" id="bd3" hidden><label>災害の名前<input type="text" id="ev-name" maxlength="40" placeholder="例：令和9年○○災害" autocomplete="off"></label>
 <fieldset id="ev-pref"><legend>避難所の県（いくつでも選べます）</legend></fieldset>
 <fieldset><label><input type="checkbox" id="ev-trial">試験・訓練（名前の後ろに「（試験）」と付けます）</label></fieldset>
-<p>各班には、こう出ます：<strong id="ev-show"></strong></p></section>
-<section><h2>2. 班の名前</h2>
-<label>班の名前（1行に1つ）<textarea id="teams" rows="4" placeholder="例&#10;A班&#10;B班&#10;高岡班"></textarea></label>
-<p class="sm">記入者の登録で、所属として選べるようになります。空けておくと、1班から10班が出ます。</p></section>
-<section><h2>3. 使う避難所　<span id="pref-now"></span></h2>
-<h3>避難所の表があるとき：名前をまとめて貼る</h3>
+<p>各班には、こう出ます：<strong id="ev-show"></strong></p><p class="msg err" id="ev-msg" role="alert"></p>
+<button type="button" class="main next" id="next3">次へ</button></div></section>
+<div class="ar" aria-hidden="true"></div>
+<section class="st" id="st4" data-n="4"><button type="button" class="hd" aria-expanded="false"><i>4</i><span>班と避難所を決める<small></small></span><b aria-hidden="true"></b></button>
+<div class="bd" id="bd4" hidden><p><strong>決めなくても進めます。</strong>そのときは、1班から10班と、県内すべての避難所が出ます。後からでも変えられます。</p>
+<details id="d-team"><summary>👥 班の名前を決める　<span id="team-n"></span></summary><label>班の名前（1行に1つ）<textarea id="teams" rows="4" placeholder="例&#10;A班&#10;B班&#10;高岡班"></textarea></label>
+<p class="sm">記入者の登録で、所属として選べるようになります。空けておくと、1班から10班が出ます。</p></details>
+<details id="d-place"><summary>🏠 使う避難所を決める　<span id="list-n"></span></summary><p>選べる県　<span id="pref-now"></span></p><h3>避難所の表があるとき：名前をまとめて貼る</h3>
 <p>1行に1つずつ書くか、表から写して貼ってください。名簿（県内の避難所の一覧）にあるかを、全部まとめて確かめます。</p>
 <textarea id="bulk" rows="5" aria-label="避難所の名前" placeholder="例&#10;興南中学校&#10;奥田小学校"></textarea>
 <div id="bulk-muni"></div>
@@ -104,27 +139,27 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <p class="sm" id="pick-msg" role="status"></p>
 <button type="button" id="pick-all" hidden></button>
 <div id="pick-list"></div>
-<h3>決めた避難所　<span id="list-n"></span></h3>
+<h3>決めた避難所</h3>
 <div id="list"></div>
-<button type="button" class="sub" id="list-clear">全部外す</button></section>
-<section><h2>4. 登録する</h2><p id="sum"></p>
+<button type="button" class="sub" id="list-clear">全部外す</button></details>
+<p class="msg" id="ask-msg" role="status"></p>
+<button type="button" class="main next" id="next4">次へ</button></div></section>
+<div class="ar" aria-hidden="true"></div>
+<section class="st" id="st5" data-n="5"><button type="button" class="hd" aria-expanded="false"><i>5</i><span>URLとQRコードを作る<small></small></span><b aria-hidden="true"></b></button>
+<div class="bd" id="bd5" hidden><dl id="sum"></dl>
 <p class="msg" id="save-msg" role="status"></p>
-<button type="button" class="main" id="save">この内容で登録する</button>
-<p class="sm">登録すると、つないである端末には、次に電波のある所で開いたときに入ります。開いたままの端末にも、5分ほどで入ります。</p></section>
-</div>
-<section id="s3"><h2>5. 各班に配る</h2>
-<div id="qr"><p class="big" id="qr-title">JDATアプリ</p><div id="qr-pic"></div>
+<button type="button" class="main make" id="save"></button>
+<p class="sm">押すと、上の内容が本部の表に登録されます。つないである端末には、次に電波のある所で開いたとき（開いたままなら5分ほど）に入ります。</p></div></section>
+<div class="ar" aria-hidden="true"></div>
+<section class="st" id="s3" data-n="6"><button type="button" class="hd" aria-expanded="false"><i>6</i><span>各班に配る<small></small></span><b aria-hidden="true"></b></button>
+<div class="bd" id="qr" hidden><p class="big" id="qr-title">JDATアプリ</p><div id="qr-pic"></div>
 <div class="onlyprint"><ol><li>スマホのカメラでQRコードを写し、出てきたリンクを開く（LINEの中では開かない）</li><li>接続パスワードを入れて「つなぐ」を押す（最初の1回だけ）。使う避難所が、自動で入ります</li><li>次からも、同じQRコードから開く。毎朝、電波のある所で一度開いておく</li><li>書き終えたら「✓ 本部に届きました」を確かめる</li></ol><p class="pw">接続パスワード：</p></div>
-<p><strong>QRコードは、本部の表ごとに違います。</strong>災害や班の名前、避難所を変えても、配り直しは要りません。</p>
-<button type="button" id="qr-print">印刷する</button><button type="button" id="qr-save">QRコードを画像で保存</button><button type="button" id="qr-share">LINEなどで送る</button><button type="button" id="qr-copy">リンクをコピー</button>
+<p class="url" id="qr-url"></p>
+<button type="button" class="main" id="qr-copy">URLをコピー</button><button type="button" id="qr-share">LINEなどで送る</button><button type="button" id="qr-save">QRコードを画像で保存</button><button type="button" id="qr-print">印刷する</button>
 <p class="msg" id="qr-msg" role="status"></p>
-<p class="sm">パスワードは、QRコードに入っていません。印刷した紙に書くか、別に伝えてください。</p></div></section>
-<section><h2>本部の表（クラウド）</h2><p id="hq-now" class="ok"></p>
-<details id="hq-edit"><summary>別の表に替える</summary>
-<p>本番では、災害ごとに新しい表を用意します。同時に2つ起きても、記録は混ざりません。替えると、パスワードもQRコードも、その表のものになります。</p>
-<label>新しい表のつなぎ先（Googleの「ウェブアプリのURL」）<input type="text" id="hq-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-<button type="button" class="main" id="hq-go">この表に替える</button><button type="button" class="sub" id="hq-home">試験用の表に戻す</button></details>
-<p class="msg" id="hq-msg" role="status"></p></section>
+<p><strong>パスワードは、URLにもQRコードにも入っていません。</strong>各班用の番号を、印刷した紙に書くか、別に伝えてください。</p>
+<p class="sm">災害や班の名前、避難所を後から変えても、配り直しは要りません。URLとQRコードは、本部の表ごとに違います。</p></div></section>
+</div>
 <section><h2>知っておいてください</h2><ul><li>アプリは、開いていない方に通知を送れません。出動の連絡は、メールやLINEなどで行ってください</li><li>避難所を登録しなければ、県内すべての避難所が出ます</li><li>選べる避難所は、今は富山県と岡山県です。ほかの県の避難所は、まだ入っていません</li><li>各班の方は、「ほかの避難所も探す」を押せば、登録していない避難所も選べます</li><li>避難所を変えても、各班が書いた記録や、選んである「行く避難所」は消えません</li><li>名簿は、市町村が指定した避難所の一覧です。今開いているかは分かりません。富山県の舟橋村は載っていないので、「名簿にない避難所」として入れてください</li></ul></section>
 <p><a href="../">トップページへ戻る</a></p></main>
 <script src="../nyuryoku/hinanjo.js"></script><script src="../nyuryoku/hinanjo-okayama.js"></script><script src="../area.js"></script><script src="../kensa.js" data-key="toyama_plus_saishi_2_1_num_ok_v1"></script><script src="../cloud.js"></script><script src="qr.js"></script><script src="settei.js"></script></body></html>

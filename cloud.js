@@ -324,6 +324,24 @@
 
   const saveSetup = s => call({ do: 'setup', boss: read(BOSS, {}).code, ...s }); // 災害・班の名前と、使う避難所を登録する（本部の準備のページ）
 
+  /* 本部の準備で使う。新しい表は、だれでも知っている番号（FIRST）で始まるので、変えるまで先に進ませない */
+  const FIRST = '8020';
+  const firstCode = () => [conn().code, read(BOSS, {}).code].includes(FIRST);
+  /* つないだ番号が担当者用でもあれば、もう一度聞かずに、担当者の画面を開く */
+  async function autoBoss() {
+    const code = conn().code;
+    try { const r = await call({ do: 'check', boss: code }); if (r.boss === true) write(BOSS, { code }); } catch (e) { /* 続けて、担当者用の番号を聞く */ }
+  }
+  /* 表のパスワードを変え、この端末の番号も入れ替える。wrote は、表に直接書いた後に確かめるとき */
+  async function savePass(team, lead, wrote) {
+    let error = null;
+    if (!wrote) try { await call({ do: 'pass', boss: read(BOSS, {}).code, team, lead }); } catch (e) { error = e; }
+    if (wrote || error) { // 返事だけ届かず、変わっていることもあるので、新しい番号で確かめる
+      try { if (!(await call({ do: 'check', boss: lead }, team)).boss) throw new Error('担当者用のパスワードが、表と違います'); } catch (e) { throw error || e; }
+    }
+    if (!write(CONN, { code: team }) || !write(BOSS, { code: lead })) throw new Error(NOSAVE);
+  }
+
   /* つなぎ先を変える。まだ届いていない記録があるときは、別の本部へ送ってしまわないように変えない */
   function moveTo(v) {
     const id = hqId(v);
@@ -352,7 +370,7 @@
   window.okCloud = {
     /* 入力の画面と総括表の「今ここ」の帯に入れる、災害の名前 */
     badge() { const s = el('div'); s.id = 'ok-event'; setTimeout(strip, 0); s.hidden = !title(); return s; },
-    TRIAL, otherOf, mine, title, HOME: HOME_HQ, saveSetup, moveTo, probe, hq: place, isHome, boss, bossJoin, bossOut, on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
+    TRIAL, otherOf, mine, title, HOME: HOME_HQ, saveSetup, savePass, firstCode, autoBoss, FIRST, moveTo, probe, hq: place, isHome, boss, bossJoin, bossOut, on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
     /* 印を付け直して、今の災害の記録にする */
     adopt(id) { const of = read(OF, {}); of[id] = [place(), title()]; return write(OF, of); },
     hide(id) { if (String(id).startsWith('cloud_')) write(HIDE, [...new Set([...read(HIDE, []), id.slice(6)])]); },
