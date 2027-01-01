@@ -18,7 +18,7 @@ section.st>.hd{display:flex;align-items:center;gap:12px;width:100%;min-height:60
 .st.ok1>.hd{background:#f0fdf4}.st.ok1 .hd i{background:#15803d}.st.now>.hd{background:#e0f2fe}.st.now .hd i{background:#0369a1}section.st>.hd:disabled{background:#f1f5f9;color:#475569}.bd{padding:6px 16px 14px}
 .ar{position:relative;height:34px}.ar:before{content:"";position:absolute;left:50%;top:3px;width:12px;height:14px;margin-left:-6px;background:#94a3b8}.ar:after{content:"";position:absolute;left:50%;top:16px;margin-left:-15px;border:15px solid transparent;border-top-color:#94a3b8;border-bottom:0}.ar.ok1:before{background:#15803d}.ar.ok1:after{border-top-color:#15803d}
 section button.next{margin-top:14px}section button.next:after{content:"　↓"}section button.make span{display:inline-block}section button.make{min-height:64px;font-size:20px}.url{padding:8px 10px;border-radius:8px;background:#f1f5f9;font-size:14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
-#sum{margin:6px 0}#sum div{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #cbd5e1}#sum dt{flex:none;width:5em;color:#334155}#sum dd{margin:0;min-width:0;font-weight:700;overflow-wrap:anywhere}#pw-done b{font-size:22px;letter-spacing:.06em}
+.fl{padding:8px 12px;border:1px solid #94a3b8;border-radius:10px;background:#f8fafc}.fl h3{margin:0 0 2px;color:#0b4f7d}#how{margin-top:10px;padding:4px 10px 10px;border:1px solid #0369a1;border-radius:10px}#sum{margin:6px 0}#sum div{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #cbd5e1}#sum dt{flex:none;width:5em;color:#334155}#sum dd{margin:0;min-width:0;font-weight:700;overflow-wrap:anywhere}#pw-done b{font-size:22px;letter-spacing:.06em}
 @media print{section.st,section.st.now{border:0;box-shadow:none;overflow:visible}.ar{display:none}}
 /* 文字の大きさ（小・中・大・特大。小が元の大きさ） */
 html { --okz: 1; }
@@ -91,7 +91,18 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <p id="now" class="ok" role="status"></p>
 <div id="steps">
 <section class="st" id="st1" data-n="1"><button type="button" class="hd" aria-expanded="false"><i>1</i><span>クラウド集計表を登録<small></small></span><b aria-hidden="true"></b></button>
-<div class="bd" id="bd1" hidden><div id="hq-tip"><p class="big">実際は、ここで、集計に使うクラウドと、災害ごとのパスワードを設定できるようになります。</p><p>（試作のため、このページは作成していません）</p></div>
+<div class="bd" id="bd1" hidden><div id="hq-tip"><p class="big">実際は、ここで、集計に使うクラウドと、災害ごとのパスワードを設定できるようになります。</p><p>（試作のため、このページは作成していません）</p>
+<details id="how"><summary>実際は、こういう流れでクラウドとパスワードを登録します（案）</summary>
+<div class="fl"><h3>平時に：クラウドを用意する</h3><p class="sm">本部の1人が、1回だけ行います。</p><ol><li>県歯科医師会など、組織で管理するGoogleアカウントを決める</li><li>そのアカウントで空の表を作り、アプリ用のプログラムを貼る</li><li>表を「ウェブアプリ」として公開し、出てきたURLを控える（本部の2人以上が分かる所に）</li><li>訓練で、つながるか確かめる</li></ol></div>
+<div class="ar" aria-hidden="true"></div>
+<div class="fl"><h3>災害が起きたら：クラウドを登録する</h3><ol><li>この画面に、控えておいたURLを貼る</li><li>「この表を登録する」を押す。災害ごとに表を分けるので、記録は混ざらない</li></ol></div>
+<div class="ar" aria-hidden="true"></div>
+<div class="fl"><h3>続けて：パスワードを2つ作る</h3><ol><li>「番号を自動で作る」を押すと、6桁の番号が2つできる</li><li>「このパスワードに決める」を押し、紙などに書き写す</li></ol><ul><li><b>各班用：</b>出動する全員に伝える。記録を送り、集計を見られる（氏名・連絡先は出ない）</li><li><b>報告の担当者用：</b>本部の1〜2人だけ。氏名・連絡先も見られ、設定も変えられる</li></ul></div>
+<div class="ar" aria-hidden="true"></div>
+<div class="fl"><h3>次の手順へ：URLとQRコードを作って配る</h3><ul><li>パスワードは、QRコードとは別に、口頭か紙で伝える</li><li>番号が漏れたときや、スマホをなくしたときは、番号を変える</li></ul></div>
+<div class="ar" aria-hidden="true"></div>
+<div class="fl"><h3>活動が終わったら：止めて、消す</h3><ol><li>全部の記録が届いたか確かめ、必要なものを保存する</li><li>表の受付を止める。送ることも見ることもできなくなる</li><li>決めた期間が過ぎたら、表の持ち主が表を消す</li></ol></div>
+</details></div>
 <p id="hq-now" class="ok"></p>
 <div id="hq-pick"><button type="button" id="hq-try">試験用の表で試す</button><button type="button" id="hq-new">この災害の新しい表を登録する</button></div>
 <div id="hq-form" hidden>
