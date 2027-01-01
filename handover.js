@@ -33,7 +33,7 @@
   const TYPES = {
     full: { last: true, red: true, text: 'このファイルには氏名・連絡先が入っています。渡し先を確かめてから渡してください。' },
     safe: { last: true, text: '氏名・連絡先の欄は空にしてあります。特記事項などの文章はそのまま入っているので、確かめてから渡してください。' },
-    handover: { red: true, password: true, text: 'このファイルには氏名・連絡先が入っています（暗号化しています）。' },
+    handover: { text: '記入者の氏名・連絡先と、避難所の連絡先は入っていません。特記事項などの文章はそのまま入っているので、確かめてから渡してください。' },
     summary: { text: '作成者の氏名（記入した場合）と、特記事項などの文章が入っています。確かめてから渡してください。' },
     area: { text: '集計した数だけが入っています。氏名や連絡先は入っていません。' },
     locked: { backup: true, text: '控えのファイルです。全部の記録が入っています（記入者の氏名・連絡先と、避難所の連絡先は入っていません）。本部への報告には使わないでください。' },
@@ -248,9 +248,8 @@
       if (!held) list.append(file);
       if (!info.backup) list.append(destinationItem());
       const caution = el('li');
-      if (!held) caution.append(el('strong', '個人のLINEでは送らない'));
-      if (info.password) caution.append(el('div', 'パスワードは、ファイルとは別の方法（電話など）で伝えてください。'));
-      if (!held || info.password) list.append(caution); // iPhone用の表示では、共有のボタンの下に書く
+      caution.append(el('strong', '個人のLINEでは送らない'));
+      if (!held) list.append(caution); // iPhone用の表示では、共有のボタンの下に書く
       if (held) list.append(...heldItems(info, onDone));
       else if (!info.backup && !viaPrint) list.append(shareItem(fileName));
 

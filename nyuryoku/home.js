@@ -915,7 +915,7 @@
     make.disabled = !savedSheets.length && (!hasAnyInput() || isPractice(collectSheetState()));
     body.replaceChildren(heading('次のチームに引き継ぐ'),
       el('h2', '渡す'),
-      el('p', '全部の記録を、パスワード付きのファイルにします。パスワードは、電話など別の方法で伝えてください。'),
+      el('p', '全部の記録を、1つのファイルにします。どの班が、いつ書いたかは入ります。記入者の氏名・連絡先と、避難所の連絡先は入りません。パスワードは要りません。'),
       make,
       el('h2', '受け取る'),
       el('p', '前のチームのファイルを選びます。今ある記録は消えません。'),

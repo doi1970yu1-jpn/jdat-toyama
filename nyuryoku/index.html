@@ -4867,7 +4867,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         </div>
         <div class="current-sheet-meta">「氏名・連絡先なし」は、記載者の氏名・連絡先、避難所の連絡先、聞き取り相手の役職・氏名を空欄にします。特記事項などの文章はそのまま出るため、内容を確認してください。</div>
         <div class="drawer-btn-row">
-          <button type="button" class="d-btn emerald" onclick="exportHandoverFile()">申し送りファイルを書き出す（全避難所・暗号化）</button>
+          <button type="button" class="d-btn emerald" onclick="exportHandoverFile()">申し送りファイルを書き出す（全避難所・氏名と連絡先なし）</button>
           <button type="button" class="d-btn indigo" onclick="triggerJsonImport()">申し送りファイルを読み込む</button>
         </div>
         <div class="drawer-btn-row">
@@ -4901,7 +4901,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         <div class="help-list">
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag emerald">追加</span> 追加機能</div>
-            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。同じ避難所の前回のシートがあると、入力画面の上に「前回との比較」が出ます。「避難所を選ぶ」で回る避難所を先に登録し、「開始」を押すと、名前・市町村・日時・記入者が入ります。記入者は「記載者」の欄で登録できます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。申し送りファイルはパスワードで暗号化されます。CSV・PDF・JSON保存は暗号化されません。活動が終わったら「シート管理」の一番下から、端末内のデータを一括で消去できます。</div>
+            <div class="help-item-desc">特記事項の上にある定型文ボタンは、タップで入力、もう一度タップで取り消せます。同じ避難所の前回のシートがあると、入力画面の上に「前回との比較」が出ます。「避難所を選ぶ」で回る避難所を先に登録し、「開始」を押すと、名前・市町村・日時・記入者が入ります。記入者は「記載者」の欄で登録できます。シート管理に保存したシートは自動保存されます。チーム交代時は「申し送りファイル」で全避難所をまとめて受け渡しできます。申し送りファイルに、記入者の氏名・連絡先と避難所の連絡先は入りません。どのファイルも暗号化されません。活動が終わったら「シート管理」の一番下から、端末内のデータを一括で消去できます。</div>
           </div>
           <div class="help-item">
             <div class="help-item-title"><span class="help-tag sky">📝 フォーム入力</span> ⇔ <span class="help-tag">📄 印刷プレビュー</span></div>
@@ -5083,7 +5083,6 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       <h2 id="pass-title"></h2>
       <p id="pass-desc"></p>
       <label>パスワード<input type="text" id="lock-1" class="ok-lock" inputmode="email" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"></label>
-      <label id="pass-2-row">もう一度入力<input type="text" id="lock-2" class="ok-lock" inputmode="email" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"></label>
       <label><input type="checkbox" id="pass-show">パスワードを表示する</label>
       <div id="pass-err" class="ok-err" role="alert"></div>
       <div class="ok-row">
@@ -9085,63 +9084,28 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         showToast('書き出すシートがありません', true);
         return;
       }
-      if (!canEncrypt()) {
-        showToast('この開き方では暗号化できません。インターネット上の公開版（https）で開いてください', true);
-        return;
-      }
-      const now = new Date();
       const count = savedSheets.length;
-      const plain = JSON.stringify({ app: 'saishi_2_1_handover', formatVersion: 1, exportedAt: now.toISOString(), sheets: savedSheets });
-      const file = await askPassword({
-        title: '申し送りファイルを暗号化',
-        desc: `全${count}件を暗号化して書き出します。パスワードは12文字以上にし、ファイルとは別の方法（電話など）で伝えてください。忘れると誰にも開けません。`,
-        okLabel: '暗号化して書き出す',
-        confirm: true,
-        run: async password => encryptHandover(plain, password)
-      });
-      if (!file) return;
-      const filename = buildAllSheetsFilename('申し送り暗号化', 'json');
-      downloadBlob(JSON.stringify(file), 'application/json;charset=utf-8', filename);
-      showToast(`全${count}件の申し送りファイルを暗号化して書き出しました`);
+      const filename = buildAllSheetsFilename('申し送り氏名連絡先なし', 'json');
+      downloadBlob(backupText(), 'application/json;charset=utf-8', filename);
+      showToast(`全${count}件の申し送りファイルを書き出しました`);
       okShowHandover(filename, 'handover');
     }
 
-    const PBKDF2_ITERATIONS = 600000;
-
+    /* ここから openOwnBackup までの暗号の部分は、前の版で作ったパスワード付きのファイルを開くためだけに残している */
     function canEncrypt() {
       return !!(window.crypto && window.crypto.subtle);
-    }
-
-    function bytesToBase64(bytes) {
-      let bin = '';
-      for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
-      return btoa(bin);
     }
 
     function base64ToBytes(b64) {
       return Uint8Array.from(atob(String(b64)), c => c.charCodeAt(0));
     }
 
-    async function deriveHandoverKey(password, salt, iterations, usage, extractable = false) {
+    async function deriveHandoverKey(password, salt, iterations, usage) {
       const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
-      return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, extractable, [usage]);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, [usage]);
     }
 
-    async function encryptHandover(plain, password) {
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      return sealHandover(plain, await deriveHandoverKey(password, salt, PBKDF2_ITERATIONS, 'encrypt'), salt);
-    }
-
-    async function sealHandover(plain, key, salt) {
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plain));
-      return {
-        app: 'saishi_2_1_handover_encrypted', formatVersion: 1, cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256',
-        iterations: PBKDF2_ITERATIONS, salt: bytesToBase64(salt), iv: bytesToBase64(iv), data: bytesToBase64(new Uint8Array(data))
-      };
-    }
-
-    /* 1か所書き終えるたびに作る控え（home.js）。氏名・連絡先を抜くので、パスワードは付けない。
+    /* 1か所書き終えるたびに作る控え（home.js）と、次のチームに渡すファイルの中身。氏名・連絡先を抜くので、パスワードは付けない。
        前の版で作った「控え暗号化」のファイルも、今までどおり開ける（この端末に鍵があれば聞かず、なければパスワードを聞く） */
     const BACKUP_KEY = 'toyama_plus_saishi_2_1_backup_key_v1';
 
@@ -9187,10 +9151,9 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         return;
       }
       const parsed = await openOwnBackup(file) || await askPassword({
-        title: restoring ? '前に作った控えのパスワードを入れる' : '申し送りファイルを開く',
+        title: restoring ? '前に作った控えのパスワードを入れる' : '前に作ったファイルのパスワードを入れる',
         desc: restoring ? '控えを作り始めたときに、自分で決めたパスワードです。' : '書き出したチームから聞いたパスワードを入力してください。',
         okLabel: restoring ? '元に戻す' : '読み込む',
-        confirm: false,
         run: async password => {
           try {
             return await decryptHandover(file, password);
@@ -9209,18 +9172,17 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     }
 
     /* パスワード入力画面。run の結果を返す（やめた場合は null）。パスワードは保存しない */
-    function askPassword({ title, desc, okLabel, confirm, run }) {
+    function askPassword({ title, desc, okLabel, run }) {
       const $ = id => document.getElementById(id);
       const dlg = $('pass-dialog');
-      const p1 = $('lock-1'), p2 = $('lock-2'), err = $('pass-err'), okBtn = $('pass-ok'), show = $('pass-show');
+      const p1 = $('lock-1'), err = $('pass-err'), okBtn = $('pass-ok'), show = $('pass-show');
       $('pass-title').textContent = title;
       $('pass-desc').textContent = desc;
       okBtn.textContent = okLabel;
-      $('pass-2-row').style.display = confirm ? '' : 'none';
-      p1.value = p2.value = err.textContent = '';
+      p1.value = err.textContent = '';
       show.checked = false;
       /* 端末やブラウザが、ほかのサイトのパスワードや自動の候補を出さないよう、ふつうの文字欄を●で隠して使う */
-      const mask = on => [p1, p2].forEach(p => p.classList.toggle('ok-lock', on));
+      const mask = on => p1.classList.toggle('ok-lock', on);
       mask(true);
       okBtn.disabled = false;
       show.onchange = () => mask(!show.checked);
@@ -9230,22 +9192,20 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         $('pass-cancel').onclick = () => dlg.close();
         dlg.onclose = () => {
           closed = true;
-          p1.value = p2.value = '';
+          p1.value = '';
           resolve(result);
         };
         $('lock-form').onsubmit = async ev => {
           ev.preventDefault();
           if (okBtn.disabled) return;
           const half = s => s.normalize('NFKC'); // 全角で打っても、半角と同じにする
-          const password = confirm ? half(p1.value) : p1.value;
-          if (confirm && Array.from(password).length < 12) { err.textContent = 'パスワードは12文字以上にしてください'; return; }
-          if (confirm && password !== half(p2.value)) { err.textContent = '2回の入力が一致していません'; return; }
+          const password = p1.value;
           if (!password) { err.textContent = 'パスワードを入力してください'; return; }
           err.textContent = '';
           okBtn.disabled = true;
           okBtn.textContent = '処理中…';
           try {
-            const value = await run(password).catch(e => { if (confirm || half(password) === password) throw e; return run(half(password)); });
+            const value = await run(password).catch(e => { if (half(password) === password) throw e; return run(half(password)); });
             if (closed) return;
             result = value;
             dlg.close();
