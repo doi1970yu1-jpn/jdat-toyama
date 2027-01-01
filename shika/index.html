@@ -68,7 +68,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <body><main><a class="back" href="../">← トップページへ</a>
 <h1>🦷 診療中の歯科医院を探す</h1>
 <section id="sk"></section>
-<section><h2>印の見方</h2><ul><li>🟢 <b>診療中</b>：いつもどおり診療</li><li>🟡 <b>一部だけ診療中</b>：急患だけ、午前だけなど</li><li>🔴 <b>休診</b></li><li>⚪ <b>未確認</b>：まだ返事がない。休診とは限りません</li><li>⚠️ <b>情報が古い</b>：確かめてから24時間を過ぎた</li></ul>
+<section><h2>印の見方</h2><ul><li>🟢 <b>診療中</b>：いつもどおり診療</li><li>🟡 <b>一部だけ診療中</b>：急患だけ、午前だけなど</li><li>🔴 <b>休診</b>：断水や停電など。直れば再開</li><li>⚫ <b>当分休診</b>：全壊・半壊など</li><li>⚪ <b>未確認</b>：まだ返事がない。休診とは限りません</li><li>⚠️ <b>情報が古い</b>：一部だけ・休診と聞いてから、24時間を過ぎた。再開しているかもしれません</li></ul>
 <p class="sm">選んだ場所や位置情報は、保存も送信もしません。</p></section>
 <script src="../nyuryoku/hinanjo.js"></script><script src="../nyuryoku/hinanjo-okayama.js"></script><script src="../area.js"></script><script src="mihon.js"></script><script src="shika.js"></script>
 <script>okShika.draw(document.getElementById('sk'),null);</script></main></body></html>

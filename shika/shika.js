@@ -1,15 +1,18 @@
 /* 追加（見本）：診療中の歯科医院を探す。トップページのボタン（shika/）と、アセスメントの「近くに、かかれる歯科はありますか？」の両方から、同じ画面を開く。
    選んだ場所や位置情報は、保存も送信もしない。アセスメントの答えは、ここでは書き換えない */
 (function () {
-  const OLD = 24 * 3600000; // これより前に確かめた状況は「情報が古い」と出す
+  const OLD = 24 * 3600000;
+  /* 情報が古いか。再開した医院（full）と、全壊・半壊などで当分休む医院（long）は、日がたっても古いとしない。
+     直れば再開する医院（part・closed）は、24時間で古いとする。again は、大きな余震などで、本部が全部を確かめ直すことにした時刻 */
+  const stale = c => !!c.now && (c.at < (c.again || 0) || (['part', 'closed'].includes(c.now) && Date.now() - c.at > OLD));
   const STATE = {
-    full: ['🟢', '診療中', 'g'], part: ['🟡', '一部だけ診療中', 'y'], closed: ['🔴', '休診', 'r'], none: ['⚪', '未確認', 'n'], old: ['⚠️', '情報が古い', 'n']
+    full: ['🟢', '診療中', 'g'], part: ['🟡', '一部だけ診療中', 'y'], closed: ['🔴', '休診', 'r'], long: ['⚫', '当分休診', 'r'], none: ['⚪', '未確認', 'n'], old: ['⚠️', '情報が古い', 'n']
   };
   const el = (tag, text = '', className = '') => { const e = document.createElement(tag); e.textContent = text; if (className) e.className = className; return e; };
   const button = (text, run, className) => { const b = el('button', text, className); b.type = 'button'; b.onclick = run; return b; };
   const shelters = () => window.JDAT_SHELTERS || { munis: [], rows: [] };
   const list = () => (window.okArea && okArea.data()) || shelters();
-  const stateOf = c => (!c.now ? 'none' : Date.now() - c.at > OLD ? 'old' : c.now);
+  const stateOf = c => (!c.now ? 'none' : stale(c) ? 'old' : c.now);
 
   function far(a, b) {
     const R = Math.PI / 180;
@@ -161,5 +164,5 @@ ul.sk-list{margin:8px 0;padding:0;list-style:none}.sk-c{margin:0 0 10px;padding:
 .sk button:focus-visible,.sk summary:focus-visible,.sk select:focus-visible,.sk-btn:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 .sk-foot{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:8px 16px 12px;border-top:1px solid #cbd5e1;background:#fff}#shika-dialog{padding:16px}`);
   document.head.append(css);
-  window.okShika = { draw, open, placeOf };
+  window.okShika = { draw, open, placeOf, stale };
 })();
