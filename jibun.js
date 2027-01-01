@@ -91,6 +91,9 @@
     return f;
   }
 
+  /* 狭い画面でも、文の切れ目で折り返す */
+  const only = () => { const p = el('p', '', 'me-s me-only'); p.append(el('span', '避難所で書く方だけ。'), el('span', '本部の方は不要です')); return p; };
+
   function paint() {
     const a = me();
     const parts = [];
@@ -103,7 +106,7 @@
       if (editing === null) line.append(button('直す', () => open(a.id), 'me-fix'));
       parts.push(line);
       if (oldTeam(a)) parts.push(el('p', '⚠️ 今の災害の班を、選び直してください。', 'me-err'));
-    } else if (editing === null) parts.push(button('こちらで班・名前等を登録', () => open(''), 'me-go'));
+    } else if (editing === null) parts.push(button('こちらで班・名前等を登録', () => open(''), 'me-go'), only());
     if (done) { const p = el('p', done, 'me-s'); p.setAttribute('role', 'status'); parts.push(p); }
     if (editing !== null) parts.push(form());
     box.replaceChildren(...parts);
@@ -111,7 +114,7 @@
   function open(id) { editing = id === undefined ? (me() || { id: '' }).id : id; done = ''; paint(); }
   function close(text) { editing = null; done = text || ''; paint(); box.scrollIntoView({ block: 'center' }); }
 
-  document.head.append(el('style', `.me{font-size:15px}.me-line{display:flex;align-items:center;gap:10px}.me-line span{flex:1;min-width:0;overflow-wrap:anywhere}.me-line small,.me-line strong{display:block}.me-line small{font-size:14px;line-height:1.4}.me p{margin:4px 0}.me-s{color:#334155;font-size:14px;line-height:1.5}.me-err{color:#991b1b;font-weight:700}.me-err:empty{display:none}
+  document.head.append(el('style', `.me{font-size:15px}.me-line{display:flex;align-items:center;gap:10px}.me-line span{flex:1;min-width:0;overflow-wrap:anywhere}.me-line small,.me-line strong{display:block}.me-line small{font-size:14px;line-height:1.4}.me p{margin:4px 0}.me-s{color:#334155;font-size:14px;line-height:1.5}.me-only span{display:inline-block}.me-err{color:#991b1b;font-weight:700}.me-err:empty{display:none}
 .me button{box-sizing:border-box;width:100%;min-height:48px;margin-top:8px;padding:6px 12px;border:2px solid #334155;border-radius:10px;background:#fff;color:#0f172a;font:inherit;font-size:16px;font-weight:700;cursor:pointer}.me button.me-go{border-color:#0369a1;background:#0369a1;color:#fff;font-size:17px}.me button.me-fix{flex:none;width:auto;min-height:44px;margin:0;border-width:1px;font-size:15px}.me button.me-del{border:0;background:none;color:#991b1b;font-size:15px;text-decoration:underline}
 .me form{margin-top:8px;padding-top:6px;border-top:1px solid #86efac}.me label{display:block;margin:10px 0 0;font-weight:700}.me label[hidden]{display:none}.me input,.me form>label>select{display:block;box-sizing:border-box;width:100%;min-height:48px;margin-top:4px;padding:8px 10px;border:1px solid #64748b;border-radius:8px;background:#fff;color:#0f172a;font:inherit;font-size:16px;font-weight:400}
 .me button:focus-visible,.me input:focus-visible,.me select:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}`));
