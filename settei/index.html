@@ -8,7 +8,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #f59e0b;outline-off
 section button.pick{text-align:left;border:1px solid #0369a1;color:#0b4f7d}section button.pick small{display:block;color:#334155;font-weight:400}section button.pick.on{background:#dcfce7;border-color:#15803d;color:#14532d}
 #pick-list{max-height:360px;overflow:auto}summary{min-height:32px;padding:6px 0;cursor:pointer;font-weight:700;color:#0b4f7d}
 .big{font-size:20px;font-weight:700}.ok{font-weight:700;color:#14532d}.warn,#ask{padding:10px 12px;border-left:5px solid #b45309;border-radius:6px;background:#fffbeb;color:#78350f}.warn{font-weight:700}#ask h3{margin-top:0}.q{margin:10px 0;padding-top:10px;border-top:1px solid #b45309}.err{color:#b91c1c;font-weight:700}
-fieldset{margin:8px 0;padding:6px 10px;border:1px solid #64748b;border-radius:8px}fieldset label{display:flex;align-items:center;gap:8px;min-height:40px}fieldset input{width:22px;height:22px;min-height:0;margin:0;flex:none}.msg{min-height:1.6em;font-weight:700}.row{display:flex;gap:8px;align-items:center;border-top:1px solid #cbd5e1}.row span{flex:1;min-width:0}.row small{display:block;color:#334155}section .row button{width:auto;min-width:64px}#ev-list .row{flex-wrap:wrap;padding:6px 0}#ev-list .row span{flex:1 0 100%;font-weight:700}#ev-list .row button{flex:1}
+fieldset{margin:8px 0;padding:6px 10px;border:1px solid #64748b;border-radius:8px}fieldset label{display:flex;align-items:center;gap:8px;min-height:40px}fieldset input{width:22px;height:22px;min-height:0;margin:0;flex:none}.msg{min-height:1.6em;font-weight:700;overflow-wrap:anywhere}.row{display:flex;gap:8px;align-items:center;border-top:1px solid #cbd5e1}.row span{flex:1;min-width:0}.row small{display:block;color:#334155}section .row button{width:auto;min-width:64px}#ev-list .row{flex-wrap:wrap;padding:6px 0}#ev-list .row span{flex:1 0 100%;font-weight:700}#ev-list .row button{flex:1}
 #qr-pic svg{display:block;width:100%;max-width:340px;height:auto;margin:6px auto}#qr-title{text-align:center}.pl{columns:1}.onlyprint{display:none}.pw{margin:14px 0;font-size:18px;font-weight:700;border-bottom:1px solid #000;max-width:9cm}
 @media print{body{background:#fff}main{max-width:none;padding:0}main>*:not(#steps),#steps>*:not(#s3),#s3>*:not(#qr),#qr>*:not(#qr-title):not(#qr-pic):not(.onlyprint){display:none!important}section{border:0;padding:0}#qr-pic svg{max-width:120mm}.onlyprint{display:block}.pl{columns:2;font-size:12px}}
 /* 手順のカードと矢印。青い枠＝今する手順、緑＝終わった手順、灰色＝まだ押せない手順 */
@@ -91,20 +91,20 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <p id="now" class="ok" role="status"></p>
 <div id="steps">
 <section class="st" id="st1" data-n="1"><button type="button" class="hd" aria-expanded="false"><i>1</i><span>クラウド集計表を登録<small></small></span><b aria-hidden="true"></b></button>
-<div class="bd" id="bd1" hidden><p>各班の記録が集まる、Googleの表です。災害ごとに1つ用意します。</p>
+<div class="bd" id="bd1" hidden><div id="hq-tip"><p class="big">実際は、ここで、集計に使うクラウドと、災害ごとのパスワードを設定できるようになります。</p><p>（試作のため、このページは作成していません）</p></div>
 <p id="hq-now" class="ok"></p>
 <div id="hq-pick"><button type="button" id="hq-try">試験用の表で試す</button><button type="button" id="hq-new">この災害の新しい表を登録する</button></div>
 <div id="hq-form" hidden>
 <label>新しい表のURL（Googleの「ウェブアプリのURL」）<input type="text" id="hq-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
 <button type="button" class="main" id="hq-go">この表を登録する</button>
-<details><summary>新しい表の作り方</summary><p>スマホでは、SafariかChromeを「パソコン用の表示」にして行います。</p><ol><li>試験用の表をGoogleスプレッドシートで開き、「ファイル」→「コピーを作成」を押す</li><li>写した表に空のシートを1枚足し、ほかのシート（報告・設定・避難所・ご意見）を消す。試験の記録を混ぜないためです。必要なシートは、新しく自動でできます</li><li>「拡張機能」→「Apps Script」→「デプロイ」→「新しいデプロイ」を押す</li><li>種類は「ウェブアプリ」、実行するのは「自分」、アクセスできるユーザーは「全員」にして、「デプロイ」を押す。確かめる画面が出たら、許可する</li><li>出てきた「ウェブアプリ」のURLをコピーして、上の欄に貼る</li></ol></details>
+<details id="hq-how"><summary>新しい表の作り方（本部の1人だけ・1回だけ）</summary><p>パソコンが楽です。スマホでは、SafariかChromeを「デスクトップ用Webサイト」（PC版サイト）の表示にします。作った方のGoogleアカウントが、表の持ち主になります。</p><ol><li>下のボタンで、表に貼る文をコピーする<button type="button" id="gs-copy">📋 貼る文をコピー</button><span class="msg" id="gs-msg" role="status"></span></li><li>Googleスプレッドシートで、空の新しい表を作り、災害の名前などを付ける</li><li>「拡張機能」→「Apps Script」を開き、中の文を全部消して、コピーした文を貼る。保存の印（💾）を押す</li><li>「デプロイ」→「新しいデプロイ」→ 歯車の印 →「ウェブアプリ」を選ぶ</li><li>実行するのは「自分」、アクセスできるユーザーは「全員」にして、「デプロイ」→「アクセスを承認」を押す</li><li>「確認されていません」と出たら、「詳細」→「移動」→「許可」と進む（自分で貼った文なので出る表示です。許可するのは、この表の読み書きだけです）</li><li>「ウェブアプリ」のURLをコピーして、上の欄に貼る</li></ol></details>
 <button type="button" class="sub" id="hq-home">試験用の表に戻す</button></div>
 <p class="msg" id="hq-msg" role="status"></p>
 <div id="gate"><h3>この表のパスワードを入れる</h3><p id="gate-tip"></p><div id="gate-in"></div></div>
 <button type="button" class="main next" id="next1">次へ</button></div></section>
 <div class="ar" aria-hidden="true"></div>
 <section class="st" id="st2" data-n="2"><button type="button" class="hd" aria-expanded="false"><i>2</i><span>パスワードを作る<small></small></span><b aria-hidden="true"></b></button>
-<div class="bd" id="bd2" hidden><div id="pw-trial"><p>試験用の表は、だれでも試せるように <strong>8020</strong> のままにしています。ここでは変えられません。</p><p>本番の表を登録したときは、ここで新しいパスワードを2つ作ります。</p></div>
+<div class="bd" id="bd2" hidden><div id="pw-trial"><p><strong>本番では、ここで新しいパスワードを2つ作ります</strong>（各班用と、報告の担当者用）。</p><p>今は試験中なので、<strong>8020</strong> のままで進みます。</p></div>
 <div id="pw-make"><p>本部の表を守る番号です。2つとも、必ず変えてください。</p>
 <label><b>各班用</b>　全員に伝える番号<input type="text" id="pw-team" inputmode="numeric" maxlength="12" autocomplete="off"></label>
 <label><b>報告の担当者用</b>　本部の担当者だけの番号<input type="text" id="pw-lead" inputmode="numeric" maxlength="12" autocomplete="off"></label>
@@ -149,7 +149,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 <div class="bd" id="bd5" hidden><dl id="sum"></dl>
 <p class="msg" id="save-msg" role="status"></p>
 <button type="button" class="main make" id="save"></button>
-<p class="sm">押すと、上の内容が本部の表に登録されます。つないである端末には、次に電波のある所で開いたとき（開いたままなら5分ほど）に入ります。</p></div></section>
+<p class="sm" id="save-tip"></p><button type="button" class="sub" id="save-all">試験用の表にも登録する（全員の画面が変わります）</button></div></section>
 <div class="ar" aria-hidden="true"></div>
 <section class="st" id="s3" data-n="6"><button type="button" class="hd" aria-expanded="false"><i>6</i><span>各班に配る<small></small></span><b aria-hidden="true"></b></button>
 <div class="bd" id="qr" hidden><p class="big" id="qr-title">JDATアプリ</p><div id="qr-pic"></div>

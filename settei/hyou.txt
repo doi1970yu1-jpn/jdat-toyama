@@ -1,0 +1,228 @@
+/** @OnlyCurrentDoc */
+/* JDATアプリのクラウド集計表。この表の中だけを読み書きします。ほかのファイルには触れません。
+   入力の画面から届いた記録を「報告」シートに残し、総括表の画面に渡します。記入者の氏名・連絡先と避難所の連絡先も残します。聞き取った相手の氏名は残しません。 */
+const COLS = ['避難所等の名称', '市町村名', '評価年', '評価月', '評価日', '評価曜日', 'AM/PM', '評価時', '評価分', '避難所等の連絡先', '避難者等の人数', '現在月', '現在日', '内訳a_乳幼児_数値', '内訳a_乳幼児_単位', '内訳b_妊婦_数値', '内訳b_妊婦_単位', '内訳c_高齢者75歳以上_数値', '内訳c_高齢者75歳以上_単位', '内訳d_障がい児者要介護者_数値', '内訳d_障がい児者要介護者_単位', '評価時在所避難者数', '情報収集法_責任者等', '情報収集法_役職氏名', '情報収集法_避難者等', '情報収集法_避難者人数', '情報収集法_現場観察', '情報収集法_支援活動', '情報収集法_その他', '情報収集法_その他詳細', '情報収集法_まとめ', '記載者氏名', '記載者所属', '記載者職種', '記載者職種その他', '記載者連絡先', 'Q1_近隣歯科診療所等', 'Q2_巡回歯科チーム', '評価(1)_歯科保健医療の確保', '特記事項(1)', 'Q3_歯磨き用の水', 'Q4_歯磨き等の場所', '評価(2)_口腔清掃等の環境', '特記事項(2)', 'Q5_歯ブラシ成人用', 'Q6_歯ブラシ乳幼児用', 'Q7_歯磨き剤', 'Q8_うがい用コップ', 'Q9_義歯洗浄剤', 'Q10_義歯ケース', '評価(3)_口腔清掃用具等の確保', '特記事項(3)', 'Q11_歯みがき', 'Q12_義歯清掃', 'Q13_乳幼児の介助', 'Q14_障害児者要介護者の介助', '評価(4)_口腔清掃や介助等の状況', '特記事項(4)', 'Q15_痛みがある者', 'Q16_痛み人数', 'Q17_義歯紛失破折', 'Q18_義歯問題人数', 'Q19_食事等不自由', 'Q20_食事不自由人数', '評価(5)_歯や口の訴え等', '特記事項(5)', 'その他の問題'];
+const HEAD = ['届いた時刻', '書いた時刻', '記録番号'].concat(COLS);
+const NO = ['情報収集法_役職氏名']; // 届いても残さない列
+
+/* 初めて開いたときに、シートと合言葉を自動で作る */
+function prepare_() {
+  const book = SpreadsheetApp.getActive();
+  if (book.getSheetByName('設定') && book.getSheetByName('報告')) return book;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (!book.getSheetByName('報告')) {
+      const log = book.insertSheet('報告');
+      log.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#dbeafe');
+      log.setFrozenRows(1);
+    }
+    if (!book.getSheetByName('設定')) {
+      const set = book.insertSheet('設定');
+      set.getRange(1, 1, 4, 3).setValues([['項目', '値', '説明'], ['書く用の合言葉', '8020', '各班に配ります。記録を送れます'],
+        ['見る用の合言葉', '8020', '本部に配ります。集計を見られます'], ['受付', '受け付ける', '「止める」に変えると、送ることも見ることもできなくなります']]);
+      set.setColumnWidth(1, 150).setColumnWidth(2, 180).setColumnWidth(3, 420);
+    }
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return book;
+}
+
+function check_(code) {
+  const set = prepare_().getSheetByName('設定').getRange(2, 2, 3, 1).getValues().map(r => String(r[0]).normalize('NFKC').trim());
+  if (set[2] !== '受け付ける') throw new Error('今は受付を止めています');
+  const c = String(code || '').normalize('NFKC').trim();
+  if (c && c === set[0] && c === set[1]) return 'both';
+  if (c && c === set[0]) return 'write';
+  if (c && c === set[1]) return 'view';
+  throw new Error('合言葉が違います');
+}
+
+function clean_(r) {
+  if (!r || !/^sheet_[A-Za-z0-9_]{5,60}$/.test(String(r.id)) || !Number.isFinite(r.at) || !Array.isArray(r.cols) || r.cols.length > 200) throw new Error('記録の形が正しくありません');
+  const v = {};
+  r.cols.forEach(c => { if (Array.isArray(c)) v[c[0]] = String(c[1] === null || c[1] === undefined ? '' : c[1]).slice(0, 3000); });
+  if (!String(v[COLS[0]] || '').trim()) throw new Error('避難所の名前がありません');
+  return { id: r.id, at: Math.min(r.at, Date.now()), row: COLS.map(k => (NO.includes(k) ? '' : v[k] || '')) };
+}
+
+/* 届いた記録を残す。同じ記録番号は、書き直しとして上書きする */
+function send_(mode, list) {
+  if (mode === 'view') throw new Error('この合言葉では送れません');
+  if (!Array.isArray(list) || !list.length || list.length > 50) throw new Error('記録の形が正しくありません');
+  const recs = list.map(clean_);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const log = SpreadsheetApp.getActive().getSheetByName('報告');
+    const n = log.getLastRow() - 1;
+    const known = n > 0 ? log.getRange(2, 2, n, 2).getValues() : [];
+    recs.forEach(r => {
+      let i = known.findIndex(k => k[1] === r.id);
+      if (i >= 0 && new Date(known[i][0]).getTime() > r.at + 999) return; // 遅れて届いた古い内容では上書きしない
+      if (i < 0) { i = known.length; known.push(['', r.id]); }
+      known[i][0] = new Date(r.at);
+      // 文字の前の ' は「式ではなく文字」という印。表にもこの後の読み出しにも出ない
+      log.getRange(i + 2, 1, 1, HEAD.length).setValues([[new Date(), new Date(r.at), r.id].concat(r.row.map(x => (x === '' ? '' : "'" + x)))]);
+      log.getRange(i + 2, 1, 1, 2).setNumberFormat('m/d h:mm:ss');
+    });
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return recs.map(r => r.id);
+}
+
+function list_(mode) {
+  if (mode === 'write') throw new Error('この合言葉では見られません');
+  const log = SpreadsheetApp.getActive().getSheetByName('報告');
+  const n = log.getLastRow() - 1;
+  const rows = n > 0 ? log.getRange(2, 1, n, HEAD.length).getValues().filter(v => v[2]) : [];
+  return { head: COLS, rows: rows.map(v => ({ id: String(v[2]), row: v.slice(3).map(String) })) };
+}
+
+/* ===== 画面からの呼び出し ===== */
+function doPost(e) {
+  let out;
+  try {
+    const q = JSON.parse(e.postData.contents);
+    if (q.do === 'voice') out = voice_(q);
+    else {
+      const bossNo = bossNo_();
+      const boss = same_(q.boss, bossNo);
+      const mode = same_(q.code, bossNo) ? open_() : check_(q.code);
+      if (q.do === 'check') out = setup_({ mode: mode });
+      else if (q.do === 'send') out = { ids: send_(mode, q.list) };
+      else if (q.do === 'list') out = boss ? list_(mode) : noNames_(list_(mode));
+      else if (q.do === 'setup') {
+        if (!boss) throw new Error('報告の担当者用のパスワードが違います');
+        saveNames_(q.name, q.teams, q.pref);
+        saveArea_(q.list);
+        out = setup_({});
+      } else if (q.do === 'pass') {
+        if (!boss) throw new Error('報告の担当者用のパスワードが違います');
+        savePass_(q.team, q.lead);
+        out = { ok: true };
+      } else throw new Error('頼みごとが分かりません');
+      if (q.boss !== undefined) out.boss = boss;
+    }
+  } catch (err) { out = { error: String(err && err.message || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function same_(a, b) {
+  const t = x => String(x === null || x === undefined ? '' : x).normalize('NFKC').trim();
+  return t(a) !== '' && t(a) === t(b);
+}
+
+function open_() {
+  if (String(prepare_().getSheetByName('設定').getRange(4, 2, 1, 1).getValues()[0][0]).trim() !== '受け付ける') throw new Error('今は受付を止めています');
+  return 'both';
+}
+
+/* 担当者用のパスワード。「設定」シートの5行目。なければ、見る用と同じ番号で作る */
+function bossNo_() {
+  const set = prepare_().getSheetByName('設定');
+  const v = set.getRange(3, 2, 3, 1).getValues();
+  if (String(v[2][0]).trim() !== '') return v[2][0];
+  set.getRange(5, 1, 1, 3).setValues([['担当者用のパスワード', "'" + v[0][0], '報告の担当者だけに伝えます。避難所の登録と、氏名・連絡先を見るときに使います']]);
+  return v[0][0];
+}
+
+/* 担当者でない端末には、氏名と連絡先を渡さない */
+function noNames_(r) {
+  const hide = ['記載者氏名', '記載者所属', '記載者連絡先', '避難所等の連絡先'].map(k => r.head.indexOf(k));
+  r.rows.forEach(x => hide.forEach(i => { if (i >= 0) x.row[i] = ''; }));
+  return r;
+}
+
+/* 本部の準備の画面から、2つのパスワードを変える */
+function savePass_(team, lead) {
+  const book = prepare_();
+  const t = [team, lead].map(x => String(x === null || x === undefined ? '' : x).trim());
+  if (t.some(x => !/^[0-9]{6,12}$/.test(x)) || t[0] === t[1]) throw new Error('パスワードは、6〜12桁の違う数字にしてください');
+  const set = book.getSheetByName('設定');
+  set.getRange(2, 2, 2, 1).setValues([["'" + t[0]], ["'" + t[0]]]);
+  set.getRange(5, 2, 1, 1).setValues([["'" + t[1]]]);
+  SpreadsheetApp.flush();
+}
+
+/* この表のURLを、そのまま開いた人への案内 */
+function doGet() {
+  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;font-size:18px">ここは、JDATアプリの記録が届く所です。アプリは、本部が配ったQRコードかURLから開いてください。</p>').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/* つないだ端末に渡す、本部の準備の中身 */
+function setup_(out) {
+  const v = prepare_().getSheetByName('設定').getRange(6, 2, 3, 1).getValues().map(r => String(r[0]).trim());
+  out.name = v[0];
+  out.teams = v[1].split(/[、,\n]/).map(x => x.trim()).filter(x => x);
+  out.pref = v[2];
+  out.area = area_();
+  return out;
+}
+
+/* 災害の名前、班の名前、避難所の県。「設定」シートの6〜8行目 */
+function saveNames_(name, teams, pref) {
+  const n = String(name || '').trim();
+  const t = (Array.isArray(teams) ? teams : []).map(x => String(x || '').replace(/[、,\n]/g, ' ').trim()).filter(x => x);
+  const p = String(pref || '').trim();
+  if (n.length > 60 || p.length > 60 || t.length > 60 || t.some(x => x.length > 30)) throw new Error('災害か班の名前が長すぎます');
+  prepare_().getSheetByName('設定').getRange(6, 1, 3, 3).setValues([
+    ['災害の名前', n && "'" + n, '各班の画面に出ます'],
+    ['班の名前', t.length ? "'" + t.join('、') : '', '「、」で区切ります。空なら、1班から10班が出ます'],
+    ['避難所の県', p && "'" + p, '「、」で区切ります']]);
+}
+
+/* 本部が決めた避難所。「避難所」シートに、1行に1か所ずつ残す。空なら、県内すべてを出す */
+function area_() {
+  const s = prepare_().getSheetByName('避難所');
+  const n = s ? s.getLastRow() - 1 : 0;
+  return n > 0 ? s.getRange(2, 1, n, 2).getValues().map(v => [String(v[0]).trim(), String(v[1]).trim()]).filter(v => v[0] && v[1]) : [];
+}
+
+function saveArea_(list) {
+  if (!Array.isArray(list) || list.length > 1500) throw new Error('避難所の形が正しくありません');
+  const rows = list.map(x => [String(x && x[0] || '').trim(), String(x && x[1] || '').trim()]);
+  if (rows.some(x => !x[0] || !x[1] || x[0].length > 80 || x[1].length > 20)) throw new Error('避難所の名前か市町村がありません');
+  const book = prepare_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const s = book.getSheetByName('避難所') || book.insertSheet('避難所');
+    s.clearContents();
+    s.getRange(1, 1, 1, 2).setValues([['避難所の名前', '市町村']]);
+    if (rows.length) s.getRange(2, 1, rows.length, 2).setValues(rows.map(x => x.map(v => "'" + v)));
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+}
+
+/* ご意見箱（前と同じ） */
+function voice_(q) {
+  open_();
+  const book = prepare_();
+  if (q.test) return { ready: true };
+  const t = (x, n) => String(x === null || x === undefined ? '' : x).trim().slice(0, n);
+  if (!/^voice_[a-z0-9]{8,40}$/.test(String(q.id))) throw new Error('ご意見の形が正しくありません');
+  const v = [t(q.ease, 20), t(q.lost, 200), t(q.text, 1000), t(q.erase, 300)];
+  if (!v.join('')) throw new Error('何も書かれていません');
+  const top = ['届いた時刻', '番号', '種類', '使いやすさ', '迷った所', '直してほしい所', '消してほしい記録', '対応（ここは自由に書けます）'];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    let log = book.getSheetByName('ご意見');
+    if (!log) {
+      log = book.insertSheet('ご意見');
+      log.getRange(1, 1, 1, top.length).setValues([top]).setFontWeight('bold').setBackground('#fef3c7');
+      log.setFrozenRows(1);
+    }
+    const n = log.getLastRow() - 1;
+    const old = n > 0 ? log.getRange(2, 1, n, 2).getValues() : [];
+    if (old.some(o => o[1] === q.id)) return { id: q.id };
+    if (n >= 2000 || old.filter(o => Date.now() - new Date(o[0]).getTime() < 3600000).length >= 60) throw new Error('今は混み合っています');
+    const row = log.getRange(n + 2, 1, 1, top.length);
+    row.setValues([[new Date(), q.id, v[3] ? '消してほしい' : 'ご意見'].concat(v.map(x => (x === '' ? '' : "'" + x)), [''])]);
+    if (v[3]) row.setBackground('#fee2e2');
+    log.getRange(n + 2, 1, 1, 1).setNumberFormat('m/d h:mm');
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return { id: q.id };
+}

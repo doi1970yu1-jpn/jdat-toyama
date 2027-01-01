@@ -46,28 +46,33 @@
   let memo = flow();
   let open = 0;
   let usable = false; // 本部の表から、今の登録を読めたか
+  const real = () => !okCloud.isHome() || /[?&]honban\b/.test(location.search); // 本番の表を登録する欄を出すか。試験中は説明だけにし、settei/?honban で開いたときに出す
+  const fine = () => same() || (okCloud.isHome() && !!memo.dry); // 登録が済んでいるか、試験なので登録しないことにしたか
   const ready = () => okCloud.on() && okCloud.boss();
   const st = n => document.querySelector(`.st[data-n="${n}"]`);
   const same = () => JSON.stringify([evName(), draft.prefs.join('、'), teamsOf(draft.teams), key(draft.list)]) === JSON.stringify([saved.name, saved.pref || '富山県', saved.teams, key(saved.list)]);
   function done(n) {
-    if (n === 1) return ready() && usable;
+    if (n === 1) return (ready() && usable) || (!real() && !!memo.seen);
     if (!done(1)) return false;
     if (n === 2) return okCloud.isHome() || !okCloud.firstCode();
     if (n === 3) return !!evName() && !!draft.prefs.length;
     if (n === 4) return !draft.ask.length && !!(memo.four || draft.list.length || teamsOf(draft.teams).length);
-    return !!memo.made && done(2) && (n === 6 ? false : same() && !draft.ask.length);
+    return !!memo.made && done(2) && (n === 6 ? false : fine() && !draft.ask.length);
   }
   const can = n => (n === 1 ? true : n < 5 ? done(1) && (n === 2 || done(2)) : n === 5 ? [1, 2, 3, 4].every(done) : done(2) && !!memo.made);
   const first = () => [1, 2, 3, 4, 5, 6].find(n => !done(n));
   const STATE = {
-    1: () => (done(1) ? okCloud.isHome() ? '試験用の表' : '用意した表を登録しました' : ''),
+    1: () => (!real() ? '試作では、説明だけです' : done(1) ? okCloud.isHome() ? '試験用の表' : '用意した表を登録しました' : ''),
     2: () => (done(2) ? okCloud.isHome() ? '試験中は 8020 のまま' : '作りました' : ''),
     3: () => (done(3) ? `${evName()}　${draft.prefs.join('・')}` : ''),
     4: () => (draft.ask.length ? `⚠️ 確かめる名前が、あと${draft.ask.length}か所` : done(4) ? `${teamsOf(draft.teams).length ? `${teamsOf(draft.teams).length}つの班` : '1〜10班'}・避難所${draft.list.length ? `${draft.list.length}か所` : 'は県内すべて'}` : '決めなくても進めます'),
-    5: () => (memo.made ? same() ? '作りました' : '⚠️ 変えた内容を、まだ登録していません' : ''),
+    5: () => (memo.made ? same() ? '作りました' : fine() ? '作りました（試験なので、登録はしていません）' : '⚠️ 変えた内容を、まだ登録していません' : ''),
     6: () => (can(6) ? 'URL・QRコード・印刷' : '')
   };
   function paint() {
+    /* 試験中は、1と2を「クラウドとパスワードの設定」の説明1つにまとめる */
+    st(2).hidden = st(2).previousElementSibling.hidden = !real();
+    st(1).querySelector('.hd span').firstChild.data = real() ? 'クラウド集計表を登録' : 'クラウドとパスワードの設定';
     if (open && !can(open)) open = first();
     [1, 2, 3, 4, 5, 6].forEach(n => {
       const s = st(n);
@@ -78,24 +83,25 @@
       s.querySelector('.bd').hidden = !on;
       hd.disabled = !can(n);
       hd.setAttribute('aria-expanded', String(on));
-      hd.querySelector('i').textContent = done(n) ? '✓' : n;
+      hd.querySelector('i').textContent = done(n) ? '✓' : n > 2 && !real() ? n - 1 : n;
       hd.querySelector('small').textContent = STATE[n]();
-      hd.querySelector('b').textContent = on ? 'ここ' : !can(n) ? '🔒' : done(n) ? '直す' : '開く';
+      hd.querySelector('b').textContent = on ? 'ここ' : !can(n) ? '🔒' : done(n) && (n > 1 || real()) ? '直す' : '開く';
       if (s.previousElementSibling) s.previousElementSibling.classList.toggle('ok1', done(n - 1));
     });
-    $('next1').hidden = !done(1);
+    $('next1').hidden = real() && !done(1);
     $('next2').hidden = !done(2);
     $('next4').disabled = !!draft.ask.length;
     $('ask-msg').textContent = draft.ask.length ? `「確かめる名前」が、あと${draft.ask.length}か所あります。決めると進めます。` : '';
   }
   function go(n) {
     open = n;
+    renderSave(); // 手順を進めただけでも、「作成」を押せるようにする
     paint();
     const s = st(open);
     if (s) { s.scrollIntoView({ block: 'start' }); s.querySelector('.hd').focus({ preventScroll: true }); }
   }
   [1, 2, 3, 4, 5, 6].forEach(n => { st(n).querySelector('.hd').onclick = () => { if (open === n) { open = 0; paint(); } else go(n); }; });
-  $('next1').onclick = () => go(2);
+  $('next1').onclick = () => { if (real()) go(2); else { mark({ seen: 1 }); go(3); } };
   $('next2').onclick = () => go(3);
   $('next3').onclick = () => {
     const e = !evName() ? '災害の名前を書いてください。' : !draft.prefs.length ? '避難所の県を選んでください。' : '';
@@ -107,6 +113,7 @@
   /* ===== 1. クラウド集計表。本部とつなぎ、報告の担当者のパスワードを入れた端末だけで使う ===== */
   let making = false; // 新しい表のURLを入れる欄を開いているか
   async function gate() {
+    if (!real() && !ready()) { usable = false; renderHq(); open = first(); changed(true); return; } // 試験中は、つながなくても最後まで試せる
     if (okCloud.on() && !okCloud.boss()) await okCloud.autoBoss(); // 同じ番号なら、2度は聞かない
     renderHq();
     if (ready()) load(); else { usable = false; open = 1; changed(true); }
@@ -115,14 +122,15 @@
   const qrTitle = () => { $('qr-title').textContent = `JDATアプリ${evName() ? `　${evName()}` : ''}`; };
   function renderHq() {
     const home = okCloud.isHome();
-    const wait = home && !ready() && !okCloud.on() && !memo.trial; // まだ、どちらの表を使うか選んでいない
-    $('hq-now').textContent = home ? (wait ? '' : '試験用の表を使っています') : '✓ この災害のために用意した表を登録しています';
+    const wait = real() && home && !ready() && !okCloud.on() && !memo.trial; // まだ、どちらの表を使うか選んでいない
+    $('hq-now').textContent = !real() ? '' : home ? (wait ? '' : '試験用の表を使っています') : '✓ この災害のために用意した表を登録しています';
     $('hq-try').hidden = !wait;
-    $('hq-new').hidden = making;
+    $('hq-new').hidden = making || !real();
+    $('hq-tip').hidden = real();
     $('hq-new').textContent = home ? 'この災害の新しい表を登録する' : '別の表に替える';
     $('hq-form').hidden = !making;
     $('hq-home').hidden = home;
-    $('gate').hidden = ready() || wait || making;
+    $('gate').hidden = !real() || ready() || wait || making;
     $('gate-tip').textContent = home ? '' : okCloud.on() ? '' : `担当者用のパスワードを入れてください。新しく作った表なら、初めは ${okCloud.FIRST} です（次の手順で変えます）。`;
     if (!$('gate').hidden) $('gate-in').replaceChildren(okCloud.on() ? okCloud.bossJoin(gate) : okCloud.join(gate));
     renderQr();
@@ -145,6 +153,17 @@
   }
   $('hq-try').onclick = () => { mark({ trial: 1 }); making = false; renderHq(); paint(); };
   $('hq-new').onclick = () => { making = true; renderHq(); $('hq-url').focus(); };
+  /* 表に貼る文。iPhoneは、押してから読みに行くとコピーできないことがあるので、作り方を開いたときに読んでおく */
+  let program = '';
+  const getProgram = async () => { if (!program) try { const r = await fetch('hyou.txt'); if (r.ok) program = await r.text(); } catch (e) { /* 押したときに、もう一度読む */ } return program; };
+  $('hq-how').ontoggle = getProgram;
+  $('gs-copy').onclick = async () => {
+    try {
+      if (!program && !await getProgram()) throw new Error();
+      await navigator.clipboard.writeText(program);
+      $('gs-msg').textContent = '✓ コピーしました。';
+    } catch (e) { $('gs-msg').textContent = '⚠️ コピーできませんでした。電波のある所で、もう一度押してください。'; }
+  };
   $('hq-go').onclick = () => move($('hq-url').value.trim());
   $('hq-home').onclick = () => move(okCloud.HOME);
 
@@ -364,16 +383,21 @@
     const any = saved.list.length || saved.name || saved.teams.length;
     if (usable) $('now').textContent = any ? `✓ 登録されています　${saved.name || '災害の名前なし'}・${saved.teams.length ? `${saved.teams.length}つの班` : '1〜10班'}・${saved.list.length ? `避難所${saved.list.length}か所` : '県内すべての避難所'}` : '';
     $('sum').replaceChildren(...[['災害', evName()], ['班', teamsOf(draft.teams).join('、') || '1〜10班'], ['避難所', `${draft.prefs.join('・')}　${n ? `${n}か所` : 'すべて'}`], ['集計表', okCloud.isHome() ? '試験用の表' : 'この災害の表']].map(([t, v]) => { const d = el('div'); d.append(el('dt', t), el('dd', v)); return d; }));
-    $('save').replaceChildren(...(memo.made ? [same() ? 'URLとQRコードを見る' : '変えた内容を登録する'] : [el('span', '✨ これで'), el('span', 'URLとQRコードを作成')]));
+    const home = okCloud.isHome();
+    $('save-tip').textContent = home ? (same() ? '' : '試験中なので、上の内容は、ほかの方の画面には入りません。') : '押すと、上の内容が本部の表に登録されます。つないである端末には、次に電波のある所で開いたとき（開いたままなら5分ほど）に入ります。';
+    $('save-all').disabled = false;
+    $('save-all').hidden = !home || !ready() || !usable || same() || !can(5);
+    $('save').replaceChildren(...(memo.made ? [fine() ? 'URLとQRコードを見る' : '変えた内容を登録する'] : [el('span', '✨ これで'), el('span', 'URLとQRコードを作成')]));
     $('save').disabled = !can(5);
-    if (memo.made && !same()) $('save-msg').textContent = 'URLとQRコードは、前と同じものがそのまま使えます。';
+    if (memo.made && !fine()) $('save-msg').textContent = 'URLとQRコードは、前と同じものがそのまま使えます。';
     else if (!/^[✓⚠]/.test($('save-msg').textContent)) $('save-msg').textContent = '';
   }
-  $('save').onclick = async () => {
+  const make = async all => {
     const again = !!memo.made;
+    const dry = okCloud.isHome() && !all && !same(); // 試験用の表はみんなで使うので、押しただけでは登録しない
     let error = '';
-    if (!same()) {
-      $('save').disabled = true;
+    if (!same() && !dry) {
+      $('save').disabled = $('save-all').disabled = true;
       $('save-msg').textContent = '登録しています…';
       try {
         const r = await okCloud.saveSetup({ list: draft.list, name: evName(), pref: draft.prefs.join('、'), teams: teamsOf(draft.teams) });
@@ -382,13 +406,16 @@
       } catch (e) { error = e.message; }
       if (/担当者用/.test(error)) { okCloud.bossOut(); gate(); return; } // 担当者用の番号が変わったので、入れ直してもらう
     }
-    if (!error) mark({ made: 1, four: 1 });
+    $('save-all').disabled = false;
+    if (!error) mark({ made: 1, four: 1, dry: dry ? 1 : 0 });
     changed(true);
-    $('save-msg').textContent = error ? `⚠️ 登録できませんでした（${error}）。もう一度押してください。` : '✓ 登録しました。';
+    $('save-msg').textContent = error ? `⚠️ 登録できませんでした（${error}）。もう一度押してください。` : dry ? '' : '✓ 登録しました。';
     if (error) return;
-    $('qr-msg').textContent = again ? '✓ つないだ端末に、自動で入ります。配り直しは要りません。' : '✓ URLとQRコードができました。';
+    $('qr-msg').textContent = dry ? '✓ URLとQRコードができました。試験用の表のものなので、いつも同じです。本番では、災害ごとに新しくできます。' : again ? '✓ つないだ端末に、自動で入ります。配り直しは要りません。' : '✓ URLとQRコードができました。';
     go(6);
   };
+  $('save').onclick = () => make(false);
+  $('save-all').onclick = () => make(true);
 
   /* ===== 各班に配る：アプリのQRコード。開くと、この表につなぐパスワードの欄が出る ===== */
   let link = '';
