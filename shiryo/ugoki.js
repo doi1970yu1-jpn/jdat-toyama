@@ -135,6 +135,6 @@
     count();
   }
   document.querySelectorAll('[data-role]').forEach(b => b.addEventListener('click', () => { s.role = b.dataset.role; save(); draw(); }));
-  $('reset').addEventListener('click', () => { if (confirm('付けた✓を全部消します。よろしいですか？')) { clear(); scrollTo(0, 0); } });
+  $('reset').addEventListener('click', () => { if (confirm('付けた✓を全部消します。よろしいですか？')) { clear(); $('list').scrollIntoView(); } });
   draw();
 })();

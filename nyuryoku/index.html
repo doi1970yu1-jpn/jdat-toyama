@@ -3241,6 +3241,7 @@
     .ok-contact-note { margin: 6px 0 10px; padding: 8px 12px; border-left: 5px solid #d97706; border-radius: 6px; background: #fffbeb; color: #7c2d12; font-weight: 700; }
     .ok-contact-note[hidden], .ez-contact[hidden] { display: none !important; }
     dialog.ok-dialog label[hidden] { display: none; }
+    #pick-go { flex: 1.5 !important; }
     #pick-dialog .ok-row { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px 14px; background: #fff; border-top: 1px solid #cbd5e1; }
     #pick-list { max-height: 44dvh; overflow-y: auto; margin: 6px 0; border-top: 1px solid #cbd5e1; }
     .ok-pick { display: block; width: 100%; padding: 10px 6px; border: 0; border-bottom: 1px solid #e2e8f0; background: #fff; color: #0f172a; font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
@@ -5041,7 +5042,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
     </details>
     <p class="ok-src" id="pick-src"></p>
     <details class="ok-src" id="pick-credit"><summary>出典・電話番号について</summary><p>避難所は、国土地理院「指定避難所データ」（<span id="pick-date"></span>取得）を加工して作成。</p><div id="pick-credit-more"></div></details>
-    <div class="ok-row"><button type="button" id="pick-done" onclick="document.getElementById('pick-dialog').close()">閉じる</button></div>
+    <div class="ok-row"><button type="button" class="main" id="pick-go" onclick="pickStart()" hidden>着いた。書く</button><button type="button" id="pick-done" onclick="document.getElementById('pick-dialog').close()">閉じる</button></div>
   </dialog>
   <dialog id="author-dialog" class="ok-dialog ok-wide" aria-labelledby="author-title">
     <h2 id="author-title">記入者の登録</h2>
@@ -7264,7 +7265,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
       const data = pickData();
       const msg = document.getElementById('pick-msg');
       const box = document.getElementById('pick-list');
-      if (!data) { box.innerHTML = ''; msg.textContent = ''; return; }
+      if (!data) { box.innerHTML = ''; msg.textContent = ''; pickGoShow(); return; }
       const muni = document.getElementById('pick-muni').value;
       const words = document.getElementById('pick-word').value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
       let hits;
@@ -7282,6 +7283,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         msg.textContent = all === 0 ? (okArea.get() && !pickAll ? '見つかりません。「ほかの避難所も探す」を押すか、下の「手で入力」を使ってください。' : '見つかりません。下の「手で入力」を使ってください。') : all > 100 ? `${all}か所のうち100か所を表示。市町村や名前で絞ってください。` : `${all}か所`;
       }
       pickShown = hits.map(h => h.r);
+      pickGoShow();
       const inPlan = new Set(readPlan().map(x => okNorm(x.muni) + '|' + okNorm(x.name)));
       box.innerHTML = hits.map(({ r, d }, i) => {
         const m = data.munis[r[0]];
@@ -7289,6 +7291,23 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         const dist = d === undefined || d === Infinity ? '' : `　約${d < 1000 ? Math.round(d / 10) * 10 + 'm' : (d / 1000).toFixed(1) + 'km'}`;
         return `<button type="button" class="ok-pick${on ? ' on' : ''}" onclick="pickRow(${i})">${on ? '✓ ' : ''}${escapeHtml(r[1])}${dist}<small>${escapeHtml(m + r[2])}${r[5] ? '　※受け入れる方が決まっている避難所' : ''}</small></button>`;
       }).join('');
+    }
+
+    /* まだ書いていない所が1か所だけなら、一覧の画面を通らずに書き始められるようにする。先に選んでおく人は「決定」を押す */
+    const pickTodo = () => (pickMode === 'plan' ? readPlan().filter(it => !planSheet(it)) : []);
+    function pickGoShow() {
+      const go = pickTodo().length === 1;
+      const done = document.getElementById('pick-done');
+      document.getElementById('pick-go').hidden = !go;
+      if (pickMode !== 'plan') return;
+      done.textContent = go ? 'あとで書く' : '決定';
+      done.className = go ? '' : 'main';
+    }
+
+    function pickStart() {
+      const it = pickTodo()[0];
+      document.getElementById('pick-dialog').close();
+      if (it) okHome.begin(it.id);
     }
 
     function pickRow(i) {

@@ -968,7 +968,7 @@
   /* index.html の元の処理から呼ばれる */
   window.okHome = {
     forCloud(id) { const s = savedSheets.find(x => x.id === id); return s && forCloud(s); },
-    show, hide, changed, edited, restored, authorChanged, openPlan,
+    show, hide, changed, edited, restored, authorChanged, openPlan, begin(id) { openPlan(id, write); },
     sent() { // 本部に渡すファイルを作った
       const d = new Date();
       const sentAt = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;

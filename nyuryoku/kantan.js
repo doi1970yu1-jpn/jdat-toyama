@@ -19,10 +19,10 @@
     { s: 0, type: 'place', k: 'shelter_name', t: 'この避難所で合っていますか？', form: '避難所等の名称・市町村名・連絡先' },
     { s: 0, type: 'when', k: 'eval_year', t: '調べた日時はこれでよいですか？', form: '評価年月日・時間' },
     { s: 1, type: 'num', k: 'evacuee_total', t: '避難している方は、全部で何人ですか？', form: '避難者等の人数（登録人数）', who: '責任者に聞く', ask: '「名簿に載っている方は、全部で何人ですか」', tip: '夜だけ泊まる方も入れた、名簿の人数です。', say: '責任者「名簿では120人です」', model: '120' },
-    { s: 1, type: 'bd', k: 'bd_a', t: '小学校に入る前のお子さんは何人ですか？', form: '内訳a 乳幼児（就学前）', who: '責任者に聞く', ask: '「小さなお子さんは、だいたい何人いますか」', say: '責任者「8人くらいかな」', model: '8' },
-    { s: 1, type: 'bd', k: 'bd_b', t: '妊娠中の方は何人ですか？', form: '内訳b 妊婦', who: '責任者に聞く', ask: '「妊娠中の方はいますか」', say: '責任者「2人います」', model: '2' },
-    { s: 1, type: 'bd', k: 'bd_c', t: '75歳以上の方は何人ですか？', form: '内訳c 高齢者（75歳以上）', who: '責任者に聞く', ask: '「75歳以上の方は、だいたい何人ですか」', tip: '人数が分からないときは、「全体の何％くらい」でもかまいません。', say: '責任者「45人くらいです」', model: '45' },
-    { s: 1, type: 'bd', k: 'bd_d', t: '障がいや介護の必要な方は何人ですか？', form: '内訳d 障がい児者・要介護者', who: '責任者に聞く', ask: '「お手伝いや介護が必要な方は、何人くらいですか」', say: '責任者「12人ほどです」', model: '12' },
+    { s: 1, type: 'bd', k: 'bd_a', b: '小学校に入る前のお子さん', t: '小学校に入る前のお子さんは何人ですか？', form: '内訳a 乳幼児（就学前）', who: '責任者に聞く', ask: '「小さなお子さんは、だいたい何人いますか」', say: '責任者「8人くらいかな」', model: '8' },
+    { s: 1, type: 'bd', k: 'bd_b', b: '妊娠中の方', t: '妊娠中の方は何人ですか？', form: '内訳b 妊婦', who: '責任者に聞く', ask: '「妊娠中の方はいますか」', say: '責任者「2人います」', model: '2' },
+    { s: 1, type: 'bd', k: 'bd_c', b: '75歳以上の方', t: '75歳以上の方は何人ですか？', form: '内訳c 高齢者（75歳以上）', who: '責任者に聞く', ask: '「75歳以上の方は、だいたい何人ですか」', tip: '人数が分からないときは、「全体の何％くらい」でもかまいません。', say: '責任者「45人くらいです」', model: '45' },
+    { s: 1, type: 'bd', k: 'bd_d', b: '障がいや介護の必要な方', t: '障がいや介護の必要な方は何人ですか？', form: '内訳d 障がい児者・要介護者', who: '責任者に聞く', ask: '「お手伝いや介護が必要な方は、何人くらいですか」', say: '責任者「12人ほどです」', model: '12' },
     { s: 1, type: 'num', k: 'present_count', t: 'いま、ここにいる方は何人くらいですか？', form: '評価時に在所していた避難者等数（概数）', see: '見渡して、だいたいの人数を数えます。', tip: '昼は仕事や片付けで出ている方がいるので、名簿より少ないことがあります。', say: '見渡すと、85人くらいいます', model: '85' },
     { s: 2, type: 'info', k: 'info_1', t: 'どうやって調べましたか？', form: '情報収集法（複数選択可）', tip: 'あてはまるものを全部押してください。', say: '責任者と、避難者10人ほどから話を聞き、洗面所も見ました', model: '責任者等・避難者等からの聞き取り、現場の観察' },
     { s: 2, type: 'author', k: 'author_name', t: '記入する人はだれですか？', form: '記載者 氏名・所属・職種・連絡先' },
@@ -106,30 +106,58 @@
     return '';
   };
 
+  /* 1つずつの画面のまとまり。避難所と日時、内訳の4つ、区分の最後の質問と特記事項は、1画面にまとめて押す回数を減らす */
+  const withPrev = (p, q) => !!q && p.s === q.s && ((p.type === 'when' && q.type === 'place') || (p.type === 'bd' && q.type === 'bd') || (p.type === 'note' && q.type === 'pick'));
+  const stepsOf = () => PAGES.reduce((a, p, i) => { if (withPrev(p, PAGES[i - 1])) a[a.length - 1].push(i); else a.push([i]); return a; }, []);
+  const stepAt = list => list.findIndex(x => x.includes(at));
+  const oddIn = pages => pages.flatMap(oddNumbers).filter((x, n, a) => a.findIndex(y => y.text === x.text) === n); // 同じ知らせを重ねて出さない
+
   function go(i) {
     at = Math.max(0, i);
     render(true);
+    land();
+  }
+
+  /* まとめた画面の途中の質問へ来たときは、その質問が見える所まで送る */
+  function land() {
+    const spot = !flowing && !listing && spots[at];
+    if (!spot || !spot.isConnected) return;
+    const more = spot.querySelector('details.st-note');
+    if (more) more.open = true;
+    if (spot.previousElementSibling && spot.previousElementSibling.classList.contains('st')) spot.scrollIntoView({ block: 'center' });
   }
 
   /* おかしい人数があれば、進む前に一度確かめる。止めはしない */
   function next() {
-    if (PAGES[at].type === 'place' && !ctx.isPractice(state())) {
-      okContact.ask(state().fields.shelter_contact, () => { const i = ctx.body.querySelectorAll('input'); if (i.length) i[i.length - 1].focus(); }, move);
+    const list = stepsOf();
+    const pages = list[stepAt(list)].map(i => PAGES[i]);
+    const fix = odd => {
+      const p = pages.find(x => odd[0].keys.includes(numberKey(x))) || pages[0];
+      const spot = spots[PAGES.indexOf(p)];
+      const i = spot && spot.querySelector('.ez-num input');
+      if (i) i.focus();
+    };
+    if (pages[0].type === 'place' && !ctx.isPractice(state())) {
+      okContact.ask(state().fields.shelter_contact, () => { const i = ctx.body.querySelector('.ez-tel input'); if (i) i.focus(); }, move);
       return;
     }
-    const odd = oddNumbers(PAGES[at]);
-    if (odd.length) ctx.askNumbers(odd, () => { const i = ctx.body.querySelector('.ez-num input'); if (i) i.focus(); }, move); else move();
+    const odd = oddIn(pages);
+    if (odd.length) ctx.askNumbers(odd, () => fix(odd), move); else move();
   }
 
   function move() {
-    if (!onlyOpen) return at + 1 < PAGES.length ? go(at + 1) : ctx.show('check');
+    const list = stepsOf();
+    const rest = list.slice(stepAt(list) + 1);
+    if (!onlyOpen) return rest.length ? go(rest[0][0]) : ctx.show('check');
     const s = state();
-    const i = PAGES.findIndex((p, n) => n > at && !isAnswered(p, s));
-    return i === -1 ? ctx.show('check') : go(i);
+    const i = rest.flat().find(n => !isAnswered(PAGES[n], s));
+    return i === undefined ? ctx.show('check') : go(i);
   }
 
   function back() {
-    if (onlyOpen || at === 0) ctx.show(onlyOpen ? 'check' : 'menu'); else go(at - 1);
+    const list = stepsOf();
+    const n = stepAt(list);
+    if (onlyOpen || n === 0) ctx.show(onlyOpen ? 'check' : 'menu'); else go(list[n - 1][0]);
   }
 
   function input(key, label, opts = {}) {
@@ -199,6 +227,7 @@
       showSpell();
       const tel = okShelterTel(f.shelter_name, f.municipality);
       const contact = input('shelter_contact', '避難所の連絡先（分かるときだけ）');
+      contact.className = 'ez-tel';
       const note = el('p', '', 'ez-alert ez-contact');
       note.setAttribute('aria-live', 'polite');
       okContact.watch(contact.querySelector('input'), note);
@@ -215,19 +244,41 @@
       const card = el('div', '', 'hm-box');
       card.append(el('b', isAnswered(p, s) ? `${f.eval_year}年${f.eval_month}月${f.eval_day}日（${f.eval_weekday || ''}）` : 'まだ入っていません'),
         el('div', filled(f.eval_hour) ? `${s.groups.ampm === 'PM' ? '午後' : '午前'} ${f.eval_hour}時${f.eval_min || '0'}分ごろ` : ''));
-      const d = el('details');
+      const d = el('details', '', 'ez-when');
       const row = el('div', '', 'ez-row');
       [['eval_year', '年'], ['eval_month', '月'], ['eval_day', '日'], ['eval_hour', '時'], ['eval_min', '分']].forEach(([k, t]) => row.append(input(k, t, { num: true })));
       const half = el('div', '', 'ez-row');
       [['AM', '午前'], ['PM', '午後']].forEach(([v, t]) => half.append(opt(t, s.groups.ampm === v, () => { choose('ampm', v); render(); keepOpen(); })));
       d.append(el('summary', '日時を手で直す'), row, half);
-      const keepOpen = () => { area().querySelector('details').open = true; };
+      const keepOpen = () => { area().querySelector('details.ez-when').open = true; };
       return [card, button('今の日時にする', () => { fillCurrentDateTime(); render(); }, 'hm-plain'), d];
     },
     num: p => [numberBox(p.k, '人')],
     bd(p, s) {
       const num = `${p.k}_num`;
       const unit = `${p.k}_unit`;
+      if (!flowing) {
+        const box = numberBox(num, '', () => { const u = state().groups[unit]; if (!u || u === '不明') { choose(unit, '人'); marks(); } });
+        box.querySelector('input').setAttribute('aria-label', `${p.b}の人数`);
+        const pct = el('select');
+        pct.setAttribute('aria-label', `${p.b}の単位`);
+        [['人', '人'], ['%', '％']].forEach(([v, t]) => { const o = el('option', t); o.value = v; pct.append(o); });
+        pct.addEventListener('change', () => { choose(unit, pct.value); render(); });
+        box.lastChild.replaceWith(pct);
+        const none = opt('0人', false, () => { choose(unit, '人'); setText(num, '0'); answered(); }, 'soft');
+        none.setAttribute('aria-label', `${p.b}は、いない（0人）`);
+        const dunno = opt('不明', false, () => { choose(unit, '不明'); answered(); }, 'soft');
+        dunno.setAttribute('aria-label', `${p.b}の人数は、不明`);
+        const marks = () => {
+          const { fields: f, groups: g } = state();
+          pct.value = g[unit] === '%' ? '%' : '人';
+          none.setAttribute('aria-pressed', String(f[num] === '0' && g[unit] !== '不明'));
+          dunno.setAttribute('aria-pressed', String(g[unit] === '不明'));
+        };
+        box.querySelector('input').addEventListener('input', marks); // 単位の選択では動かさない（選んだ値が戻ってしまうため）
+        marks();
+        return [box, none, dunno];
+      }
       const row = el('div', '', 'ez-row');
       const units = [['人', '人'], ['%', '％（全体の）']].map(([v, t]) => {
         const b = opt(t, s.groups[unit] === v || (v === '人' && !['%', '不明'].includes(s.groups[unit])), () => { choose(unit, v); render(); });
@@ -300,13 +351,13 @@
       const first = [...new Set(wanted)];
       const FLAG = '（要チェック　問題あり）';
       if (first.length) parts.push(el('p', '答えに合いそうな文です。合っていれば押してください。'), phrases(first));
-      parts.push(el('p', first.length ? 'ほかの文' : flowing ? '押すと、下の欄に文が入ります。' : '押すと、下の欄に文が入ります。なければ、そのまま「次へ」。'), phrases(JDAT_PHRASES[p.k].filter(t => t !== FLAG && !first.includes(t))));
+      parts.push(el('p', first.length ? 'ほかの文' : flowing ? '押すと、下の欄に文が入ります。' : p.ev ? '押すと、下の欄に文が入ります。' : '押すと、下の欄に文が入ります。なければ、そのまま「終わり」。'), phrases(JDAT_PHRASES[p.k].filter(t => t !== FLAG && !first.includes(t))));
       if (p.k === 'other_issues') parts.push(phrases([FLAG]), el('p', '暴力を受けたとき、身の危険を感じるときは、その場を離れて、すぐに110番してください。', 'ok-110'), el('p', '書きにくいこと（カスハラ、暴言、暴力など）があったときは、上の赤いボタンだけを押し、くわしいことは本部に直接伝えてください。', 'hm-sub'));
       text.addEventListener('input', () => { setText(p.k, text.value); mark(); });
       mark();
       parts.push(text, el('p', '文字を打つほかに、キーボードのマイクで話して入れることもできます。', 'hm-sub'),
         el('p', '避難者の氏名・生年月日・連絡先など、個人が分かる内容は書かないでください。', 'hm-warn'));
-      if (p.ev) parts.push(evalBox(p, s));
+      if (p.ev && flowing) parts.push(evalBox(p, s));
       return parts;
     }
   };
@@ -414,23 +465,29 @@
   }
 
   /* ===== タブレット：全部の質問を1枚に並べ、上から下へ流しながら答える =====
-     広い画面では初めからこの形。「1問ずつにする」で切り替えられる。質問・答え・自動の評価は1問ずつの画面と同じ */
-  const ONE_KEY = 'toyama_plus_saishi_2_1_one_v1'; // 広い画面でも1問ずつで書く人の印
+     広い画面では初めからこの形。スマホでも「全部の質問を並べて書く」で選べる。「1問ずつにする」で戻る。質問・答え・自動の評価は1問ずつの画面と同じ */
+  const ONE_KEY = 'toyama_plus_saishi_2_1_one_v1'; // 書き方を自分で選んだ人の印。1＝1問ずつ、all＝並べて書く
   const wide = () => innerWidth >= 700 && Math.min(screen.width, screen.height) >= 600;
-  const one = () => { try { return localStorage.getItem(ONE_KEY) === '1'; } catch (e) { return false; } };
+  const all = () => { // 並べて書くか。選んでいなければ、広い画面だけ並べる
+    let v = null;
+    try { v = localStorage.getItem(ONE_KEY); } catch (e) { /* 読めないときは、画面の広さで決める */ }
+    return v ? v === 'all' : wide();
+  };
   const SHORT = ['はじめに', '人数', '調べ方', '受診', '水・場所', '用具', '介助', '困り事', '伝達']; // 上に1列で並べる短い名前
   let flowing = false; // 今、流して書く画面か
   let cards = []; // 質問の順のまとまり
   let cur = 0; // 今さわっている質問
-  const area = () => (flowing ? cards[cur] : ctx.body);
+  let spots = {}; // 1つずつの画面に出ている質問。[PAGES の番号] → 場所
+  const area = () => (flowing ? cards[cur] : spots[cur] && spots[cur].isConnected ? spots[cur] : ctx.body);
 
   function useOne(on) {
-    try { if (on) localStorage.setItem(ONE_KEY, '1'); else localStorage.removeItem(ONE_KEY); } catch (e) { /* 覚えられなくても切り替わる */ }
+    try { localStorage.setItem(ONE_KEY, on ? '1' : 'all'); } catch (e) { /* 覚えられなくても切り替わる */ }
     onlyOpen = false;
     listing = false;
     at = flowing ? cur : at;
     flowing = false;
     render(true);
+    land();
   }
 
   function fillCard(i, s) {
@@ -538,7 +595,7 @@
     const size = el('details', '', 'ez-size');
     size.append(el('summary', '文字の大きさを変える'), ctx.sizeBox);
     const nav = el('div', '', 'ez-nav');
-    const find = button('次の「まだ」へ ↓', () => {
+    const find = button(wide() ? '次の「まだ」へ ↓' : '次の「まだ」↓', () => {
       const now = state();
       const open = PAGES.map((p, i) => i).filter(i => !isAnswered(PAGES[i], now));
       if (!open.length) return;
@@ -546,7 +603,7 @@
       const view = ctx.body.parentElement.getBoundingClientRect().top + 200;
       toCard(open.find(i => cards[i].getBoundingClientRect().top > view && line <= view) ?? open[0]);
     }, 'fl-next hm-main');
-    nav.append(el('b', '', 'fl-left'), find, button('書きもれを確かめる →', () => ctx.show('check'), 'fl-end hm-plain'));
+    nav.append(el('b', '', 'fl-left'), find, button(wide() ? '書きもれを確かめる →' : '確かめる →', () => ctx.show('check'), 'fl-end hm-plain'));
     ctx.body.replaceChildren(...parts, size, nav);
     ctx.body.oninput = null;
     document.body.classList.add('ok-easy', 'ok-flow');
@@ -573,71 +630,129 @@
   }
 
   window.addEventListener('resize', () => { // 回したとき。文字を打つキーボードが出たときは変えない
-    if (!document.body.classList.contains('ok-easy') || one() || wide() === flowing) return;
+    if (!document.body.classList.contains('ok-easy') || all() === flowing) return;
     if (flowing) at = cur;
     flowing = false;
     render(true);
   });
 
   function render(moved) {
-    if (wide() && !one()) { listing = false; renderFlow(moved); return; }
+    if (all()) { listing = false; renderFlow(moved); return; }
     flowing = false;
     document.body.classList.remove('ok-flow');
     if (listing) { renderList(); return; }
     const s = state();
-    const p = PAGES[at];
+    const list = stepsOf();
+    const n = stepAt(list);
+    const pages = list[n].map(i => PAGES[i]);
+    const p = pages[0];
     const practice = ctx.isPractice(s);
-    const mine = PAGES.filter(x => x.s === p.s);
+    const mine = list.filter(x => PAGES[x[0]].s === p.s);
+    const bd = p.type === 'bd';
     const top = el('div', '', 'ez-top');
     top.append(el('b', `${p.s + 1}　${sectionName(p.s)}`), button('📋 記入を見る', () => { listing = true; render(); ctx.body.parentElement.scrollTop = 0; ctx.body.querySelector('h1').focus({ preventScroll: true }); }, 'ez-look'));
     const bar = el('progress');
-    bar.max = PAGES.length;
-    bar.value = at + 1;
+    bar.max = list.length;
+    bar.value = n + 1;
     bar.setAttribute('aria-label', '進みぐあい');
-    const title = el('h1', p.t, 'ez-q');
+    const title = el('h1', bd ? 'それぞれ、何人ですか？' : p.type === 'place' ? 'この避難所と日時で合っていますか？' : p.t, 'ez-q');
     title.tabIndex = -1;
-    const parts = [top, bar, el('div', `この区分 ${mine.indexOf(p) + 1}/${mine.length}　全体 ${at + 1}/${PAGES.length}問　${practice ? '練習中（本部には送られません）' : '自動で保存'}`, 'hm-sub'), title, el('p', `用紙の項目：${p.form}`, 'ez-form')];
-    if (practice && p.say) {
+    const form = p.type === 'place' ? '避難所等の名称・市町村名・連絡先、評価年月日・時間' : p.form;
+    const parts = [top, bar, el('div', `この区分 ${mine.indexOf(list[n]) + 1}/${mine.length}　全体 ${n + 1}/${list.length}画面　${practice ? '練習中（本部には送られません）' : '自動で保存'}`, 'hm-sub'), title, ...(bd ? [] : [el('p', `用紙の項目：${form}`, 'ez-form')])];
+    const sayBox = list => {
       const say = el('div', '', 'ez-say');
-      say.append(el('b', '練習：こんな様子だったとします（架空）'), p.say);
-      parts.push(say);
+      say.append(el('b', '練習：こんな様子だったとします（架空）'), ...list.map(t => el('div', t)));
+      return say;
+    };
+    const same = x => el('div', answerText(x, s).replace('約', '') === modelText(x).replace('約', '') ? `見本と同じです：${modelText(x)}` : `見本の答え：${modelText(x)}`, 'ez-ok');
+    if (bd) {
+      if (practice) parts.push(sayBox(pages.map(x => x.say)));
+      const d = el('details', '', 'ez-tips');
+      d.open = helpOpen;
+      const sum = el('summary');
+      sum.append(el('span', p.who), el('b', '？ 聞き方'));
+      sum.addEventListener('click', () => { helpOpen = !d.open; });
+      d.append(sum, helpBox(pages.map(x => [x.b, x.ask])));
+      parts.push(d, el('p', 'だいたいで大丈夫です。「人」を押すと、％でも書けます。', 'hm-sub'));
     }
-    parts.push(...help(p), ...shikaButton(p, s), ...gaikokuButton(p));
-    parts.push(...BODY[p.type](p, s, practice));
+    /* 作り直す前に、開いてあった所（書き足す・日時を直す）を覚えておく */
+    const keep = moved === true ? [] : ['st-note', 'ez-when'].filter(c => ctx.body.querySelector(`details.${c}[open]`));
+    spots = {};
     const alertBox = el('div');
     alertBox.setAttribute('aria-live', 'polite');
+    const fill = i => {
+      const x = PAGES[i];
+      const box = spots[i];
+      const inner = [];
+      if (x.type === 'note' && pages.length > 1) {
+        const old = box.querySelector('details.st-note');
+        const open = old ? old.open : keep.includes('st-note') || filled(s.fields[x.k]);
+        const now = state();
+        const wanted = new Set(HINTS.filter(([q, v, t]) => now.groups[q] && v.includes(now.groups[q]) && JDAT_PHRASES[x.k].includes(t)).map(h => h[2])).size;
+        const d = el('details', '', 'st-note');
+        d.open = open;
+        d.append(el('summary', filled(now.fields[x.k]) ? '✏️ 書き足した文' : wanted ? `✏️ 書き足す（答えに合いそうな文が${wanted}つあります）` : '✏️ 書き足す（なければ、そのまま次へ）'),
+          el('p', `用紙の項目：${x.form.replace(/・評価.*$/, '')}`, 'ez-form'), ...(practice && x.say ? [sayBox([x.say])] : []), ...help(x), ...BODY.note(x, now, practice));
+        if (now.groups[x.ev] || isAnswered(pages[0], now) || i === at) inner.push(evalBox(x, now));
+        inner.push(d);
+      } else {
+        if (bd) inner.push(el('b', x.b, 'st-name'));
+        else if (pages.length > 1 && x.type !== 'pick') inner.push(el('h2', x.type === 'when' ? '調べた日時' : '避難所'));
+        if (!bd) {
+          if (practice && x.say) inner.push(sayBox([x.say]));
+          inner.push(...help(x), ...shikaButton(x, s), ...gaikokuButton(x));
+        }
+        inner.push(...BODY[x.type](x, s, practice));
+        if (practice && x.model && isAnswered(x, s)) inner.push(same(x));
+        if (x.urgent) inner.push(el('p', '息苦しい、声が出しにくい、つばを飲み込めない、口が開かず首や口の底まで腫れている、血が止まらない方がいたら、すぐ医療チーム・救急へ。', 'hm-warn'));
+      }
+      box.replaceChildren(...inner);
+    };
+    list[n].forEach(i => {
+      const box = el('section', '', `st${bd ? ' st-bd' : ''}`);
+      spots[i] = box;
+      ['pointerdown', 'focusin', 'click'].forEach(t => box.addEventListener(t, () => { cur = i; }, true));
+      fill(i);
+      parts.push(box);
+    });
     const checkNumbers = () => {
-      const odd = oddNumbers(p);
+      const odd = oddIn(pages);
       alertBox.className = odd.length ? `ez-alert${odd.some(i => i.level === 'bad') ? ' bad' : ''}` : '';
       const had = alertBox.childElementCount;
+      if (bd && !had) (spots[cur] && list[n].includes(cur) ? spots[cur] : spots[list[n][list[n].length - 1]]).after(alertBox); // 内訳では、打っている行のすぐ下に出す
       alertBox.replaceChildren(...odd.map(i => el('p', `⚠️ ${i.text}`)));
       if (odd.length && !had) alertBox.scrollIntoView({ block: 'nearest' }); // 小さい画面でも、出た知らせが見えるように
     };
-    checkNumbers();
     parts.push(alertBox);
-    if (practice && p.model && isAnswered(p, s)) parts.push(el('div', answerText(p, s).replace('約', '') === modelText(p).replace('約', '') ? `見本と同じです：${modelText(p)}` : `見本の答え：${modelText(p)}`, 'ez-ok'));
-    if (p.urgent) parts.push(el('p', '息苦しい、声が出しにくい、つばを飲み込めない、口が開かず首や口の底まで腫れている、血が止まらない方がいたら、すぐ医療チーム・救急へ。', 'hm-warn'));
-    const before = !onlyOpen && at > 0 && answerText(PAGES[at - 1], s);
-    if (before) parts.push(el('p', `前の答え：${PAGES[at - 1].form.replace(/・\d+\. 人数$/, '')} → ${before}（違うときは「戻る」）`, 'hm-sub'));
+    const last = n > 0 && !onlyOpen && PAGES[list[n - 1].filter(i => PAGES[i].type !== 'note').pop()];
+    const before = last && last.type !== 'bd' && answerText(last, s);
+    if (before) parts.push(el('p', `前の答え：${last.form.replace(/・\d+\. 人数$/, '')} → ${before}（違うときは「戻る」）`, 'hm-sub'));
     const size = el('details', '', 'ez-size');
-    size.append(el('summary', '文字の大きさを変える'), ctx.sizeBox);
+    size.append(el('summary', '文字の大きさ・並べ方を変える'), ctx.sizeBox, button('全部の質問を並べて書く（慣れた方向け）', () => useOne(false), 'hm-plain'));
     parts.push(size);
-    if (wide()) parts.push(button('全部の質問を並べて書く', () => useOne(false), 'hm-link'));
     const nav = el('div', '', 'ez-nav');
-    const last = at === PAGES.length - 1;
+    const end = n === list.length - 1;
     const forward = button('', next, 'hm-main');
     /* 数や文字を打っている間も、ボタンの文を答えの有無に合わせる */
     const label = () => {
-      const ok = isAnswered(p, state());
-      forward.textContent = last && !onlyOpen ? '終わり　→ 書きもれを確かめる' : ok ? (p.type === 'place' || p.type === 'when' ? 'はい　→ 次へ' : '次へ →') : 'あとで答える →';
+      const now = state();
+      const ok = pages.every(x => isAnswered(x, now));
+      forward.textContent = end && !onlyOpen ? '終わり　→ 書きもれを確かめる' : ok ? (p.type === 'place' ? 'はい　→ 次へ' : '次へ →') : 'あとで答える →';
       forward.className = ok ? 'hm-main' : 'hm-plain ez-later';
     };
     label();
     nav.append(button(onlyOpen ? '一覧へ' : '← 戻る', back, 'hm-plain'), forward);
     ctx.body.replaceChildren(...parts, nav);
-    const box = ctx.body.querySelector('.ez-num');
-    if (box) box.after(alertBox); // 知らせは、数の欄のすぐ下に出す
-    ctx.body.oninput = () => { label(); checkNumbers(); };
+    const num = !bd && ctx.body.querySelector('.ez-num');
+    if (num) num.after(alertBox); // 知らせは、数の欄のすぐ下に出す
+    checkNumbers();
+    if (keep.includes('ez-when')) ctx.body.querySelector('details.ez-when').open = true;
+    ctx.body.oninput = e => {
+      label();
+      checkNumbers();
+      const note = pages.length > 1 && list[n].find(i => PAGES[i].type === 'note');
+      if (note && !spots[note].contains(e.target)) fill(note); // 人数で自動の評価が変わる
+    };
     document.body.classList.add('ok-easy');
     ctx.renderHere();
     if (moved === true) {
@@ -682,8 +797,8 @@
       });
     },
     sectionOpen(ev, s) { const n = PAGES.find(p => p.ev === ev); return !!n && PAGES.some(p => p.s === n.s && !isAnswered(p, s)); },
-    /* 並べて書く画面で、始める質問まで送る（画面を出した後に home.js から呼ぶ） */
-    arrive() { if (flowing && at > 0) toCard(at); },
+    /* 始める質問まで送る（画面を出した後に home.js から呼ぶ） */
+    arrive() { if (!flowing) land(); else if (at > 0) toCard(at); },
     leave() { flowing = false; document.body.classList.remove('ok-easy', 'ok-flow'); ctx.body.oninput = null; }
   };
 })();

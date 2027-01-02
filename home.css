@@ -320,3 +320,26 @@ body.ok-home-on:has(#ok-home:not([hidden]) .hm-endbar) #toast-notice { bottom: c
   #ok-area-print td.x { font-weight: 700; }
 }
 #ok-home .ez-shika, #ok-home .ez-gai { margin: 4px 0 12px; border-color: #0f766e; background: #f0fdfa; }
+/* 1つずつの画面：関係する質問を1画面にまとめた所 */
+#ok-home .st h2 { margin: 18px 0 6px; font-size: 18px; }
+#ok-home .st .hm-box { margin-bottom: 8px; }
+#ok-home details.st-note { margin: 12px 0; padding: 0 12px; border: 1.5px solid #64748b; border-radius: 12px; background: #ffffff; }
+#ok-home details.st-note > summary { padding: 10px 0; }
+#ok-home .st-bd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 8px; padding: 6px 10px 8px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; }
+#ok-home .st-bd > .st-name, #ok-home .st-bd > .ez-ok { flex: 1 1 100%; margin: 0; font-size: 18px; }
+#ok-home .st-bd > .ez-ok { padding: 4px 10px; font-size: 16px; }
+#ok-home .st-bd .ez-num { flex: 1 1 130px; gap: 5px; margin: 0; }
+#ok-home .st-bd .ez-num input[type="text"] { flex: 1 1 46px; width: 46px; min-width: 0; padding: 7px 4px; font-size: 24px; }
+#ok-home .st-bd select { flex: none; width: 54px; min-height: 48px; margin: 0; padding: 4px 2px; border: 1.5px solid #64748b; border-radius: 8px; background: #ffffff; color: #0f172a; font-size: 18px; font-weight: 700; }
+#ok-home .st-bd .ez-opt { width: auto; min-height: 48px; padding: 6px 8px; font-size: 17px; white-space: nowrap; }
+#ok-home .st-bd .ez-opt::before { display: none; }
+#ok-home .st-bd .ez-opt[aria-pressed="true"] { border-style: solid; background: #0369a1; color: #ffffff; }
+/* スマホで、全部の質問を並べて書くとき */
+@media (max-width: 699px) {
+  body.ok-flow #ok-home .fl-jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  body.ok-flow #ok-home .fl-jump button { flex: none; padding: 4px 12px; }
+  body.ok-flow #ok-home .fl-q { border-left-width: 7px; padding: 10px 10px 12px; }
+  body.ok-flow #ok-home .ez-nav { flex-wrap: wrap; gap: 4px 8px; }
+  body.ok-flow #ok-home .fl-left { flex: 1 1 100%; font-size: 15px; }
+  #ok-home .fl-bd > .ez-row { flex-wrap: wrap; }
+}
