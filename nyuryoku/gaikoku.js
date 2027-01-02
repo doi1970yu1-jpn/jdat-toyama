@@ -22,7 +22,8 @@
       hello: 'ကျွန်ုပ်တို့သည် သွားဘက်ဆိုင်ရာ အဖွဲ့ ဖြစ်ပါတယ်။ သင့်ပါးစပ်နှင့် သွားများအကြောင်း မေးမြန်းလိုပါတယ်။ အဖြေကို လက်ညှိုးထိုး၍ ပြပေးပါ။', thanks: 'ကျေးဇူးတင်ပါတယ်။' }
   ];
   /* 避難者本人に聞く質問だけを置く。歯ブラシの数など、責任者に聞くことは入れない。
-     q:元の質問  jp:日本語  have:「ある・ない」で答える質問  list:当てはまる症状 */
+     q:元の質問  jp:日本語  have:「ある・ない」で答える質問  list:当てはまる症状
+     care:歯みがき・介助の質問  ans:その質問だけの「はい・いいえ」の言い方  none:「入れ歯はない」など、当てはまらない方の答え */
   const ASK = [
     { q: 'q15', jp: '歯や口が痛いですか？', short: '歯や口が痛い', ja: '{歯:は}や {口:くち}が {痛:いた}いですか？', en: 'Do you have pain in your teeth or mouth?', zh: '您的牙齿或口腔疼吗？', vi: 'Bạn có bị đau răng hoặc đau miệng không?', pt: 'Você está com dor nos dentes ou na boca?', tl: 'Masakit po ba ang inyong ngipin o bibig?', ko: '치아나 입안이 아프세요?', my: 'သွား ဒါမှမဟုတ် ပါးစပ် နာကျင်မှု ရှိပါသလား။' },
     { q: 'urgent', jp: '次のうち、あてはまるものがありますか？', short: '急ぎの症状', have: true, ja: '{下:した}の なかに、{今:いま} ある ものは ありますか？', en: 'Do you have any of these now?', zh: '您现在有以下任何一种情况吗？', vi: 'Hiện giờ bạn có triệu chứng nào dưới đây không?', pt: 'Você tem algum destes sintomas agora?', tl: 'Mayroon po ba kayo ng alinman sa mga ito ngayon?', ko: '지금 다음 중 해당하는 증상이 있으세요?', my: 'ယခု အောက်ပါ လက္ခဏာများထဲမှ တစ်ခုခု ရှိပါသလား။',
@@ -34,7 +35,19 @@
         { jp: '血が止まらない', ja: '{血:ち}が {止:と}まらない', en: 'Bleeding that does not stop', zh: '流血不止', vi: 'Chảy máu không ngừng', pt: 'Sangramento que não para', tl: 'Pagdurugo na hindi tumitigil', ko: '피가 멈추지 않는다', my: 'သွေး မတိတ်ခြင်း' }
       ] },
     { q: 'q17', jp: '入れ歯をなくしたり、壊れたりしましたか？', short: '入れ歯をなくした・壊れた', ja: '{入:い}れ{歯:ば}が なくなりましたか？ こわれましたか？', en: 'Have you lost your dentures (false teeth), or are they broken?', zh: '您的假牙丢了或者坏了吗？', vi: 'Răng giả của bạn có bị mất hoặc bị hỏng không?', pt: 'Você perdeu a sua dentadura, ou ela quebrou?', tl: 'Nawala o nasira po ba ang inyong pustiso?', ko: '틀니를 잃어버렸거나 틀니가 망가졌나요?', my: 'သွားတု ပျောက်သွားတာ ဒါမှမဟုတ် ကျိုးသွားတာ ရှိပါသလား။' },
-    { q: 'q19', jp: '食べにくい、飲み込みにくいことがありますか？', short: '食べにくい・飲み込みにくい', ja: '{食:た}べる ことや {飲:の}みこむ ことが むずかしいですか？', en: 'Is it hard for you to chew or swallow food?', zh: '您咀嚼或吞咽食物有困难吗？', vi: 'Bạn có khó nhai hoặc khó nuốt thức ăn không?', pt: 'Você tem dificuldade para mastigar ou engolir a comida?', tl: 'Nahihirapan po ba kayong ngumuya o lumunok ng pagkain?', ko: '음식을 씹거나 삼키기 어려우세요?', my: 'အစာဝါးရတာ ဒါမှမဟုတ် မျိုချရတာ အခက်အခဲ ရှိပါသလား။' }
+    { q: 'q19', jp: '食べにくい、飲み込みにくいことがありますか？', short: '食べにくい・飲み込みにくい', ja: '{食:た}べる ことや {飲:の}みこむ ことが むずかしいですか？', en: 'Is it hard for you to chew or swallow food?', zh: '您咀嚼或吞咽食物有困难吗？', vi: 'Bạn có khó nhai hoặc khó nuốt thức ăn không?', pt: 'Você tem dificuldade para mastigar ou engolir a comida?', tl: 'Nahihirapan po ba kayong ngumuya o lumunok ng pagkain?', ko: '음식을 씹거나 삼키기 어려우세요?', my: 'အစာဝါးရတာ ဒါမှမဟုတ် မျိုချရတာ အခက်အခဲ ရှိပါသလား။' },
+    /* 歯みがき・介助（用紙の11〜14）。ご本人か、ご家族に聞く */
+    { q: 'q11', care: true, jp: 'ここに来てから、毎日、歯みがきをしていますか？', short: '毎日、歯みがきをしている', ja: 'ここに {来:き}てから、{毎日:まいにち} {歯:は}みがきを して いますか？', en: 'Have you brushed your teeth every day since coming here?', zh: '来到这里以后，您每天都刷牙吗？', ko: '여기에 오신 뒤로 매일 이를 닦고 계세요?', vi: 'Từ khi đến đây, bạn có đánh răng hằng ngày không?', pt: 'Desde que chegou aqui, você tem escovado os dentes todos os dias?', tl: 'Mula nang dumating po kayo rito, araw-araw po ba kayong nagsisipilyo?', my: 'ဒီကို ရောက်ပြီးကတည်းက နေ့တိုင်း သွားတိုက်ပါသလား။',
+      ans: { zh: ['是的', '没有'], my: ['တိုက်ပါတယ်', 'မတိုက်ပါဘူး'] } },
+    { q: 'q12', care: true, jp: '入れ歯を、毎日はずして洗っていますか？', short: '入れ歯を、毎日洗っている', ja: '{入:い}れ{歯:ば}を {毎日:まいにち} はずして {洗:あら}って いますか？', en: 'Do you take out your dentures (false teeth) and clean them every day?', zh: '您每天都把假牙取下来清洗吗？', ko: '매일 틀니를 빼서 닦고 계세요?', vi: 'Bạn có tháo răng giả ra để làm sạch hằng ngày không?', pt: 'Você tira a dentadura e a limpa todos os dias?', tl: 'Araw-araw po ba ninyong tinatanggal at nililinis ang inyong pustiso?', my: 'သွားတုကို နေ့တိုင်း ဖြုတ်ပြီး ဆေးကြောပါသလား။',
+      ans: { zh: ['是的', '没有'], my: ['ဆေးပါတယ်', 'မဆေးပါဘူး'] },
+      none: { jp: '入れ歯はない', ja: '{入:い}れ{歯:ば}は ありません', en: 'I don’t have dentures', zh: '我没有假牙', ko: '틀니가 없어요', vi: 'Tôi không có răng giả', pt: 'Não uso dentadura', tl: 'Wala akong pustiso', my: 'သွားတု မရှိပါဘူး' } },
+    { q: 'q13', care: true, jp: '小さなお子さんの歯みがきを、手伝っていますか？', short: 'お子さんの歯みがきを手伝っている', ja: '{小:ちい}さい {子:こ}どもの {歯:は}みがきを {手伝:てつだ}って いますか？', en: 'Do you help your small child brush their teeth?', zh: '您会帮年幼的孩子刷牙吗？', ko: '어린 자녀의 양치질을 도와주고 계세요?', vi: 'Bạn có giúp con nhỏ đánh răng không?', pt: 'Você ajuda a criança pequena da sua família a escovar os dentes?', tl: 'Tinutulungan po ba ninyong magsipilyo ang inyong maliit na anak?', my: 'ကလေးငယ်ကို သွားတိုက်ရာမှာ ကူညီပေးပါသလား။',
+      ans: { zh: ['会', '不会'], my: ['ကူညီပါတယ်', 'မကူညီပါဘူး'] },
+      none: { jp: '小さい子どもはいない', ja: '{小:ちい}さい {子:こ}どもは いません', en: 'I don’t have small children', zh: '没有年幼的孩子', ko: '어린 자녀가 없어요', vi: 'Tôi không có con nhỏ', pt: 'Não há crianças pequenas', tl: 'Wala akong maliit na anak', my: 'ကလေးငယ် မရှိပါဘူး' } },
+    { q: 'q14', care: true, jp: '介護の必要なご家族の、歯や入れ歯の手入れを、だれかが手伝っていますか？', short: '介護の必要なご家族の手入れを、手伝う人がいる', ja: 'お{世話:せわ}が {必要:ひつよう}な {家族:かぞく}の {歯:は}や {入:い}れ{歯:ば}の そうじを、だれかが {手伝:てつだ}って いますか？', en: 'If a family member needs care, does someone help them clean their teeth or dentures?', zh: '如果有家人需要照护，有人帮他们清洁牙齿或假牙吗？', ko: '돌봄이 필요한 가족의 치아나 틀니를 닦는 것을 누군가 도와주고 있나요?', vi: 'Nếu có người thân cần chăm sóc, có ai giúp họ làm sạch răng hoặc răng giả không?', pt: 'Se alguém da sua família precisa de cuidados, há quem ajude essa pessoa a limpar os dentes ou a dentadura?', tl: 'Kung may kapamilya po kayong nangangailangan ng alaga, may tumutulong po ba sa paglilinis ng kanyang ngipin o pustiso?', my: 'စောင့်ရှောက်မှု လိုအပ်တဲ့ မိသားစုဝင်ရဲ့ သွား ဒါမှမဟုတ် သွားတု သန့်ရှင်းရေးကို တစ်ယောက်ယောက် ကူညီပေးပါသလား။',
+      ans: { zh: ['有人帮忙', '没人帮忙'], tl: ['Mayroon', 'Wala'], my: ['ကူညီပါတယ်', 'မကူညီပါဘူး'] },
+      none: { jp: 'そのような家族はいない', ja: 'そのような {家族:かぞく}は いません', en: 'No one in my family needs care', zh: '没有需要照护的家人', ko: '돌봄이 필요한 가족이 없어요', vi: 'Không có người thân cần chăm sóc', pt: 'Ninguém da família precisa de cuidados', tl: 'Walang kapamilyang nangangailangan ng alaga', my: 'စောင့်ရှောက်မှု လိုအပ်တဲ့ မိသားစုဝင် မရှိပါဘူး' } }
   ];
 
   const el = (tag, text = '', className = '') => { const e = document.createElement(tag); e.textContent = text; e.className = className; return e; };
@@ -57,7 +70,8 @@
   function open(from, tell) {
     const pain = ASK.slice(0, 2);
     const first = ASK.find(a => a.q === from) || ASK[0];
-    const order = first === ASK[0] ? ASK : [first, ...pain, ...ASK.slice(2).filter(a => a !== first)];
+    const rest = ASK.filter(a => !pain.includes(a) && a !== first && !a.care === !first.care); // 同じ仲間の質問だけを続ける
+    const order = pain.includes(first) ? [...pain, ...rest] : [first, ...pain, ...rest];
     let l = null;
     let at = -2; // -2：言葉を選ぶ　-1：あいさつ　0〜：質問　最後：お礼
     let got = {};
@@ -67,7 +81,8 @@
 
     const go = n => { at = n; render(); d.scrollTop = 0; };
     const restart = () => { l = null; got = {}; go(-2); };
-    const words = a => (a.have && l.have) || [l.yes, l.no];
+    const own = a => a.ans && a.ans[l.id];
+    const words = a => own(a) || (a.have && l.have) || [l.yes, l.no];
 
     function pick() {
       const grid = el('div', '', 'gai-langs');
@@ -92,10 +107,10 @@
       }
       const box = el('div', '', 'gai-ans');
       const [yes, no] = words(a);
-      [['はい', yes], ['いいえ', no], ['わからない', l.unsure]].forEach(([jp, t]) => {
+      [['はい', yes], ['いいえ', no], ...(a.none ? [[a.none.jp, a.none[l.id]]] : []), ['わからない', l.unsure]].forEach(([jp, t]) => {
         const b = button('', () => { got[a.q] = jp; render(); });
         b.setAttribute('aria-pressed', String(got[a.q] === jp));
-        b.append(say('b', t, l), ...(l.id === 'ja' ? [] : [el('small', a.have || l.aru ? { はい: 'ある', いいえ: 'ない' }[jp] || jp : jp)]));
+        b.append(say('b', t, l), ...(l.id === 'ja' ? [] : [el('small', a.have || (l.aru && !own(a)) ? { はい: 'ある', いいえ: 'ない' }[jp] || jp : jp)]));
         box.append(b);
       });
       parts.push(box);
@@ -111,7 +126,7 @@
       if (asked.length) {
         const ul = el('ul', '', 'gai-sum');
         asked.forEach(a => { const li = el('li', `${a.short}：`); li.append(el('b', a.have ? { はい: 'ある', いいえ: 'ない' }[got[a.q]] || got[a.q] : got[a.q])); ul.append(li); });
-        parts.push(el('p', 'この方の答え', 'gai-h'), ul, el('p', '答えは、閉じると消えます。人数は、元の質問に入れてください。', 'gai-s'));
+        parts.push(el('p', 'この方の答え', 'gai-h'), ul, el('p', '答えは、閉じると消えます。聞いた結果は、元の質問に入れてください。', 'gai-s'));
       }
       if (l.id !== 'ja' && tell) {
         const b = button('', () => { mark(tell(l.jp, true)); }, 'gai-b');
