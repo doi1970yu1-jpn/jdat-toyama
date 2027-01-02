@@ -61,11 +61,27 @@
     } finally { clearTimeout(t); }
   }
 
+  /* ===== 参加者：トップページで登録した班・氏名と、送った記録の数。連絡先は入れない ===== */
+  const AUTHORS = 'toyama_plus_saishi_2_1_authors_v1';
+  const LEFT = 'toyama_plus_saishi_2_1_left_v1'; // この端末から登録を消した方の番号。次につながったときに、本部の一覧からも消す
+  function meNow(sending) {
+    const d = read(AUTHORS, {});
+    const list = Array.isArray(d.list) ? d.list : [];
+    const a = list.find(x => x.id === d.current) || list[0];
+    if (!a || !a.name) return undefined;
+    const sent = read(SENT, {});
+    const now = (sending || []).map(r => r.id);
+    const by = s => String(((s.state || {}).fields || {}).author_name || '').trim();
+    const n = read(SHEETS, []).filter(s => mine(s.id) && (sent[s.id] || now.includes(s.id)) && by(s) && !list.some(x => x !== a && x.name === by(s))).length;
+    return { id: a.id, org: a.org || '', name: a.name, n, at: a.at || Number(String(a.id).split('_')[1]) || 0 };
+  }
+
   async function call(body, code) {
     const c = conn();
     const at = place();
     let r;
-    try { r = await post(at, { ...body, code: code || c.code }); } catch (e) { throw new Error('つながりません'); }
+    const told = ['check', 'send'].includes(body.do) ? { me: meNow(body.list), left: read(LEFT, []) } : {}; // だれがつないでいるかを、一緒に知らせる
+    try { r = await post(at, { ...body, ...told, code: code || c.code }); } catch (e) { throw new Error('つながりません'); }
     if (place() !== at) throw new Error('つながりません'); // 待っている間に、つなぎ先を変えた
     const error = r && r.error ? r.error.replace('合\u8a00葉', 'パスワード') : r ? '' : '返事を読めません';
     if (!code && body.do !== 'voice' && conn().code === c.code) { // 覚えておいた番号が合っていたかを残す
@@ -74,6 +90,7 @@
       else if (error === WRONG && !now.bad) write(CONN, { ...now, bad: 1 });
     }
     if (error) throw new Error(error);
+    if (told.left && told.left.length) write(LEFT, read(LEFT, []).filter(x => !told.left.includes(x)));
     if (window.okArea && Array.isArray(r.area)) okArea.set(r.area); // 本部が決めた避難所
     if (window.okArea && Array.isArray(r.teams)) { okArea.setInfo(r.name, r.teams, r.pref); syncPref(); if (window.okOrg) okOrg.sync(); }
     return r;
@@ -230,6 +247,7 @@
       const hide = read(HIDE, []);
       const fresh = r.rows.filter(x => !hide.includes(x.id)).map(x => { const rec = mapCsvRowToRecord(r.head, x.row, FROM); return rec && { ...rec, id: `cloud_${x.id}` }; }).filter(Boolean);
       const col = Object.fromEntries(r.head.map((h, i) => [h, i]));
+      people = boss() ? r.people || 'old' : null;
       write(WHO, Object.fromEntries(r.rows.map(x => [`cloud_${x.id}`, ['記載者氏名', '記載者所属', '記載者連絡先', '避難所等の連絡先'].map(k => x.row[col[k]] || '')])));
       lastLook = Date.now();
       lookError = '';
@@ -320,7 +338,52 @@
     return w;
   }
 
-  const paintHq = () => document.querySelectorAll('.ok-hq').forEach(n => n.replaceWith(hqBox()));
+  /* 参加者の一覧（担当者の画面だけ）。氏名は、この端末に残さない */
+  let people = null; // null：まだ確かめていない　'old'：表のプログラムが前のもの
+  let peopleOpen = false;
+  function peopleBox() {
+    const w = el('div', '', 'ok-live ok-people');
+    w.hidden = !boss() || !people || okSum.isPractice();
+    if (w.hidden) return w;
+    if (people === 'old') { w.append(el('b', '👥 参加者の一覧'), el('div', 'クラウドの表に貼ったプログラムを新しいものに貼り替えると、ここに出ます。', 'hm-sub')); return w; }
+    const all = new Map();
+    people.forEach(x => { // 同じ班・同じ名前なら、2台で登録しても1人にまとめる
+      const k = `${x.org}|${x.name}`.normalize('NFKC').replace(/\s+/g, '');
+      const o = all.get(k);
+      all.set(k, o ? { ...o, last: Math.max(o.last, x.last), n: o.n + x.n } : x);
+    });
+    const team = org => { const m = org.match(/^(.*?[都道府県])歯科医師会\s*JDAT\s*(.*)$/); return m ? [m[2] || '班なし', m[1]] : [org || '所属なし', '']; };
+    const list = [...all.values()].sort((a, b) => !!a.n - !!b.n || team(a.org)[0].localeCompare(team(b.org)[0], 'ja', { numeric: true }) || a.name.localeCompare(b.name, 'ja'));
+    const yet = list.filter(x => !x.n).length;
+    const d = el('details');
+    d.open = peopleOpen;
+    d.addEventListener('toggle', () => { peopleOpen = d.open; });
+    d.append(el('summary', `👥 参加者 ${list.length}人${yet ? `（記録がまだ ${yet}人）` : ''}`));
+    if (list.length) {
+      const when = t => { const x = new Date(t); return `${x.toDateString() === new Date().toDateString() ? '' : `${x.getMonth() + 1}/${x.getDate()} `}${clock(t)}`; };
+      const table = el('table');
+      const head = el('tr');
+      ['班', '名前', '最後の連絡', '記録'].forEach(t => { const th = el('th', t); th.scope = 'col'; head.append(th); });
+      table.append(head);
+      list.forEach(x => {
+        const tr = el('tr', '', x.n ? '' : 'yet');
+        const [t, pref] = team(x.org);
+        const org = el('td', t);
+        if (pref) org.append(el('small', pref));
+        tr.append(org, el('td', x.name), el('td', when(x.last)), el('td', x.n ? `${x.n}件` : 'まだ'));
+        table.append(tr);
+      });
+      d.append(table);
+    }
+    d.append(el('div', list.length ? '「最後の連絡」は、アプリを開いてつながっていた時刻です（10分ほどずれます）。名前は自己申告です。' : 'トップページで班・名前を登録した方がつながると、ここに出ます。', 'hm-sub'));
+    if (list.length) d.append(button('🗑 一覧を消す', () => okAsk('参加者の一覧を、本部の表から消します。元には戻せません。届いた記録は消えません。活動を続けている方も、もう一度「登録する」を押すまで、一覧に出なくなります。', async () => {
+      try { await call({ do: 'forget', boss: read(BOSS, {}).code }); people = []; paintHq(); } catch (e) { showToast(`消せませんでした（${e.message}）`, true); }
+    }, { title: '一覧を消しますか？', yes: '一覧を消す', no: 'やめる' }), 'hm-plain'));
+    w.append(d);
+    return w;
+  }
+
+  const paintHq = () => { document.querySelectorAll('.ok-hq').forEach(n => n.replaceWith(hqBox())); document.querySelectorAll('.ok-people').forEach(n => n.replaceWith(peopleBox())); };
 
   const saveSetup = s => call({ do: 'setup', boss: read(BOSS, {}).code, ...s }); // 災害・班の名前と、使う避難所を登録する（本部の準備のページ）
 
@@ -370,7 +433,10 @@
   window.okCloud = {
     /* 入力の画面と総括表の「今ここ」の帯に入れる、災害の名前 */
     badge() { const s = el('div'); s.id = 'ok-event'; setTimeout(strip, 0); s.hidden = !title(); return s; },
-    TRIAL, otherOf, mine, title, HOME: HOME_HQ, saveSetup, savePass, firstCode, autoBoss, FIRST, moveTo, probe, hq: place, isHome, boss, bossJoin, bossOut, on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, setMark,
+    TRIAL, otherOf, mine, title, HOME: HOME_HQ, saveSetup, savePass, firstCode, autoBoss, FIRST, moveTo, probe, hq: place, isHome, boss, bossJoin, bossOut, on, join, who, call, put, flush, box, waiting, sentOf, pull, hqBox, hqSummary, peopleBox, setMark,
+    /* 班・名前を登録・変更したとき、消したときに、すぐ本部へ知らせる */
+    hello() { areaLook = 0; tick(); },
+    gone(id) { write(LEFT, [...new Set([...read(LEFT, []), id])].slice(-20)); this.hello(); },
     /* 印を付け直して、今の災害の記録にする */
     adopt(id) { const of = read(OF, {}); of[id] = [place(), title()]; return write(OF, of); },
     hide(id) { if (String(id).startsWith('cloud_')) write(HIDE, [...new Set([...read(HIDE, []), id.slice(6)])]); },
@@ -511,6 +577,13 @@
     .ok-nums b { display: block; font-size: 1.5em; line-height: 1.3; }
     .ok-live details { margin: 8px 0; }
     .ok-live summary { min-height: 32px; font-weight: 700; cursor: pointer; }
+    .ok-people[hidden] { display: none; }
+    .ok-people table { width: 100%; margin: 6px 0; border-collapse: collapse; font-size: 15px; }
+    .ok-people th, .ok-people td { padding: 6px 7px; border: 1px solid #94a3b8; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+    .ok-people th { background: #e2e8f0; font-size: 14px; }
+    .ok-people td small { display: block; color: #334155; font-size: 13px; }
+    .ok-people td:nth-child(n+3) { white-space: nowrap; }
+    .ok-people tr.yet td { background: #fffbeb; } .ok-people tr.yet td:last-child { color: #92400e; font-weight: 700; }
     .ok-who { margin: 6px 0; padding: 8px 10px; border-left: 4px solid #0369a1; background: #f1f5f9; overflow-wrap: anywhere; }
     .ok-only { margin-top: 18px; padding-top: 12px; border-top: 1px solid #94a3b8; }
     #ok-event { margin: 0 0 6px; padding: 4px 10px; border-radius: 6px; background: #0f172a; color: #ffffff; font-size: 15px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }

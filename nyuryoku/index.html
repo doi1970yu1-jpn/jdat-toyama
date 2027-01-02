@@ -5045,7 +5045,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
   </dialog>
   <dialog id="author-dialog" class="ok-dialog ok-wide" aria-labelledby="author-title">
     <h2 id="author-title">記入者の登録</h2>
-    <p class="ok-src">このスマホの中だけに保存します。申し送りファイルには入りません。共用の端末では、使い終わったら削除してください。</p>
+    <p class="ok-src">このスマホの中に保存します。本部とつなぐと、班と氏名が本部に届きます。申し送りファイルには入りません。共用の端末では、使い終わったら削除してください。</p>
     <div id="author-list"></div>
     <form id="author-form" autocomplete="off" onsubmit="saveAuthorForm(event)">
       <h2 id="author-form-title" style="margin-top: 14px;"></h2>
@@ -7059,7 +7059,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
 
     function saveAuthor() {
       const v = id => document.getElementById(id).value.trim();
-      const a = { id: editingAuthorId || okId(), name: v('au-name'), org: v('au-org'), role: v('au-role'), other: v('au-role') === '3' ? v('au-other') : '', contact: v('au-contact') };
+      const a = { id: editingAuthorId || okId(), name: v('au-name'), org: v('au-org'), role: v('au-role'), other: v('au-role') === '3' ? v('au-other') : '', contact: v('au-contact'), at: Date.now() };
       const d = readAuthors();
       const before = d.list.find(x => x.id === d.current);
       const i = d.list.findIndex(x => x.id === a.id);
@@ -7078,7 +7078,7 @@ dialog.ok-wide { width: min(560px, calc((100vw - 20px) / var(--okz))) !important
         const d = readAuthors();
         d.list = d.list.filter(x => x.id !== id);
         if (editingAuthorId === id) editAuthor(null);
-        if (okWrite(AUTHORS_KEY, d)) renderAuthors();
+        if (okWrite(AUTHORS_KEY, d)) { renderAuthors(); okCloud.gone(id); }
       });
     }
 

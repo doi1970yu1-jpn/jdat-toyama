@@ -673,6 +673,7 @@
 
   /* 記入者の登録を変えたら、今書いている途中の記録にも入れる。書き終わった記録と、手で別の人を書いた記録は変えない */
   function authorChanged(before) {
+    okCloud.hello(); // 本部の参加者の一覧にも、すぐ出るように
     const now = collectSheetState();
     const f = fieldsOf(now);
     const sheet = savedSheets.find(s => s.id === activeSheetId);

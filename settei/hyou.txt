@@ -89,9 +89,13 @@ function doPost(e) {
       const bossNo = bossNo_();
       const boss = same_(q.boss, bossNo);
       const mode = same_(q.code, bossNo) ? open_() : check_(q.code);
+      if (q.do === 'check' || q.do === 'send') join_(q.me, q.left);
       if (q.do === 'check') out = setup_({ mode: mode });
       else if (q.do === 'send') out = { ids: send_(mode, q.list) };
-      else if (q.do === 'list') out = boss ? list_(mode) : noNames_(list_(mode));
+      else if (q.do === 'list') {
+        out = boss ? list_(mode) : noNames_(list_(mode));
+        if (boss) out.people = people_();
+      }
       else if (q.do === 'setup') {
         if (!boss) throw new Error('報告の担当者用のパスワードが違います');
         saveNames_(q.name, q.teams, q.pref);
@@ -100,6 +104,10 @@ function doPost(e) {
       } else if (q.do === 'pass') {
         if (!boss) throw new Error('報告の担当者用のパスワードが違います');
         savePass_(q.team, q.lead);
+        out = { ok: true };
+      } else if (q.do === 'forget') {
+        if (!boss) throw new Error('報告の担当者用のパスワードが違います');
+        forget_();
         out = { ok: true };
       } else throw new Error('頼みごとが分かりません');
       if (q.boss !== undefined) out.boss = boss;
@@ -132,6 +140,68 @@ function noNames_(r) {
   const hide = ['記載者氏名', '記載者所属', '記載者連絡先', '避難所等の連絡先'].map(k => r.head.indexOf(k));
   r.rows.forEach(x => hide.forEach(i => { if (i >= 0) x.row[i] = ''; }));
   return r;
+}
+
+/* 参加者の一覧。つないだ端末が、班・氏名と、送った記録の数を知らせてくる。連絡先は受け取らない。
+   うまく残せなくても、記録を受け取るほうは止めない */
+const PEOPLE = ['最後の連絡', '番号', '班・所属', '氏名', '送った記録', '登録した時刻'];
+
+function peopleRows_(log) {
+  const n = log ? log.getLastRow() - 1 : 0;
+  return n > 0 ? log.getRange(2, 1, n, PEOPLE.length).getValues() : [];
+}
+
+function join_(me, left) {
+  try {
+    const isId = x => /^ok_[A-Za-z0-9_]{5,60}$/.test(String(x));
+    const t = x => String(x === null || x === undefined ? '' : x).trim().slice(0, 80);
+    const gone = (Array.isArray(left) ? left : []).slice(0, 20).filter(isId).map(String);
+    let v = me && isId(me.id) && t(me.name) ? [t(me.org), t(me.name), Math.max(0, Math.min(999, Math.floor(Number(me.n)) || 0)), Math.min(Number(me.at) || 0, Date.now())] : null;
+    const book = prepare_();
+    if (v && v[3] <= (Number(book.getSheetByName('設定').getRange(9, 2, 1, 1).getValues()[0][0]) || 0)) v = null; // 一覧を消す前の登録は、戻さない
+    if (!v && !gone.length) return;
+    let log = book.getSheetByName('参加者');
+    const old = v && peopleRows_(log).find(x => x[1] === me.id);
+    if (old && !gone.length && Date.now() - new Date(old[0]).getTime() < 600000 && v.every((x, i) => String(x) === String(old[i + 2]))) return; // 変わりがなければ、10分に1回だけ書く
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(3000)) return; // 混んでいるときは、次の連絡のときに残す
+    try {
+      log = book.getSheetByName('参加者');
+      if (!log) {
+        log = book.insertSheet('参加者');
+        log.getRange(1, 1, 1, PEOPLE.length).setValues([PEOPLE]).setFontWeight('bold').setBackground('#dcfce7');
+        log.setFrozenRows(1);
+      }
+      const rows = peopleRows_(log);
+      rows.forEach((x, i) => { if (gone.includes(x[1])) log.getRange(i + 2, 1, 1, PEOPLE.length).setValues([PEOPLE.map(() => '')]); });
+      if (v) {
+        let i = rows.findIndex(x => x[1] === me.id);
+        if (i < 0) i = rows.length;
+        if (i < 2000) {
+          log.getRange(i + 2, 1, 1, PEOPLE.length).setValues([[new Date(), me.id, v[0] && "'" + v[0], "'" + v[1], v[2], v[3]]]);
+          log.getRange(i + 2, 1, 1, 1).setNumberFormat('m/d h:mm');
+        }
+      }
+      SpreadsheetApp.flush();
+    } finally { lock.releaseLock(); }
+  } catch (e) { /* 参加者の一覧が残せなくても、ほかの用事は続ける */ }
+}
+
+function people_() {
+  return peopleRows_(SpreadsheetApp.getActive().getSheetByName('参加者')).filter(x => x[1] && x[3] !== '').map(x => ({ last: new Date(x[0]).getTime(), org: String(x[2]), name: String(x[3]), n: Number(x[4]) || 0 }));
+}
+
+/* 活動が終わったら、参加者の一覧を消す。消す前に登録した端末が後でつながっても、戻らない */
+function forget_() {
+  const book = prepare_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    book.getSheetByName('設定').getRange(9, 1, 1, 3).setValues([['参加者の一覧を消した時刻', Date.now(), 'これより前に登録した方は、一覧に出ません']]);
+    const log = book.getSheetByName('参加者');
+    if (log) { log.clearContents(); log.getRange(1, 1, 1, PEOPLE.length).setValues([PEOPLE]); }
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
 }
 
 /* 本部の準備の画面から、2つのパスワードを変える */

@@ -23,6 +23,7 @@
 
   function keep(d, before) {
     if (!write(KEY, d)) return false;
+    setTimeout(() => window.okCloud && okCloud.hello());
     try { if (!localStorage.getItem(WAS)) localStorage.setItem(WAS, JSON.stringify(before || {})); } catch (e) { /* 次に書く記録からは、新しい内容が入る */ }
     return true;
   }
@@ -67,12 +68,12 @@
     err.setAttribute('role', 'alert');
     const save = el('button', '登録する', 'me-go');
     let sure = ''; // 「打ち間違いではない」と、もう一度押して答えた連絡先
-    f.append(el('p', '氏名と連絡先は、報告した記録と一緒に本部に届きます。', 'me-s'), err, save, button('閉じる', () => close()));
+    f.append(el('p', `${window.okCloud && okCloud.TRIAL ? '試験中は、架空の名前にしてください。' : ''}本部とつなぐと、班と氏名が本部に届きます。連絡先は、報告した記録と一緒に届きます。`, 'me-s'), err, save, button('閉じる', () => close()));
     if (a.id) f.append(button('この人の登録を消す', () => {
       if (!confirm(`「${a.name}」の登録を消しますか？\n書いた記録は消えません。`)) return;
       const d = read();
       d.list = d.list.filter(x => x.id !== a.id);
-      if (write(KEY, d)) close('登録を消しました。');
+      if (write(KEY, d)) { okCloud.gone(a.id); close('登録を消しました。'); }
     }, 'me-del'));
     f.onsubmit = e => {
       e.preventDefault();
@@ -80,7 +81,7 @@
       if (!v(name)) { err.textContent = '氏名を入れてください。'; name.focus(); return; }
       const bad = okContact.check(v(tel));
       if (bad && sure !== v(tel)) { sure = v(tel); err.textContent = `⚠️ ${bad} 合っていれば、もう一度「登録する」を押してください。`; tel.focus(); return; }
-      const next = { id: a.id || `ok_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, name: v(name), org: v(org), role: role.value, other: role.value === '3' ? v(other) : '', contact: v(tel) };
+      const next = { id: a.id || `ok_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, name: v(name), org: v(org), role: role.value, other: role.value === '3' ? v(other) : '', contact: v(tel), at: Date.now() };
       const d = read();
       const before = me();
       const i = d.list.findIndex(x => x.id === next.id);

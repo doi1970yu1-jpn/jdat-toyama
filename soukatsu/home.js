@@ -223,7 +223,7 @@
     const easy = boss && isEasy();
     const cloud = okCloud.on();
     const go = key => (easy ? openEasy(key) : openStats(key === 'report' ? 'report' : 'stats'));
-    const parts = [el('p', '富山県歯科医師会様作成のプロトタイプに、カスタマイズを加えた案です（岡山県歯科医師会 調査・情報管理部の委員2名が、GitHub上で作成）', 'hm-by'), cloud ? okCloud.hqBox() : offBox(has), ...(has || cloud ? [okCloud.hqSummary(go)] : []), state];
+    const parts = [el('p', '富山県歯科医師会様作成のプロトタイプに、カスタマイズを加えた案です（岡山県歯科医師会 調査・情報管理部の委員2名が、GitHub上で作成）', 'hm-by'), cloud ? okCloud.hqBox() : offBox(has), ...(has || cloud ? [okCloud.hqSummary(go)] : []), ...(cloud ? [okCloud.peopleBox()] : []), state];
     const odd = has ? okSum.oddPlaces() : [];
     if (odd.length) parts.push(el('p', `⚠️ 人数を確かめたい避難所が${odd.length}か所あります（${odd.slice(0, 5).join('、')}${odd.length > 5 ? 'ほか' : ''}）。${boss ? '' : '間違いに気づいたら、書いた班の方が記録を直して、もう一度報告してください。'}`, 'hm-warn'), ...(boss ? [button('人数を確かめる', () => openEasy('check'), 'hm-plain')] : []));
     if (has) parts.push(...nameAlerts(boss));
