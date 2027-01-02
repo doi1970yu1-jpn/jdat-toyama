@@ -94,7 +94,7 @@ function doPost(e) {
       else if (q.do === 'send') out = { ids: send_(mode, q.list) };
       else if (q.do === 'list') {
         out = boss ? list_(mode) : noNames_(list_(mode));
-        if (boss) out.people = people_();
+        if (boss) { out.people = people_(); out.sentAt = sentAt_(); out.gone = gone_(); }
       }
       else if (q.do === 'setup') {
         if (!boss) throw new Error('報告の担当者用のパスワードが違います');
@@ -158,7 +158,7 @@ function join_(me, left) {
     const gone = (Array.isArray(left) ? left : []).slice(0, 20).filter(isId).map(String);
     let v = me && isId(me.id) && t(me.name) ? [t(me.org), t(me.name), Math.max(0, Math.min(999, Math.floor(Number(me.n)) || 0)), Math.min(Number(me.at) || 0, Date.now())] : null;
     const book = prepare_();
-    if (v && v[3] <= (Number(book.getSheetByName('設定').getRange(9, 2, 1, 1).getValues()[0][0]) || 0)) v = null; // 一覧を消す前の登録は、戻さない
+    if (v && v[3] <= gone_()) v = null; // 一覧を消す前の登録は、戻さない
     if (!v && !gone.length) return;
     let log = book.getSheetByName('参加者');
     const old = v && peopleRows_(log).find(x => x[1] === me.id);
@@ -189,6 +189,19 @@ function join_(me, left) {
 
 function people_() {
   return peopleRows_(SpreadsheetApp.getActive().getSheetByName('参加者')).filter(x => x[1] && x[3] !== '').map(x => ({ last: new Date(x[0]).getTime(), org: String(x[2]), name: String(x[3]), n: Number(x[4]) || 0 }));
+}
+
+/* 一覧を消した時刻と、記録ごとの届いた時刻。一覧を作る前に記録を送った方も、画面の一覧に出すために使う */
+function gone_() {
+  return Number(prepare_().getSheetByName('設定').getRange(9, 2, 1, 1).getValues()[0][0]) || 0;
+}
+
+function sentAt_() {
+  const log = SpreadsheetApp.getActive().getSheetByName('報告');
+  const n = log.getLastRow() - 1;
+  const at = {};
+  if (n > 0) log.getRange(2, 1, n, 3).getValues().forEach(v => { if (v[2]) at[v[2]] = new Date(v[0]).getTime() || 0; });
+  return at;
 }
 
 /* 活動が終わったら、参加者の一覧を消す。消す前に登録した端末が後でつながっても、戻らない */

@@ -247,7 +247,11 @@
       const hide = read(HIDE, []);
       const fresh = r.rows.filter(x => !hide.includes(x.id)).map(x => { const rec = mapCsvRowToRecord(r.head, x.row, FROM); return rec && { ...rec, id: `cloud_${x.id}` }; }).filter(Boolean);
       const col = Object.fromEntries(r.head.map((h, i) => [h, i]));
-      people = boss() ? r.people || 'old' : null;
+      people = null;
+      if (boss()) {
+        const at = x => (r.sentAt ? r.sentAt[x.id] || 0 : new Date(x.row[col['評価年']], x.row[col['評価月']] - 1, x.row[col['評価日']]).getTime() || 0);
+        people = { old: !r.people, list: r.people || [], sent: r.rows.map(x => ({ org: x.row[col['記載者所属']] || '', name: x.row[col['記載者氏名']] || '', n: 1, last: at(x) })).filter(x => x.name.trim() && x.last > (r.gone || 0)) };
+      }
       write(WHO, Object.fromEntries(r.rows.map(x => [`cloud_${x.id}`, ['記載者氏名', '記載者所属', '記載者連絡先', '避難所等の連絡先'].map(k => x.row[col[k]] || '')])));
       lastLook = Date.now();
       lookError = '';
@@ -338,20 +342,30 @@
     return w;
   }
 
-  /* 参加者の一覧（担当者の画面だけ）。氏名は、この端末に残さない */
-  let people = null; // null：まだ確かめていない　'old'：表のプログラムが前のもの
+  /* 参加者の一覧（担当者の画面だけ）。一覧は、この端末に残さない */
+  let people = null; // null：まだ確かめていない　{ old：表のプログラムが前のもの, list：つないだ方, sent：届いた記録の記入者 }
   let peopleOpen = false;
   function peopleBox() {
     const w = el('div', '', 'ok-live ok-people');
     w.hidden = !boss() || !people || okSum.isPractice();
     if (w.hidden) return w;
-    if (people === 'old') { w.append(el('b', '👥 参加者の一覧'), el('div', 'クラウドの表に貼ったプログラムを新しいものに貼り替えると、ここに出ます。', 'hm-sub')); return w; }
     const all = new Map();
-    people.forEach(x => { // 同じ班・同じ名前なら、2台で登録しても1人にまとめる
-      const k = `${x.org}|${x.name}`.normalize('NFKC').replace(/\s+/g, '');
-      const o = all.get(k);
-      all.set(k, o ? { ...o, last: Math.max(o.last, x.last), n: o.n + x.n } : x);
+    const flat = t => t.normalize('NFKC').replace(/\s+/g, '');
+    const gather = (list, to, find) => list.forEach(x => {
+      const k = find(x);
+      const o = to.get(k);
+      to.set(k, o ? { ...o, last: Math.max(o.last, x.last), n: o.n + x.n } : x);
     });
+    const key = x => `${flat(x.org)}|${flat(x.name)}`;
+    gather(people.list, all, key); // 同じ班・同じ名前なら、2台で登録しても1人にまとめる
+    const wrote = new Map(); // 届いた記録の記入者。一覧を作る前に送った方も出る
+    const joined = [...all.keys()];
+    gather(people.sent, wrote, x => {
+      if (all.has(key(x))) return key(x);
+      const same = joined.filter(k => flat(all.get(k).name) === flat(x.name)); // 後で班を変えた方は、今の班にまとめる
+      return same.length === 1 ? same[0] : key(x);
+    });
+    wrote.forEach((x, k) => { const o = all.get(k); all.set(k, o ? { ...o, last: Math.max(o.last, x.last), n: Math.max(o.n, x.n) } : x); });
     const team = org => { const m = org.match(/^(.*?[都道府県])歯科医師会\s*JDAT\s*(.*)$/); return m ? [m[2] || '班なし', m[1]] : [org || '所属なし', '']; };
     const list = [...all.values()].sort((a, b) => !!a.n - !!b.n || team(a.org)[0].localeCompare(team(b.org)[0], 'ja', { numeric: true }) || a.name.localeCompare(b.name, 'ja'));
     const yet = list.filter(x => !x.n).length;
@@ -360,7 +374,7 @@
     d.addEventListener('toggle', () => { peopleOpen = d.open; });
     d.append(el('summary', `👥 参加者 ${list.length}人${yet ? `（記録がまだ ${yet}人）` : ''}`));
     if (list.length) {
-      const when = t => { const x = new Date(t); return `${x.toDateString() === new Date().toDateString() ? '' : `${x.getMonth() + 1}/${x.getDate()} `}${clock(t)}`; };
+      const when = t => { const x = new Date(t); if (!t) return '－'; if (people.old) return `${x.getMonth() + 1}/${x.getDate()}`; return `${x.toDateString() === new Date().toDateString() ? '' : `${x.getMonth() + 1}/${x.getDate()} `}${clock(t)}`; };
       const table = el('table');
       const head = el('tr');
       ['班', '名前', '最後の連絡', '記録'].forEach(t => { const th = el('th', t); th.scope = 'col'; head.append(th); });
@@ -375,9 +389,9 @@
       });
       d.append(table);
     }
-    d.append(el('div', list.length ? '「最後の連絡」は、アプリを開いてつながっていた時刻です（10分ほどずれます）。名前は自己申告です。' : 'トップページで班・名前を登録した方がつながると、ここに出ます。', 'hm-sub'));
-    if (list.length) d.append(button('🗑 一覧を消す', () => okAsk('参加者の一覧を、本部の表から消します。元には戻せません。届いた記録は消えません。活動を続けている方も、もう一度「登録する」を押すまで、一覧に出なくなります。', async () => {
-      try { await call({ do: 'forget', boss: read(BOSS, {}).code }); people = []; paintHq(); } catch (e) { showToast(`消せませんでした（${e.message}）`, true); }
+    d.append(el('div', people.old ? '記録を送った方だけが出ています。クラウドの表に貼ったプログラムを新しいものに貼り替えると、まだ送っていない方も出ます。' : list.length ? '「最後の連絡」は、アプリを開いてつながっていた時刻か、記録が届いた時刻です（10分ほどずれます）。名前は自己申告です。' : 'トップページで班・名前を登録した方がつながるか、記録が届くと、ここに出ます。', 'hm-sub'));
+    if (list.length && !people.old) d.append(button('🗑 一覧を消す', () => okAsk('参加者の一覧を、本部の表から消します。元には戻せません。届いた記録は、記入者の氏名も含めて消えません。活動を続けている方も、次に記録を送るか、もう一度「登録する」を押すまで、一覧に出なくなります。', async () => {
+      try { await call({ do: 'forget', boss: read(BOSS, {}).code }); people = { list: [], sent: [] }; paintHq(); } catch (e) { showToast(`消せませんでした（${e.message}）`, true); }
     }, { title: '一覧を消しますか？', yes: '一覧を消す', no: 'やめる' }), 'hm-plain'));
     w.append(d);
     return w;
