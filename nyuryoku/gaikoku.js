@@ -21,7 +21,8 @@
     { id: 'my', lang: 'my', name: 'မြန်မာဘာသာ', jp: 'ミャンマー語', yes: 'ရှိပါတယ်', no: 'မရှိပါဘူး', unsure: 'မသိပါ', aru: true, // 質問はどれも「ありますか」の形なので、答えは「ある・ない」
       hello: 'ကျွန်ုပ်တို့သည် သွားဘက်ဆိုင်ရာ အဖွဲ့ ဖြစ်ပါတယ်။ သင့်ပါးစပ်နှင့် သွားများအကြောင်း မေးမြန်းလိုပါတယ်။ အဖြေကို လက်ညှိုးထိုး၍ ပြပေးပါ။', thanks: 'ကျေးဇူးတင်ပါတယ်။' }
   ];
-  /* q:元の質問  jp:日本語  have:「ある・ない」で答える質問  list:当てはまる症状 */
+  /* 避難者本人に聞く質問だけを置く。歯ブラシの数など、責任者に聞くことは入れない。
+     q:元の質問  jp:日本語  have:「ある・ない」で答える質問  list:当てはまる症状 */
   const ASK = [
     { q: 'q15', jp: '歯や口が痛いですか？', short: '歯や口が痛い', ja: '{歯:は}や {口:くち}が {痛:いた}いですか？', en: 'Do you have pain in your teeth or mouth?', zh: '您的牙齿或口腔疼吗？', vi: 'Bạn có bị đau răng hoặc đau miệng không?', pt: 'Você está com dor nos dentes ou na boca?', tl: 'Masakit po ba ang inyong ngipin o bibig?', ko: '치아나 입안이 아프세요?', my: 'သွား ဒါမှမဟုတ် ပါးစပ် နာကျင်မှု ရှိပါသလား။' },
     { q: 'urgent', jp: '次のうち、あてはまるものがありますか？', short: '急ぎの症状', have: true, ja: '{下:した}の なかに、{今:いま} ある ものは ありますか？', en: 'Do you have any of these now?', zh: '您现在有以下任何一种情况吗？', vi: 'Hiện giờ bạn có triệu chứng nào dưới đây không?', pt: 'Você tem algum destes sintomas agora?', tl: 'Mayroon po ba kayo ng alinman sa mga ito ngayon?', ko: '지금 다음 중 해당하는 증상이 있으세요?', my: 'ယခု အောက်ပါ လက္ခဏာများထဲမှ တစ်ခုခု ရှိပါသလား။',
@@ -33,8 +34,7 @@
         { jp: '血が止まらない', ja: '{血:ち}が {止:と}まらない', en: 'Bleeding that does not stop', zh: '流血不止', vi: 'Chảy máu không ngừng', pt: 'Sangramento que não para', tl: 'Pagdurugo na hindi tumitigil', ko: '피가 멈추지 않는다', my: 'သွေး မတိတ်ခြင်း' }
       ] },
     { q: 'q17', jp: '入れ歯をなくしたり、壊れたりしましたか？', short: '入れ歯をなくした・壊れた', ja: '{入:い}れ{歯:ば}が なくなりましたか？ こわれましたか？', en: 'Have you lost your dentures (false teeth), or are they broken?', zh: '您的假牙丢了或者坏了吗？', vi: 'Răng giả của bạn có bị mất hoặc bị hỏng không?', pt: 'Você perdeu a sua dentadura, ou ela quebrou?', tl: 'Nawala o nasira po ba ang inyong pustiso?', ko: '틀니를 잃어버렸거나 틀니가 망가졌나요?', my: 'သွားတု ပျောက်သွားတာ ဒါမှမဟုတ် ကျိုးသွားတာ ရှိပါသလား။' },
-    { q: 'q19', jp: '食べにくい、飲み込みにくいことがありますか？', short: '食べにくい・飲み込みにくい', ja: '{食:た}べる ことや {飲:の}みこむ ことが むずかしいですか？', en: 'Is it hard for you to chew or swallow food?', zh: '您咀嚼或吞咽食物有困难吗？', vi: 'Bạn có khó nhai hoặc khó nuốt thức ăn không?', pt: 'Você tem dificuldade para mastigar ou engolir a comida?', tl: 'Nahihirapan po ba kayong ngumuya o lumunok ng pagkain?', ko: '음식을 씹거나 삼키기 어려우세요?', my: 'အစာဝါးရတာ ဒါမှမဟုတ် မျိုချရတာ အခက်အခဲ ရှိပါသလား။' },
-    { q: 'q5', jp: '歯ブラシを持っていますか？', short: '歯ブラシがある', have: true, ja: '{自分:じぶん}の {歯:は}ブラシが ありますか？', en: 'Do you have a toothbrush?', zh: '您有牙刷吗？', vi: 'Bạn có bàn chải đánh răng không?', pt: 'Você tem escova de dentes?', tl: 'Mayroon po ba kayong sipilyo?', ko: '칫솔이 있으세요?', my: 'သွားတိုက်တံ ရှိပါသလား။' }
+    { q: 'q19', jp: '食べにくい、飲み込みにくいことがありますか？', short: '食べにくい・飲み込みにくい', ja: '{食:た}べる ことや {飲:の}みこむ ことが むずかしいですか？', en: 'Is it hard for you to chew or swallow food?', zh: '您咀嚼或吞咽食物有困难吗？', vi: 'Bạn có khó nhai hoặc khó nuốt thức ăn không?', pt: 'Você tem dificuldade para mastigar ou engolir a comida?', tl: 'Nahihirapan po ba kayong ngumuya o lumunok ng pagkain?', ko: '음식을 씹거나 삼키기 어려우세요?', my: 'အစာဝါးရတာ ဒါမှမဟုတ် မျိုချရတာ အခက်အခဲ ရှိပါသလား။' }
   ];
 
   const el = (tag, text = '', className = '') => { const e = document.createElement(tag); e.textContent = text; e.className = className; return e; };
