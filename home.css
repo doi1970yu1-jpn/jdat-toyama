@@ -343,3 +343,5 @@ body.ok-home-on:has(#ok-home:not([hidden]) .hm-endbar) #toast-notice { bottom: c
   body.ok-flow #ok-home .fl-left { flex: 1 1 100%; font-size: 15px; }
   #ok-home .fl-bd > .ez-row { flex-wrap: wrap; }
 }
+#ok-home .ez-top.two { flex-wrap: nowrap; margin-bottom: 8px; }
+#ok-home .ez-top.two button { flex: 1 1 0; padding: 4px 6px; }

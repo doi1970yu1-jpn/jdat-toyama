@@ -465,7 +465,7 @@
   }
 
   /* ===== タブレット：全部の質問を1枚に並べ、上から下へ流しながら答える =====
-     広い画面では初めからこの形。スマホでも「全部の質問を並べて書く」で選べる。「1問ずつにする」で戻る。質問・答え・自動の評価は1問ずつの画面と同じ */
+     広い画面では初めからこの形。スマホでも「全部まとめて書く」で選べる。「1問ずつにする」で戻る。質問・答え・自動の評価は1問ずつの画面と同じ */
   const ONE_KEY = 'toyama_plus_saishi_2_1_one_v1'; // 書き方を自分で選んだ人の印。1＝1問ずつ、all＝並べて書く
   const wide = () => innerWidth >= 700 && Math.min(screen.width, screen.height) >= 600;
   const all = () => { // 並べて書くか。選んでいなければ、広い画面だけ並べる
@@ -647,10 +647,10 @@
     const pages = list[n].map(i => PAGES[i]);
     const p = pages[0];
     const practice = ctx.isPractice(s);
-    const mine = list.filter(x => PAGES[x[0]].s === p.s);
     const bd = p.type === 'bd';
     const top = el('div', '', 'ez-top');
-    top.append(el('b', `${p.s + 1}　${sectionName(p.s)}`), button('📋 記入を見る', () => { listing = true; render(); ctx.body.parentElement.scrollTop = 0; ctx.body.querySelector('h1').focus({ preventScroll: true }); }, 'ez-look'));
+    top.classList.add('two');
+    top.append(button('📋 記入を見る', () => { listing = true; render(); ctx.body.parentElement.scrollTop = 0; ctx.body.querySelector('h1').focus({ preventScroll: true }); }, 'ez-look'), button('全部まとめて書く', () => useOne(false), 'ez-look'));
     const bar = el('progress');
     bar.max = list.length;
     bar.value = n + 1;
@@ -658,7 +658,9 @@
     const title = el('h1', bd ? 'それぞれ、何人ですか？' : p.type === 'place' ? 'この避難所と日時で合っていますか？' : p.t, 'ez-q');
     title.tabIndex = -1;
     const form = p.type === 'place' ? '避難所等の名称・市町村名・連絡先、評価年月日・時間' : p.form;
-    const parts = [top, bar, el('div', `この区分 ${mine.indexOf(list[n]) + 1}/${mine.length}　全体 ${n + 1}/${list.length}画面　${practice ? '練習中（本部には送られません）' : '自動で保存'}`, 'hm-sub'), title, ...(bd ? [] : [el('p', `用紙の項目：${form}`, 'ez-form')])];
+    const where = el('div', '', 'hm-sub');
+    where.append(el('b', `${p.s + 1}　${sectionName(p.s)}`), `　${n + 1}/${list.length}画面　${practice ? '練習中（本部には送られません）' : '自動で保存'}`);
+    const parts = [top, bar, where, title, ...(bd ? [] : [el('p', `用紙の項目：${form}`, 'ez-form')])];
     const sayBox = list => {
       const say = el('div', '', 'ez-say');
       say.append(el('b', '練習：こんな様子だったとします（架空）'), ...list.map(t => el('div', t)));
@@ -728,7 +730,7 @@
     const before = last && last.type !== 'bd' && answerText(last, s);
     if (before) parts.push(el('p', `前の答え：${last.form.replace(/・\d+\. 人数$/, '')} → ${before}（違うときは「戻る」）`, 'hm-sub'));
     const size = el('details', '', 'ez-size');
-    size.append(el('summary', '文字の大きさ・並べ方を変える'), ctx.sizeBox, button('全部の質問を並べて書く（慣れた方向け）', () => useOne(false), 'hm-plain'));
+    size.append(el('summary', '文字の大きさを変える'), ctx.sizeBox);
     parts.push(size);
     const nav = el('div', '', 'ez-nav');
     const end = n === list.length - 1;
